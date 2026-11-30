@@ -16,10 +16,10 @@ contract LockboxTest is HarbrTestBase {
 
     function test_waterfall_financier_first_then_exporter() public {
         uint256 expBefore = usd.balanceOf(exporter); // 80 drawn
-        assertEq(lb.financierDue(id), 81_600_000, "80 + 2% fee = 81.6");
+        assertEq(lb.financierDue(id), 81_600 * 1e6, "$80,000 + 2% fee = $81,600");
         payAs(buyer, id, 100 * U);
-        assertEq(usd.balanceOf(finA), 81_600_000, "financier repaid principal + fee");
-        assertEq(usd.balanceOf(exporter) - expBefore, 18_400_000, "exporter gets the rest");
+        assertEq(usd.balanceOf(finA), 81_600 * 1e6, "financier repaid principal + fee");
+        assertEq(usd.balanceOf(exporter) - expBefore, 18_400 * 1e6, "exporter gets the rest");
         assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Paid));
         assertEq(cc.outstanding(exporter), 0);
         assertEq(cc.drawnOf(id), 0);
@@ -33,10 +33,10 @@ contract LockboxTest is HarbrTestBase {
         assertEq(usd.balanceOf(exporter), expBefore);
         assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Financed));
         payAs(buyer, id, 40 * U); // financier owed 31.6 more → 31.6 to A, 8.4 to exporter
-        assertEq(usd.balanceOf(finA), 81_600_000);
-        assertEq(usd.balanceOf(exporter) - expBefore, 8_400_000);
+        assertEq(usd.balanceOf(finA), 81_600 * 1e6);
+        assertEq(usd.balanceOf(exporter) - expBefore, 8_400 * 1e6);
         payAs(buyer, id, 10 * U);
-        assertEq(usd.balanceOf(exporter) - expBefore, 18_400_000);
+        assertEq(usd.balanceOf(exporter) - expBefore, 18_400 * 1e6);
         assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Paid));
     }
 

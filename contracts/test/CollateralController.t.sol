@@ -5,7 +5,7 @@ import {HarbrTestBase} from "./utils/HarbrTestBase.sol";
 import {PQAuth} from "../src/PQAuth.sol";
 import {CollateralController} from "../src/CollateralController.sol";
 
-/// @notice The worked example exactly (CLAUDE.md §3), at demo scale 1:1000: $100,000 → 100 units.
+/// @notice The worked example exactly (CLAUDE.md §3) in hUSD: U = $1,000.
 contract CollateralControllerTest is HarbrTestBase {
     uint256 id;
 

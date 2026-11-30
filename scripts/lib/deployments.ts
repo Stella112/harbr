@@ -19,10 +19,11 @@ export interface Deployments {
   deployer: Hex;
   gitCommit: string;
   deployedAt: string;
-  token: { symbol: "fUSD"; address: Hex; decimals: 6; demoScale: string };
+  token: { symbol: string; address: Hex; decimals: 6; demoScale: string; simulated?: boolean };
   contracts: Record<string, ContractRecord>;
   wiring?: Record<string, Hex>;
   roles?: Record<string, unknown>;
+  superseded?: Record<string, unknown>[];
 }
 
 export function loadDeployments(): Deployments | undefined {

@@ -13,7 +13,7 @@ Facts that disagree with the build prompt, failed spikes (with exact errors), an
 - https://build.qorechain.io/faq asks for both dated PDFs in **`docs/audit/`** plus **`docs/AUDIT.md`** (finding → fix / regression test / false-positive reason).
 - The live official source wins (prompt §7), so the plan is to use the Contract Auditor and save to `docs/audit/` + `docs/AUDIT.md`, with `audits/` holding a README pointing there. **Maris must run the audit** (it needs Maris's dashboard sign-in). I will prepare a single flattened source file for pasting.
 
-## Q3 — Faucet fUSD (1000/day) vs the $100k worked example · DECIDED 2026-11-30: real fUSD, scaled 1:1000
+## Q3 — Faucet fUSD (1000/day) vs the $100k worked example · SUPERSEDED by Q7 (HarbrTestUSD, exact numbers)
 - The faucet gives 1000 fUSD per claim, once per 24h per account (https://docs.qorechain.io/dashboard/faucet). The demo needs financier A to pre-fund ≥ $80,000 and the buyer to pay $100,000.
 - Options were: (a) a labelled `HarbrTestUSD` with exact $ numbers; (b) real fUSD scaled 1:1000.
 - **Maris chose (b).** No HarbrTestUSD is deployed. On-chain amounts are fUSD base units (6 decimals) at 1 fUSD = $1,000 of the worked example:
@@ -41,10 +41,11 @@ Facts that disagree with the build prompt, failed spikes (with exact errors), an
 - Two PQProbe txs with gas limit 1,500,000 each reported `gasUsed` 750,000 (exactly 50%), even though the work was far less. The chain appears to charge a floor of half the gas limit. The relayer must use estimate + small margin, not large fixed limits, or window `max_value` and QOR drain fast.
 - A plain transfer to a non-listed target through a scoped window was refused with a generic RPC error ("Missing or invalid parameters"), and `classifyEvmWindowRejection` returned "exhausted" while the window still had 1 tx left. The refusal is real, but the reason text is unclear. Demo refusals are contract reverts, not window refusals, so this doesn't block anything.
 
-## Q7 — Faucet fUSD can't be converted to ERC-20 (2026-11-30) · WAITING ON QORECHAIN (Maris asking)
+## Q7 — Faucet fUSD can't be converted to ERC-20 (2026-11-30) · RESOLVED: labelled HarbrTestUSD
 - The faucet pays fUSD as bank denom `erc20:0x97143B771D34ddb9130b807b135Ae675A5a963CA`. The ERC-20 `balanceOf` (what CollateralController and Lockbox use) is 0 for every role.
 - The docs (https://docs.qorechain.io/dashboard/faucet) say `MsgConvertCoin` converts to ERC-20. Sent `/cosmos.evm.erc20.v1.MsgConvertCoin` (proto from cosmos/evm `proto/cosmos/evm/erc20/v1/tx.proto`). The chain executed it and failed:
   `failed to execute message; message index: 0: failed to retrieve balance: EVM call unexpected error` (codespace erc20, code 12), tx AEBEB7DFDE9EBB24B86E05D44B6479CEBA48A20D60DCC1EFAA806334CAF0F504.
 - The token pair is registered and enabled (OWNER_EXTERNAL). An open EVM window for the sender doesn't change the result.
 - Options: (a) deploy a labelled test token `HarbrTestUSD` (prompt §3 must-have 6 allows "fUSD (or a labelled test token)") and redeploy ObligationRegistry/OfferBook/Controller/Lockbox (KeyBinding and all bindings stay); (b) Maris asks QoreChain (Discord/QCAIA) how to get ERC-20 fUSD, and we wait.
 - 2026-11-30: Maris chose to ask QoreChain first (option b). Until an answer arrives, work that doesn't need ERC-20 continues (relayer, registration/confirmation/offer flows). Fallback remains option (a).
+- 2026-11-30: Maris decided to use HarbrTestUSD (option a). Deployed with exact worked-example numbers (1 hUSD = $1); this supersedes the 1:1000 scale in Q3. The token is labelled simulated in code (`SIMULATED = true`, name "HARBR Test USD (simulated)") and will be labelled in the UI and README.

@@ -338,3 +338,9 @@ Checked: token pair registered and enabled (`/cosmos/evm/erc20/v1/token_pairs/0x
 ## 2026-11-30 — Decision · Q7: ask QoreChain before switching tokens (Maris)
 
 Maris will ask QoreChain how to obtain ERC-20 fUSD. No token change until then; HarbrTestUSD stays the fallback. Not blocked: KeyBinding, ObligationRegistry and OfferBook flows (demo scenarios 1–4 and 7). Blocked: fund, draw and pay (scenarios 5, 6 and 8).
+
+## 2026-11-30 — P3 · Switch to labelled HarbrTestUSD (Maris: "we will use harbr")
+
+- `contracts/src/HarbrTestUSD.sol`: SIMULATED test ERC-20 (hUSD, 6 decimals, minter = deployer, `SIMULATED = true`). Allowed by must-have 6, "fUSD (or a labelled test token)". 3 forge tests.
+- Tests now run on the real HarbrTestUSD (MockERC20 removed) with the **exact** worked-example numbers ($100,000 / $80,000 / 30k ok / 60k → OverLimit(60,000e6, 50,000e6) / 50k ok; waterfall $81,600 / $18,400). `forge test`: 68 passed (11 suites).
+- `pnpm --filter @harbr/scripts run deploy:diana --reuse-keybinding`: KeyBinding 0xE27e7CFbeA76Ca8007F8c2227e3869942cE1745c kept (six bindings unchanged); new HarbrTestUSD 0x4f7a537c203d7f7E141821F29C296cb11299DC40, ObligationRegistry 0x016278299a7c5c510a577EAdbde368cBe73568b4, OfferBook 0x8f5767E8b5B69564fd504d15C4a6826a52D91711, CollateralController 0xe51980eaA7129469b40aaea9f0bB3D870361C52c, Lockbox 0xfD9930D692364ebdfD2fD9ee38C658f560Dda411; wired; 200,000 hUSD minted to FIN_A and BUYER. All 16 read-back checks true (wiring, token, 8 typehashes, balances). The previous fUSD deployment is archived under `superseded` in deployments/diana.json.

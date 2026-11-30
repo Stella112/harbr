@@ -3,20 +3,36 @@
 Explorer: https://dashboard.qorechain.io/explorer/tx/<hash> (accepts Cosmos and EVM hashes). Machine-readable copy: `deployments/diana.json`.
 Deployer/operator: RELAYER `0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B` (demo key, not Maris's wallet). Git commit at deploy: `eddad1158578`. Deployed 2026-11-30.
 
-## Contracts
+## Contracts (current)
+
+Deployed 2026-11-30, git `ce43c59077d6`. Settlement token: **HarbrTestUSD (hUSD), a labelled SIMULATED test token**, 6 decimals, 1 hUSD = $1, so the worked example uses its exact numbers. Faucet fUSD could not be converted to ERC-20 (OPEN_QUESTIONS Q7).
 
 | Contract | Address | Deploy tx | Block | Gas |
 |---|---|---|---|---|
-| KeyBinding | `0xE27e7CFbeA76Ca8007F8c2227e3869942cE1745c` | `0x2123148c7ccd662470e29a5d3745cefaf973502a903cef1b8e05ff90d4360fc2` | 11025973 | 638610 |
-| ObligationRegistry | `0x77eAabe112ea6cA0dEb444827E0349744137d6a9` | `0xad066aebfa52458b5b317f30fcfebe787e3b02c4c2c7edb3dc4f90583097f840` | 11025975 | 1967322 |
-| OfferBook | `0x95f4CC65A22903A80cf052677f86f20BfE3A9887` | `0x649580c2922dafdf5bbbf28bc50fb0e89dc63555d0a4f147798ac284354e1a02` | 11025977 | 1457747 |
-| CollateralController | `0x11302dFB4443cB88FE37B49391DEbC3784c54ac8` | `0xbb25970ec94945efd32f331b6ef42932460f93027ab74b7d8fe6b65761447c33` | 11025979 | 1392429 |
-| Lockbox | `0x63bF9FbeCC35Bb357CBC58b9f8988Afc363dfc74` | `0x8e10e5cfdd5afa34fd6666da339891bdd0c15ac6fba99801669051e9868b34db` | 11025981 | 761262 |
+| HarbrTestUSD | `0x4f7a537c203d7f7E141821F29C296cb11299DC40` | `0xf02aa3058421bc3004c889938df37a9f11b09d9f3db8f5cf75fb19b210218a7a` | 11045309 | 384318 |
+| KeyBinding (reused, bindings kept) | `0xE27e7CFbeA76Ca8007F8c2227e3869942cE1745c` | `0x2123148c7ccd662470e29a5d3745cefaf973502a903cef1b8e05ff90d4360fc2` | 11025973 | 638610 |
+| ObligationRegistry | `0x016278299a7c5c510a577EAdbde368cBe73568b4` | `0xe9d625fbea647fd8132ee4f30b2aa58e8106ed06e5a070096c49371292700143` | 11045311 | 1967322 |
+| OfferBook | `0x8f5767E8b5B69564fd504d15C4a6826a52D91711` | `0x6ee77b843761c2b2e3158e36daac7be346e78a5c5302a74fada70ed61ed0a05f` | 11045313 | 1457747 |
+| CollateralController | `0xe51980eaA7129469b40aaea9f0bB3D870361C52c` | `0x386687a770881fdbf7241d7175bb547902d874c9e359fd3773fe784b8fb14fd8` | 11045315 | 1392429 |
+| Lockbox | `0xfD9930D692364ebdfD2fD9ee38C658f560Dda411` | `0x2c3c26af98511fbe9ef619bef78a49540f02c47c7b6ffc73e1cce36cd8309a79` | 11045317 | 761262 |
 
-Deploy window (unscoped, Cosmos tx): `F7A62E3D3031E4BD3C379498FE80EAA580936871D05EC220F9EA753E3E75B8CD`  
-`ObligationRegistry.wire(OfferBook, Lockbox)`: `0x2b491d99d75693200e8b4c5b6ef6350de441aaccf1a5b66ac3565a5cbfb57950`  
-`CollateralController.wire(Lockbox)`: `0x157633aed6d81a0b8bc4254648c93c9f67bd8ca0d2b91f2547ccde3769d0a657`  
-Token: fUSD `0x97143B771D34ddb9130b807b135Ae675A5a963CA` (6 decimals), demo scale 1 fUSD = $1,000 (OPEN_QUESTIONS Q3). **ERC-20 conversion blocked, see Q7.**
+Deploy window (unscoped, Cosmos tx): `5522611AE40650A9AAADCFF00199A5DF1D470B150D887CCDC4EA10A5DCF3670B`  
+`ObligationRegistry.wire(OfferBook, Lockbox)`: `0x366167eb3df8f3b1cbe5545f6fd56011bae034e1448a591ab2b15e8591d052ab`  
+`CollateralController.wire(Lockbox)`: `0xf4b4af187bb50526a14e756f4c8f4e4c4849a3b2639b687935ee155f8278a4fa`  
+Mint 200,000 hUSD → FIN_A: `0xe005fd2cec768d49cd340bb02005d3fa27d8a583db80289be91e58ecbd560965`  
+Mint 200,000 hUSD → BUYER: `0x9c5a3aabf0ab8ece8f53b629aa625436c365872fc2a78bf53e53eabbaab88f30`
+
+### Superseded deployment (fUSD, 2026-11-30, not used)
+
+| Contract | Address | Deploy tx |
+|---|---|---|
+| KeyBinding | `0xE27e7CFbeA76Ca8007F8c2227e3869942cE1745c` | `0x2123148c7ccd662470e29a5d3745cefaf973502a903cef1b8e05ff90d4360fc2` |
+| ObligationRegistry | `0x77eAabe112ea6cA0dEb444827E0349744137d6a9` | `0xad066aebfa52458b5b317f30fcfebe787e3b02c4c2c7edb3dc4f90583097f840` |
+| OfferBook | `0x95f4CC65A22903A80cf052677f86f20BfE3A9887` | `0x649580c2922dafdf5bbbf28bc50fb0e89dc63555d0a4f147798ac284354e1a02` |
+| CollateralController | `0x11302dFB4443cB88FE37B49391DEbC3784c54ac8` | `0xbb25970ec94945efd32f331b6ef42932460f93027ab74b7d8fe6b65761447c33` |
+| Lockbox | `0x63bF9FbeCC35Bb357CBC58b9f8988Afc363dfc74` | `0x8e10e5cfdd5afa34fd6666da339891bdd0c15ac6fba99801669051e9868b34db` |
+
+Replaced because CollateralController/Lockbox take the token as an immutable and faucet fUSD has no ERC-20 balance (Q7). KeyBinding from this deployment is still the live one.
 
 ## Demo roles (six parties)
 

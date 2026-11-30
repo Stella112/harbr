@@ -7,7 +7,7 @@ import {ObligationRegistry} from "../src/ObligationRegistry.sol";
 import {CollateralController} from "../src/CollateralController.sol";
 
 /// @notice The demo scenarios (CLAUDE.md §3) in order, end to end, with the worked-example numbers at demo
-///         scale 1:1000 ($100,000 → 100 fUSD). Scenario 2 (financier opens docs client-side, outsider fails) is
+///         exact amounts in labelled HarbrTestUSD (1 hUSD = $1). Scenario 2 (financier opens docs client-side, outsider fails) is
 ///         off-chain: covered by packages/seal tests and the live vault smoke test (BUILD_LOG, P1).
 contract ScenariosTest is HarbrTestBase {
     function test_demo_scenarios_1_to_8() public {
@@ -45,11 +45,11 @@ contract ScenariosTest is HarbrTestBase {
         expectNext(abi.encodeWithSelector(PQAuth.BadSignature.selector));
         confirmBuyerSigned(id2, exporter);
 
-        // 8. Buyer pays $100k into the lockbox: financier repaid first (80 + 2% = 81.6), exporter gets 18.4, Paid.
+        // 8. Buyer pays $100k into the lockbox: financier repaid first ($80,000 + 2% = $81,600), exporter gets $18,400, Paid.
         uint256 expBefore = usd.balanceOf(exporter);
         payAs(buyer, id, 100 * U);
-        assertEq(usd.balanceOf(finA), 81_600_000, "8: financier first");
-        assertEq(usd.balanceOf(exporter) - expBefore, 18_400_000, "8: exporter rest");
+        assertEq(usd.balanceOf(finA), 81_600 * 1e6, "8: financier first");
+        assertEq(usd.balanceOf(exporter) - expBefore, 18_400 * 1e6, "8: exporter rest");
         assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Paid), "8: Paid");
     }
 }

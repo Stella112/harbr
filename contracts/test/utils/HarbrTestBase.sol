@@ -2,7 +2,8 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
-import {MockPQCVerify, MockPQCKeyStatus, MockERC20} from "./Mocks.sol";
+import {MockPQCVerify, MockPQCKeyStatus} from "./Mocks.sol";
+import {HarbrTestUSD} from "../../src/HarbrTestUSD.sol";
 import {KeyBinding} from "../../src/KeyBinding.sol";
 import {ObligationRegistry} from "../../src/ObligationRegistry.sol";
 import {OfferBook} from "../../src/OfferBook.sol";
@@ -10,12 +11,12 @@ import {CollateralController} from "../../src/CollateralController.sol";
 import {Lockbox} from "../../src/Lockbox.sol";
 import {IERC20Min} from "../../src/lib/SafeToken.sol";
 
-/// @notice Deploys and wires HARBR with mocked PQC precompiles and a simulated 6-decimal token.
-///         Amounts use the demo scale 1:1000 (OPEN_QUESTIONS Q3): $100,000 → 100 units → 100e6 base units.
+/// @notice Deploys and wires HARBR with mocked PQC precompiles and the labelled HarbrTestUSD (6 decimals).
+///         Exact worked-example amounts: U = $1,000 = 1e9 base units, so 100 * U = $100,000 (OPEN_QUESTIONS Q7).
 abstract contract HarbrTestBase is Test {
     address internal constant PQC_VERIFY = 0x0000000000000000000000000000000000000a01;
     address internal constant PQC_KEY_STATUS = 0x0000000000000000000000000000000000000a02;
-    uint256 internal constant U = 1e6; // one token unit = $1,000 of the worked example
+    uint256 internal constant U = 1_000e6; // $1,000 in hUSD base units (6 decimals)
 
     address internal exporter = makeAddr("exporter");
     address internal buyer = makeAddr("buyer");
@@ -27,7 +28,7 @@ abstract contract HarbrTestBase is Test {
     address internal relayer = makeAddr("relayer");
 
     MockPQCKeyStatus internal keyStatus = MockPQCKeyStatus(PQC_KEY_STATUS);
-    MockERC20 internal usd;
+    HarbrTestUSD internal usd;
     KeyBinding internal kb;
     ObligationRegistry internal reg;
     OfferBook internal ob;
@@ -62,7 +63,7 @@ abstract contract HarbrTestBase is Test {
             keyStatus.set(all[i], true, 1, pk(all[i]), true);
         }
 
-        usd = new MockERC20();
+        usd = new HarbrTestUSD(); // this test contract is the minter
         kb = new KeyBinding();
         reg = new ObligationRegistry(kb);
         ob = new OfferBook(reg);
