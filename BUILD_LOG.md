@@ -344,3 +344,24 @@ Maris will ask QoreChain how to obtain ERC-20 fUSD. No token change until then; 
 - `contracts/src/HarbrTestUSD.sol`: SIMULATED test ERC-20 (hUSD, 6 decimals, minter = deployer, `SIMULATED = true`). Allowed by must-have 6, "fUSD (or a labelled test token)". 3 forge tests.
 - Tests now run on the real HarbrTestUSD (MockERC20 removed) with the **exact** worked-example numbers ($100,000 / $80,000 / 30k ok / 60k → OverLimit(60,000e6, 50,000e6) / 50k ok; waterfall $81,600 / $18,400). `forge test`: 68 passed (11 suites).
 - `pnpm --filter @harbr/scripts run deploy:diana --reuse-keybinding`: KeyBinding 0xE27e7CFbeA76Ca8007F8c2227e3869942cE1745c kept (six bindings unchanged); new HarbrTestUSD 0x4f7a537c203d7f7E141821F29C296cb11299DC40, ObligationRegistry 0x016278299a7c5c510a577EAdbde368cBe73568b4, OfferBook 0x8f5767E8b5B69564fd504d15C4a6826a52D91711, CollateralController 0xe51980eaA7129469b40aaea9f0bB3D870361C52c, Lockbox 0xfD9930D692364ebdfD2fD9ee38C658f560Dda411; wired; 200,000 hUSD minted to FIN_A and BUYER. All 16 read-back checks true (wiring, token, 8 typehashes, balances). The previous fUSD deployment is archived under `superseded` in deployments/diana.json.
+
+## 2026-11-30 — P4 · Relayer
+
+- `packages/chain` (@harbr/chain): browser-safe chain layer shared by the relayer, the scripts and the web app. It holds the generated ABIs and addresses (`pnpm --filter @harbr/chain gen` from contracts/out + deployments/diana.json), the intent → call table (`INTENT_CALLS`: the 8 intents, each to exactly one HARBR function; AcceptOffer takes the revealed `maxAmount, salt`), `encodeIntentCall` (strict field / extra / 4,627-byte signature checks), `decodeHarbrError`, `decodeHarbrEvents`, `signIntent`, windows, real-fee-cap `fees()`, `windowValueUqor`, and `holderTx` + `fundCalls` / `payCalls` for token holders. Tests: 13 passed. `scripts/lib` now delegates to it (register-keys re-run: `ALL KEYS OK`, no new txs).
+- `apps/relayer` (@harbr/relayer, port 8788): `POST /v1/intents` → allow-list + exact fields → simulate (eth_call, decoded revert) → if it reverts: 409 with nothing sent, or with `submitOnRevert` a fixed 700k-gas send so the refusal is a mined on-chain revert → window check (live, ≥2 txs, enough value at the real fee cap, ≥30 blocks, scope = the 4 relayed contracts; otherwise open 17,280 blocks / 100 txs) → send through one ordered queue. `GET /v1/status`, `GET /v1/tx/:hash` (decoded HARBR events). Rate limit 30/min/IP. Logs: intent, signer, contract, tx hash, status, decoded error only. Tests: 21 passed (encoding of all 8 intents, validation, 409 vs submitOnRevert, 5 window-renewal cases, in-order queue under adversarial timing, no signature or field values in logs).
+- Pattern credit: "Redzone" (RedZone) by @ponram06 (https://build.qorechain.io/p/redzone, https://github.com/ponram06/redzone). Its project page describes a relayer that submits users' ML-DSA-signed actions through a scoped EVM window, with msg.sender never used for authorisation. Pattern only, no code read or copied. The simulation step, submitOnRevert, window auto-renewal and the intent allow-list are HARBR's own. Recorded in apps/relayer/src/server.ts and for the README (P7).
+
+### Live smoke on Diana · PASS
+`pnpm --filter @harbr/relayer start` then `pnpm --filter @harbr/relayer smoke:live` (separate SMOKE invoice; the demo's cocoa fingerprint is untouched):
+```
+relayer window opened (scoped to KeyBinding, ObligationRegistry, OfferBook, CollateralController): C2676FCA9E70DFA9897B87EA9A76A69655752374E98BBE640EE8F6E585A0982E
+1 valid RegisterObligation   → 0x4e2ae38b21c8660cfd3e65a790f6bb5db6dce2f1e86f9d4281de68e3e0a9b0b2 success, gas 514,248; events ObligationRegistered, StatusChanged
+2 tampered + submitOnRevert   → 0xaefa1ff37786c3570183f35ba094eae22e2e2715f96ca375decc00e5c9845e2d reverted, BadSignature(), billed 350,000 (50% of 700k)
+3 tampered, no submitOnRevert → HTTP 409 SIMULATION_REVERTED BadSignature(), submitted false
+4 FIN_A holderTx (own window 091D9758…5996, scoped to hUSD + controller):
+    approve exactly 1 hUSD 0x0a238b00b7b6d7effff9f729a0de552106a4f9569de51bda22cb241646e47190 success
+    fund(1 hUSD)          0x220d99ce637c1714f0847e77388beddcf51bef93beb2283abdce700516f52824 success; liquidity(FIN_A) +1,000,000
+RELAYER SMOKE PASS
+```
+Relayer log check: 1,200 bytes, 4 events; `grep -E '[0-9a-f]{400}'` → 0 (no signatures); `grep SMOKE` → 0 (no invoice data).
+Gas note: a real registerObligation costs ~514k on chain (vs 354k with the mock verifier), as expected: +~110k for ML-DSA verify plus signature calldata.

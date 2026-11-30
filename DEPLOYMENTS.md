@@ -52,6 +52,18 @@ Every ML-DSA key: `possessionProven = true` (pqcKeyStatus 0x…0a02). `KeyBindin
 | RELAYER | qor1mtt5l9r6wmpsm6j24d5ujkl4dchanlttg5m74l | 0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B | operator; PQC A165B4E6…474C2, KEM BC1E6713…766F0 |
 | OUTSIDER | qor1zpz9vvzgxwep2zyptxvd7tu2xhgv06yg63fg08 | 0x104456304833B21508815998df2f8A35d0C7E888 | deliberately no keys (demo scenario 2) |
 
+## Relayer (P4)
+
+Operator: RELAYER `0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B`. Window scoped to KeyBinding, ObligationRegistry, OfferBook, CollateralController (17,280 blocks, 100 txs): `C2676FCA9E70DFA9897B87EA9A76A69655752374E98BBE640EE8F6E585A0982E`.
+
+| Smoke case | Result | Tx |
+|---|---|---|
+| Signed RegisterObligation (SMOKE invoice) | success, ObligationRegistered | `0x4e2ae38b21c8660cfd3e65a790f6bb5db6dce2f1e86f9d4281de68e3e0a9b0b2` |
+| Tampered signature, submitOnRevert | **reverted**, `BadSignature()` | `0xaefa1ff37786c3570183f35ba094eae22e2e2715f96ca375decc00e5c9845e2d` |
+| Tampered, no submitOnRevert | HTTP 409, nothing sent | — |
+| FIN_A approve 1 hUSD (own window `091D9758…5996`) | success | `0x0a238b00b7b6d7effff9f729a0de552106a4f9569de51bda22cb241646e47190` |
+| FIN_A fund(1 hUSD) | success, liquidity +1e6 | `0x220d99ce637c1714f0847e77388beddcf51bef93beb2283abdce700516f52824` |
+
 ## Live PQAuth test (real ML-DSA-87 precompile, P3)
 
 | Case | Result | Tx |
