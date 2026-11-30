@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@harbr/chain": "workspace:*",
+    "@harbr/demo": "workspace:*",
     "@harbr/pq": "workspace:*",
     "@harbr/seal": "workspace:*",
     "@qorechain/qoreseal": "0.1.0",

@@ -1,0 +1,29 @@
+{
+  "run": "KPK6U",
+  "via": "web UI (apps/web) in the browser pane, 2026-11-30 21:18–21:23 local; every action signed/sealed/opened in the browser",
+  "obligationId": "4",
+  "invoiceContainer": "0xc06bd8654b0c1202c74313a16ca42b7a8f3445a2e8998b7507bee52eceb9b15c",
+  "blContainer": "0xe807a05d240f714ed97a8048bd95a82c2d8b80c64ce8bc9d93a1a35776ef40c9",
+  "txs": {
+    "1 register (exporter)": "0xdb81e46b9916607baf9cd1db753655bcac4ddf2c52160b6e7659a9062654c09b",
+    "1 confirmShipment (carrier)": "0x3898f2d9b25d8c4ba1ce3771331bbcbad10f97bbcd33692f39b8b51e5bc36817",
+    "1 confirmByBuyer (buyer)": "0xb7cc744f2f0be2f254917f160182fee69b6fe1d1be4c3cd7fd895612fbe4184b",
+    "3 duplicate registration (financier B) REVERTED DuplicateFingerprint": "0xea7b81e1cb360053cfbbc2d7290838d14a9359722fee1f862d8dabf5b9c80dec",
+    "4 postOffer B": "0xd2315254b7b19cc8c4b86658059ba89dd405f70a904e9ff4dcaad370e0fb8513",
+    "4 postOffer A": "0xde6d1616b752de7214f7a0f56a0c218b93999ca3b87b1e330a3a411cdc1dd4fc",
+    "4 acceptOffer A (exporter)": "0x6b2fc7cb4b3ae814829f0147b984c812838a6bbdc1a901da630bfea432603aa3",
+    "4 approve 80,000 hUSD (financier A)": "0xf691a1fd5937d7af083428f48b137d689f5a59a7ba475dc2fa696c09d9a7a007",
+    "4 fund 80,000 (financier A)": "0x90163b49c29791de5cd9c97009d49dace38641a8f0d5302a30ae8754591d9076",
+    "5 draw 30,000": "0xd590a64ef815bddf94f5f4957eb74f71a8a2b56a1f63bb5210ae7a3b352792ea",
+    "5 draw 60,000 REVERTED OverLimit(60000000000, 50000000000)": "0x0488d2f4e519f47d498c39f83909ac753cf918664d7091a342c7733a9897d786",
+    "6 draw 50,000": "0xe29b3a0ef6c655551916296f2a864fc9556a6d8dd70a132908b8f86476a9d8c0",
+    "7 forged buyer confirmation REVERTED BadSignature()": "0x54944b3913d6c6f552289823c7d7f29fb2a80d5706aec9f5107cbab77827dd51",
+    "8 approve 100,000 hUSD (buyer)": "0xa04f43c6ab49df11c946536dc1b96f2adf62858baffa72dda2dfa2dfe6354315",
+    "8 pay 100,000 → financier A +81,600, exporter +18,400, Paid": "0xb4d4704980892811c7c4b4f522694ca4fccb0ce3c27507d5f11a3f991b812879"
+  },
+  "clientSide": {
+    "2 Financier A opens invoice + BL": "decrypted in browser (485 ms, 903 ms), sender ML-DSA signature checked against chain",
+    "2 Outsider opens invoice + BL": "OPEN_FAILED / NOT_A_RECIPIENT (both)",
+    "4 exporter opens offers": "A 80%/2%/max $80,000 and B 75%/1.5%/max $75,000, both match on-chain commitments"
+  }
+}

@@ -72,6 +72,9 @@ importers:
       '@harbr/chain':
         specifier: workspace:*
         version: link:../../packages/chain
+      '@harbr/demo':
+        specifier: workspace:*
+        version: link:../../packages/demo
       '@harbr/pq':
         specifier: workspace:*
         version: link:../../packages/pq

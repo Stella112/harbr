@@ -52,6 +52,23 @@ Every ML-DSA key: `possessionProven = true` (pqcKeyStatus 0x…0a02). `KeyBindin
 | RELAYER | qor1mtt5l9r6wmpsm6j24d5ujkl4dchanlttg5m74l | 0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B | operator; PQC A165B4E6…474C2, KEM BC1E6713…766F0 |
 | OUTSIDER | qor1zpz9vvzgxwep2zyptxvd7tu2xhgv06yg63fg08 | 0x104456304833B21508815998df2f8A35d0C7E888 | deliberately no keys (demo scenario 2) |
 
+## Demo runs on Diana (P5)
+
+All 8 demo scenarios, every refusal a mined on-chain revert. Full records: `deployments/demo-runs/`.
+
+| # | Scenario | UI run KPK6U (obligation #4) | Result |
+|---|---|---|---|
+| 1 | Register $100k cocoa invoice; carrier + buyer confirm | `0xdb81e46b9916607baf9cd1db753655bcac4ddf2c52160b6e7659a9062654c09b` · `0x3898f2d9b25d8c4ba1ce3771331bbcbad10f97bbcd33692f39b8b51e5bc36817` · `0xb7cc744f2f0be2f254917f160182fee69b6fe1d1be4c3cd7fd895612fbe4184b` | Confirmed |
+| 2 | Financier A opens docs; outsider tries | client-side (no tx) | A reads both; outsider NOT_A_RECIPIENT |
+| 3 | Financier B registers same invoice | `0xea7b81e1cb360053cfbbc2d7290838d14a9359722fee1f862d8dabf5b9c80dec` | **reverted** DuplicateFingerprint |
+| 4 | Sealed offers A + B; exporter accepts A; A funds | B `0xd2315254b7b19cc8c4b86658059ba89dd405f70a904e9ff4dcaad370e0fb8513` · A `0xde6d1616b752de7214f7a0f56a0c218b93999ca3b87b1e330a3a411cdc1dd4fc` · accept `0x6b2fc7cb4b3ae814829f0147b984c812838a6bbdc1a901da630bfea432603aa3` · fund `0x90163b49c29791de5cd9c97009d49dace38641a8f0d5302a30ae8754591d9076` | terms hash on chain, Financed |
+| 5 | Draw $30k, then $60k | `0xd590a64ef815bddf94f5f4957eb74f71a8a2b56a1f63bb5210ae7a3b352792ea` · `0x0488d2f4e519f47d498c39f83909ac753cf918664d7091a342c7733a9897d786` | ok; **reverted** OverLimit($60,000 > $50,000) |
+| 6 | Draw $50k | `0xe29b3a0ef6c655551916296f2a864fc9556a6d8dd70a132908b8f86476a9d8c0` | ok; limit $0 |
+| 7 | Forged buyer confirmation | `0x54944b3913d6c6f552289823c7d7f29fb2a80d5706aec9f5107cbab77827dd51` | **reverted** BadSignature() |
+| 8 | Buyer pays $100k into the lockbox | approve `0xa04f43c6ab49df11c946536dc1b96f2adf62858baffa72dda2dfa2dfe6354315` · pay `0xb4d4704980892811c7c4b4f522694ca4fccb0ce3c27507d5f11a3f991b812879` | financier A +$81,600 first, exporter +$18,400, Paid |
+
+Headless run 35S63 (`scripts/demo.ts`, 22/22 checks): `deployments/demo-runs/35S63.json`.
+
 ## Relayer (P4)
 
 Operator: RELAYER `0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B`. Window scoped to KeyBinding, ObligationRegistry, OfferBook, CollateralController (17,280 blocks, 100 txs): `C2676FCA9E70DFA9897B87EA9A76A69655752374E98BBE640EE8F6E585A0982E`.
