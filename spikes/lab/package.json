@@ -5,6 +5,7 @@
   "license": "MIT",
   "description": "Phase 0 verification spikes (evidence, not product code)",
   "dependencies": {
+    "@cosmjs/stargate": "0.39.0",
     "@qorechain/pqc": "0.2.3",
     "@qorechain/qoreseal": "0.1.0",
     "@qorechain/sdk": "0.14.0",

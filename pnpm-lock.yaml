@@ -10,6 +10,9 @@ importers:
 
   spikes/lab:
     dependencies:
+      '@cosmjs/stargate':
+        specifier: 0.39.0
+        version: 0.39.0
       '@qorechain/pqc':
         specifier: 0.2.3
         version: 0.2.3

@@ -120,3 +120,66 @@ No WASM is involved (pure @noble JS), so the CLI fallback is not needed.
 ## 2026-11-30 — Decision · Demo token = real fUSD at scale 1:1000 (Maris)
 
 Maris chose real fUSD (`0x97143B771D34ddb9130b807b135Ae675A5a963CA`, 6 decimals) with the worked example scaled 1:1000: invoice 100 fUSD, limit 80, draw 30 ok, draw 60 reverts, draw 50 ok, buyer pays 100. No HarbrTestUSD. The scale is labelled in the UI and README. Table in OPEN_QUESTIONS Q3. Only FIN_A (≥ 80 fUSD) and BUYER (≥ 100 fUSD) need fUSD; every EVM sender needs QOR for gas.
+
+## 2026-11-30 — S4 · Register ML-DSA-87 + ML-KEM-1024 keys and read back · PASS
+
+`npx tsx spikes/lab/s4-register.ts <ROLE>`: MsgRegisterPQCKeyV2 (classical bootstrap, with proof of possession), then MsgRegisterKEMKey (hybrid-signed), via `EthNativeSigner` + cosmjs StargateClient. Run for RELAYER, BUYER, FIN_A.
+```
+RELAYER registerPqc A165B4E6…474C2 code 0 (gas 300,529) · registerKem BC1E6713…766F0 code 0 (gas 269,438)
+kem REST: registered true, mlkem1024, 1568 bytes, height 11022583, sameAsLocal true
+pqcKeyStatus(0x…0a02): registered true, algorithmId 1, pubkey 2592 bytes, matchesLocal true, possessionProven true
+```
+BUYER and FIN_A: the same checks pass (tx hashes in DEPLOYMENTS.md). Note: `@qorechain/sdk` `fetchKemKey` returns a different shape; use `@qorechain/qoreseal/network` `fetchKemKey`. The raw REST shape is `{found, key:{address, algorithm_id:2, algorithm_name:"mlkem1024", public_key, registered_height}}`.
+
+## 2026-11-30 — Funding · RELAYER → roles
+
+Maris claimed the faucet for RELAYER (100 QOR + 1000 fUSD bank, + fETH/fBTC). `spikes/lab/fund-roles.ts` sent 8 QOR to each role (3 to OUTSIDER), plus 200 fUSD (bank denom) to FIN_A and BUYER, in one tx: 123368BD…E83C4.
+First attempt F1B4C9C6…8B92A failed with `invalid coins`: Cosmos coins must be sorted by denom (`erc20:…` before `uqor`). Fixed in the script.
+
+## 2026-11-30 — S8 · qor1 ↔ 0x on chain · PASS
+
+The RELAYER faucet deposit to `qor1mtt5l9r6wmpsm6j24d5ujkl4dchanlttg5m74l` shows as `uqor 100000000` (bank REST) and as `cast balance 0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B` = `100000000000000000000` wei. Same 20-byte account, same balance (1 uqor = 1e12 wei).
+
+## 2026-11-30 — S2 (deploy half) + S6 · Windows, PQProbe, precompile inside a scoped window · PASS
+
+`npx tsx spikes/lab/s6-window.ts` (RELAYER). The first run hit a viem RPC timeout (`eth_getTransactionCount` timed out) after deploying a probe at 0x443b6afa… and opening a scoped window. The rerun with a 60 s timeout and 5 retries completed:
+```
+window1 (unscoped, 300 blocks, 2 txs, 2 QOR)   A1AC523A…20567 code 0
+deploy PQProbe 0x42ee355b0ae784ddf87b17f1bc6debce9e73a360   0xc4754b38…6e01 success
+window2 (allowed_targets=[PQProbe], 300 blocks, 3 txs, 3 QOR)   DC2DFD96…C500 code 0; REST shows live, allowedTargets=[probe]
+probe(good)      0xfa9c60a1…d0fd  success, ok=true,  precompile gas measured in-contract 108,627
+probe(tampered)  0xaed4a144…a95  success, ok=false, 108,627
+plain QOR transfer to a non-listed address: refused by the RPC ("Missing or invalid parameters"); sdk classify = "exhausted"
+```
+Findings:
+- A precompile call works through a scoped window without listing 0x0a01 (matches the FAQ).
+- In-contract cost of one ML-DSA-87 verify ≈ 108.6k gas (the precompile formula on ~7.5 kB of ABI-encoded input plus calldata copy and memory). Budget about 110k per signature check in P2.
+- **Both probe txs reported gasUsed = 750,000 = 50% of the 1,500,000 gas limit**, so the chain appears to charge at least half the gas limit. Set tight gas limits (estimate + margin) in the relayer. See OPEN_QUESTIONS Q6.
+- The out-of-scope refusal is real, but the error text doesn't name the window scope, so the reason isn't proven (Q6).
+
+## 2026-11-30 — S5 (on-chain half) · sealToAddresses via the KEM registry · PASS
+
+`npx tsx spikes/lab/s5-seal-onchain.ts` (mode `mlkem`; hybrid needs recipient cards, set up in P3)
+```
+envelopeBytes 3371; BUYER (qor1) OK; FIN_A (given as 0x) OK; OUTSIDER ERR NOT_A_RECIPIENT
+sealToAddresses to unregistered OUTSIDER -> ERR KEM_KEY_NOT_REGISTERED
+```
+
+## 2026-11-30 — S9 · Audit method recorded · PASS (method), run in P6
+
+The audit tool is the Contract Auditor at https://dashboard.qorechain.io/audit (web only, Maris's sign-in; "Run Security Audit" → "Export PDF"). Reports go to `docs/audit/` (2 dated PDFs) with `docs/AUDIT.md` per https://build.qorechain.io/faq. Details in OPEN_QUESTIONS Q2.
+
+## 2026-11-30 — Phase 0 summary
+
+| Spike | Status |
+|---|---|
+| S1 ML-DSA-87 local | ✅ |
+| S2 pqcVerify on testnet | ✅ eth_call + deployed PQProbe, good/tampered, gas logged |
+| S3 pqcKeyStatus ABI | ✅ ABI from docs; registered read with possessionProven |
+| S4 MsgRegisterKEMKey round-trip | ✅ 1,568-byte key matches |
+| S5 QoreSeal Node + browser + by address | ✅ |
+| S6 scoped window + precompile | ✅ |
+| S7 fUSD ERC-20 | ✅ 0x9714…63CA, 6 dec (scale 1:1000) |
+| S8 qor1 ↔ 0x | ✅ offline + same on-chain balance |
+| S9 audit method | ✅ recorded (web Contract Auditor) |
+| S10 TS ↔ Solidity encoding | ✅ forge 3/3 |

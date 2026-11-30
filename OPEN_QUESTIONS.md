@@ -36,3 +36,7 @@ Facts that disagree with the build prompt, failed spikes (with exact errors), an
 ## Q5 — Faucet and GitHub App need Maris's sign-in · NEEDS MARIS
 - Faucet: https://dashboard.qorechain.io/faucet (sign-in, qor1 address, 24h cooldown per account *and* address).
 - QoreChain Build GitHub App: installed from "My space" on build.qorechain.io (no public link). Needs the repo first.
+
+## Q6 — EVM gas charging and window refusal messages (2026-11-30) · INFO, watch in P4
+- Two PQProbe txs with gas limit 1,500,000 each reported `gasUsed` 750,000 (exactly 50%), even though the work was far less. The chain appears to charge a floor of half the gas limit. The relayer must use estimate + small margin, not large fixed limits, or window `max_value` and QOR drain fast.
+- A plain transfer to a non-listed target through a scoped window was refused with a generic RPC error ("Missing or invalid parameters"), and `classifyEvmWindowRejection` returned "exhausted" while the window still had 1 tx left. The refusal is real, but the reason text is unclear. Demo refusals are contract reverts, not window refusals, so this doesn't block anything.
