@@ -1,0 +1,30 @@
+{
+  "name": "@harbr/scripts",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "HARBR operator scripts: key registration, deploy, bind, cards, fUSD conversion, live tests (testnet only).",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "register-keys": "tsx register-keys.ts",
+    "deploy:diana": "tsx deploy.ts",
+    "bind-keys": "tsx bind-keys.ts",
+    "live-pqauth": "tsx live-pqauth.ts",
+    "publish-cards": "tsx publish-cards.ts",
+    "convert-fusd": "tsx convert-fusd.ts"
+  },
+  "dependencies": {
+    "@cosmjs/stargate": "0.39.0",
+    "@harbr/pq": "workspace:*",
+    "@harbr/seal": "workspace:*",
+    "@qorechain/pqc": "0.2.3",
+    "@qorechain/qoreseal": "0.1.0",
+    "@qorechain/sdk": "0.14.0",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  }
+}
