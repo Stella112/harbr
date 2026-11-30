@@ -11,7 +11,7 @@ Facts that disagree with the build prompt, failed spikes (with exact errors), an
 ## Q2 — "QCAIA audit" is not an audit tool; folder name differs (2026-11-30) · NEEDS MARIS
 - The prompt says "Two-stage QCAIA audit reports … in audits/". https://docs.qorechain.io/qcaia says QCAIA is a Discord/Telegram Q&A assistant. The audit tool is the **Contract Auditor** at https://dashboard.qorechain.io/audit (sign-in required, web only, "Export PDF").
 - https://build.qorechain.io/faq asks for both dated PDFs in **`docs/audit/`** plus **`docs/AUDIT.md`** (finding → fix / regression test / false-positive reason).
-- The live official source wins (prompt §7), so the plan is to use the Contract Auditor and save to `docs/audit/` + `docs/AUDIT.md`, with `audits/` holding a README pointing there. **Maris must run the audit** (it needs her dashboard sign-in). I will prepare a single flattened source file for pasting.
+- The live official source wins (prompt §7), so the plan is to use the Contract Auditor and save to `docs/audit/` + `docs/AUDIT.md`, with `audits/` holding a README pointing there. **Maris must run the audit** (it needs Maris's dashboard sign-in). I will prepare a single flattened source file for pasting.
 
 ## Q3 — Faucet fUSD (1000/day) vs the $100k worked example · NEEDS MARIS DECISION
 - The faucet gives 1000 fUSD per claim, once per 24h per account (https://docs.qorechain.io/dashboard/faucet). The demo needs financier A to pre-fund ≥ $80,000 and the buyer to pay $100,000.
