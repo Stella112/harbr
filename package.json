@@ -5,9 +5,9 @@
   "packageManager": "pnpm@10.34.6",
   "engines": { "node": ">=20" },
   "scripts": {
-    "build": "pnpm -r build",
-    "test": "pnpm -r test && pnpm test:contracts",
+    "build": "pnpm -r --filter ./packages/* --filter ./apps/* build",
+    "test": "pnpm -r --filter ./packages/* --filter ./apps/* test && pnpm test:contracts",
     "test:contracts": "cd contracts && forge test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r --filter ./packages/* --filter ./apps/* typecheck"
   }
 }

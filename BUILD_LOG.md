@@ -183,3 +183,61 @@ The audit tool is the Contract Auditor at https://dashboard.qorechain.io/audit (
 | S8 qor1 ↔ 0x | ✅ offline + same on-chain balance |
 | S9 audit method | ✅ recorded (web Contract Auditor) |
 | S10 TS ↔ Solidity encoding | ✅ forge 3/3 |
+
+## 2026-11-30 — P1 · @harbr/pq (packages/pq)
+
+- `intents.ts`: the one source of truth for the 7 signed intents (BindKey, RegisterObligation, ConfirmByBuyer, ConfirmShipment, MarkDisputed, AcceptOffer, Draw). Each ends with `nonce, deadline`. P2 Solidity must copy these strings exactly.
+- `digest.ts`: S10 encoding `keccak256(abi.encode(keccak256("HARBR"), chainId, contract, TYPEHASH, structHash))`; strict about missing, unknown and non-integer fields.
+- `fingerprint.ts`: trim/collapse/upper-case, ISO dates (rejects 2026-02-30), integer cents by string parsing (rejects `1e5` and 3 decimals).
+- `sign.ts` (ML-DSA-87 via @qorechain/pqc) and `keys.ts` (`roleKeys(mnemonic)`, `kemKeyHash`, `dsaPubkeyHash`).
+- `scripts/vectors.ts` → `fixtures/intents.vectors.json`; `contracts/test/IntentVectors.t.sol` recomputes all 7 typehashes, structHashes and digests in Solidity.
+```
+pnpm --filter @harbr/pq test   -> Tests 18 passed (18)   (incl. "INV-001 " == "inv-001")
+forge test                     -> IntentVectorsTest 8 passed; S10EncodingTest 3 passed
+```
+
+## 2026-11-30 — P1 · @harbr/seal (packages/seal)
+
+- HARBR container = `"HRBR" | v1 | purpose | sender | ML-DSA-87 pubkey | signature | QoreSeal envelope`. id = sha256(container) = vault id = on-chain docHash. The signature covers `keccak256(abi.encode(keccak256("HARBR-ENVELOPE-v1"), 9800, sender, purpose, sha256(envelope)))`.
+- `sealDoc` (by address through the on-chain KEM registry, or by raw keys), `signEnvelope` (refuses non-envelope bytes), `verifyEnvelope` (structure → QoreSeal parse → signature → optional on-chain registered-key match), `openDoc` (verify first, then decrypt), `makeRecipientCard`, `registeredKeyFromChain`. Browser-safe (no Buffer in src).
+- The mode is hybrid when every recipient has a card or X25519 key, otherwise mlkem. Always reported, never a silent downgrade.
+```
+pnpm --filter @harbr/seal test -> Tests 16 passed (16)
+  non-recipient -> OPEN_FAILED/NOT_A_RECIPIENT; tampered ciphertext -> BAD_SIGNATURE, and re-signed -> DECRYPTION_FAILED;
+  12 single-byte flips across the container never verify; forged key -> KEY_MISMATCH; relabelled purpose -> BAD_SIGNATURE;
+  plaintext not present in the container bytes
+```
+
+## 2026-11-30 — P1 · @harbr/vault (apps/vault)
+
+- `node:http`, no framework. `PUT /v1/blob` (verify → store `vault-store/blobs/<sha256>.bin`), `GET /v1/blob/:id` (re-hash on read, 500 STORE_INTEGRITY if tampered), `PUT/GET /v1/cards/:address` (QoreSeal `verifyRecipientCard` against chain keys), `/health`. 5 MB cap. Logs record only route/id/size/sender/status.
+- Live lookups (`src/live.ts`): `/qorechain/pqc/v1/account/{qor1}` (this endpoint refuses 0x: `invalid bech32 address`, so senders are converted with `evmToQor`) and `/qorechain/pqc/v1/kem/{addr}`.
+```
+pnpm --filter @harbr/vault test -> Tests 11 passed (11)
+  random bytes / plaintext JSON / bare QoreSeal envelope -> NOT_HARBR_CONTAINER; bad sig -> BAD_SIGNATURE;
+  KEY_MISMATCH; KEY_NOT_REGISTERED; >5 MB -> 413; PUT/GET identical; corrupted file -> STORE_INTEGRITY;
+  marker absent from store files and logs
+```
+
+## 2026-11-30 — P1 · EXPORTER keys registered (needed as a live sender)
+
+`npx tsx spikes/lab/s4-register.ts EXPORTER` → MsgRegisterPQCKeyV2 `019782AC…2984` code 0; MsgRegisterKEMKey `4A29B7D5…3D8D` code 0; KEM sameAsLocal true; possessionProven true.
+
+## 2026-11-30 — P1 · Live vault smoke on testnet · PASS
+
+`pnpm --filter @harbr/vault smoke:live`
+```
+card BUYER 201, card FIN_A 201 (verified against on-chain ML-DSA + ML-KEM keys); BUYER's card under FIN_A's address -> 400 ADDRESS_MISMATCH
+EXPORTER sealDoc by address -> mode hybrid, 2 recipients, envelope 3,668 B, container 10,935 B, id 0x9c754c80…20aa
+upload 201; download identical
+open BUYER  -> OK amount=100000.00 USD sender=0xbE63…f7a7 (checked against EXPORTER's on-chain ML-DSA key)
+open FIN_A  -> OK
+open OUTSIDER -> ERR OPEN_FAILED/NOT_A_RECIPIENT
+CARRIER (no registered key) upload -> 400 KEY_NOT_REGISTERED
+plaintextInStore false, plaintextInLogs false
+SMOKE PASS
+```
+
+## 2026-11-30 — Phase 1 exit
+
+`pnpm -r build/typecheck` (packages + apps): no errors. Tests: pq 18, seal 16, vault 11 = 45 passed. `forge test`: 11 passed. Exit criteria met: seal/open/sign/verify unit tests pass, and the vault rejects non-envelopes.
