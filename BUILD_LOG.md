@@ -241,3 +241,50 @@ SMOKE PASS
 ## 2026-11-30 — Phase 1 exit
 
 `pnpm -r build/typecheck` (packages + apps): no errors. Tests: pq 18, seal 16, vault 11 = 45 passed. `forge test`: 11 passed. Exit criteria met: seal/open/sign/verify unit tests pass, and the vault rejects non-envelopes.
+
+## 2026-11-30 — P2 · Contracts
+
+Design decisions approved by Maris (plan): (1) signer keys are read from the chain's `pqcKeyStatus` registry (0x…0a02) with `possessionProven` required, never from calldata; (2) offers commit to `termsHash = keccak256(abi.encode(obligationId, financier, maxAmount, rateBps, feeBps, salt))` and the exporter reveals them on accept; (3) the buyer pays from its own account (a classical EVM tx, PQ-authorised by its window); (4) no new dependencies, one-time `wire()`, no admin powers after deploy.
+
+- `packages/pq`: new intent `PostOffer(uint256 obligationId,bytes32 sealedOfferHash,bytes32 termsHash,address financier,uint256 nonce,uint64 deadline)`. Vectors regenerated (8 intents); `IntentVectors.t.sol` gets `test_PostOffer` → 9/9. pq tests 18/18.
+- `contracts/src`: PQAuth (abstract), KeyBinding, ObligationRegistry, OfferBook, CollateralController, Lockbox, lib/SafeToken. Typehash strings are copied from packages/pq and locked by the vector test.
+- `foundry.toml`: `via_ir = true`. The first build failed with `Stack too deep` at `ObligationRegistry.sol:139` (`registerObligation` takes 10 arguments). The IR pipeline fixed it; no code was changed to work around it.
+
+### Tests — `forge test`: 64 passed, 0 failed (9 suites)
+```
+PQAuthTest 11              valid; tampered message/wrong key → BadSignature; reused nonce → WrongNonce(signer,1,0);
+                           expired → Expired; unregistered / wrong algorithm → KeyNotRegistered; PossessionNotProven;
+                           inactive 0x0a01 or 0x0a02 (empty return) fails closed; digest = packages/pq encoding
+KeyBindingTest 7           unsigned / signed by someone else → BadSignature; KeyBound; rebind emits KeyRebound;
+                           same binding → AlreadyBound; zero hash; binding goes stale when the ML-DSA key rotates
+ObligationRegistryTest 11  needs exporter sig; DuplicateFingerprint(fp, 1); PartyNotBound; wrong buyer / forged
+                           confirmation / wrong carrier → BadSignature; Confirmed only after both; status never
+                           goes backwards; disputes only by parties with their own signature; wire once, deployer only
+OfferBookTest 7            sealed offers posted; only the exporter accepts; second accept → AlreadyAccepted; rate,
+                           fee or salt changed → TermsMismatch; unconfirmed → ObligationNotConfirmed; forged post
+CollateralControllerTest 9 worked example exact: limit 80 → draw 30 → limit 50 → draw 60 → OverLimit(60e6, 50e6) →
+                           draw 50 → limit 0; disputed and paid drop out; unfinanced doesn't count;
+                           InsufficientLiquidity; offer maxAmount caps; a draw spans 2 obligations and 2 financiers
+LockboxTest 6              100 paid → financier 81.6 (80 + 2%), exporter 18.4, Paid, outstanding 0, lockbox holds 0;
+                           partial 50 → all to financier, then 40 → 31.6 + 8.4; Paid set once; Overpayment(41, 40);
+                           disputed → NotFinanced
+ScenariosTest 1            demo scenarios 1, 3, 4, 5, 6, 7, 8 in order with the exact numbers
+                           (scenario 2 is client-side: P1 seal tests + live vault smoke)
+IntentVectorsTest 9, S10EncodingTest 3
+```
+The first run had 28 failures from two test-harness bugs, not contract bugs: `vm.expectRevert` was consumed by the helpers' view calls, and the confirm helpers signed the first invoice's fingerprint. Fixed by an `expectNext()` that arms the revert right before the final call, and by reading the fingerprint from the obligation.
+
+### Fork check: Foundry does not run QoreChain precompiles
+`HARBR_FORK=true forge test --match-contract ForkPrecompileCheck --fork-url diana -vv` → `call ok: true`, `return bytes: 0`, `code size at 0x0a02: 0`. A fork returns empty data instead of RELAYER's registered key. So the required "one live test against the real precompile" will be an on-chain script in P3 (a real ML-DSA bind succeeds and a tampered one reverts, both with tx hashes). PQAuth's fail-closed handling of empty returns is covered by `test_inactive_*`.
+
+### Gas — `contracts/gas-report.txt`
+Measured with the mocked verifier. **On chain, add ~108.6k gas per ML-DSA check** (S2/S6) plus calldata for the 4,627-byte signature.
+| Function | median (mock) |
+|---|---|
+| bind | 137,590 |
+| registerObligation | 353,875 |
+| confirmByBuyer / confirmShipment | 81,918 / 104,757 |
+| postOffer / acceptOffer | 271,449 / 205,509 |
+| draw | 213,185 |
+| pay | 140,138 |
+Runtime sizes are all under 10 KB (largest: ObligationRegistry, 8,848 B).
