@@ -46,5 +46,49 @@
     "deployWindowTx": "F7A62E3D3031E4BD3C379498FE80EAA580936871D05EC220F9EA753E3E75B8CD",
     "registryWireTx": "0x2b491d99d75693200e8b4c5b6ef6350de441aaccf1a5b66ac3565a5cbfb57950",
     "controllerWireTx": "0x157633aed6d81a0b8bc4254648c93c9f67bd8ca0d2b91f2547ccde3769d0a657"
+  },
+  "roles": {
+    "EXPORTER": {
+      "qor1": "qor1he3e8ka2676fs5rfv40nxv5rxpryraa8wapfku",
+      "evm": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "kemKeyHash": "0xa80bb4a709cc90d286ea9a8025795e1f6562efbcbb8911a5c2dbbfa5accf009e",
+      "bindTx": "0xb213732d6b484adb69f9a6a7b62e77ad0039376ff31fe4d5f38d97e484974b63",
+      "bindGasUsed": "297484"
+    },
+    "BUYER": {
+      "qor1": "qor14yqk09nvx07q5ftz9q5g78t37hmhscjtsyqrfv",
+      "evm": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+      "kemKeyHash": "0xc35e1d45f032b516e0cfa3b1745c43c7d7b95c7e258b0c04140642312ea43002",
+      "bindTx": "0xdee63e59b85b4be1750112946a3a6935dcb6438c0f2beaae6e76cd6c87ccccac",
+      "bindGasUsed": "297580"
+    },
+    "CARRIER": {
+      "qor1": "qor16l52a7ezkus9qhnnxms5fq555k2rua5fkyu49w",
+      "evm": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+      "kemKeyHash": "0x4653e09cfc1af2ecb7a4033fbd9bd1a28313d2e3340b681fcc714454221719f0",
+      "bindTx": "0x37969aa7ba103202019d1e5b3b1bcc996781f6cdf4001fb59a90efd5e269607b",
+      "bindGasUsed": "297412"
+    },
+    "FIN_A": {
+      "qor1": "qor140vq6vzsfk0j9gqksjrck5kxre397299svvahr",
+      "evm": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+      "kemKeyHash": "0xd178cc96e8efda681afd1cd50f1daa98ff537a8cff3ac521d551e179b162bf87",
+      "bindTx": "0x6ae53d9b2ce5291f35f014606af248654027ba944fc9817c59b5817775aca506",
+      "bindGasUsed": "297460"
+    },
+    "FIN_B": {
+      "qor1": "qor12ddr8e94k7pkxqd5wc5j6nepnhuzytf4sudvuj",
+      "evm": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+      "kemKeyHash": "0xb5262eea31bc73d183d789a7099195527adb2c072c6b337466699c9028374b67",
+      "bindTx": "0x43c381209a59688df6fed2fe4807c67c23760db5f19bec92ed92a8173b9c553e",
+      "bindGasUsed": "297568"
+    },
+    "AUDITOR": {
+      "qor1": "qor1532a6pxcujklujsmv0whnm95z906wp7st0c9u0",
+      "evm": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+      "kemKeyHash": "0xd3a292acd4cd1fb370c2b732919f7beb54da612e7c47315b06e7a03c890aeb55",
+      "bindTx": "0x623b13420629bd9f32004d907920412be5ae1a89e035cf64daa8872c135b2013",
+      "bindGasUsed": "297412"
+    }
   }
 }
