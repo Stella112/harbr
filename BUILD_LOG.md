@@ -396,3 +396,10 @@ Markers "Ashanti Golden", "Rotterdam Fine", "INV-2026-KPK6U", "INV-2026-35S63", 
 
 ### Tests after P5
 pq 18, seal 16, chain 13, vault 11, relayer 21 (79 TS) + forge 68 → all passed; all packages typecheck; `next build` passes.
+
+## 2026-11-30 — P6 · Audit preparation
+
+- `forge flatten src/Lockbox.sol` (pulls PQAuth, KeyBinding, ObligationRegistry, OfferBook, CollateralController, SafeToken) + HarbrTestUSD → `docs/audit/HARBR-contracts-flattened.sol` (41,599 B, 863 lines, header with commit d25da2bfdf87, Diana addresses and design context). Compiles stand-alone in a clean project with the deployment settings (solc 0.8.24, via_ir): `Compiler run successful!`.
+- Per-contract flattened copies in `docs/audit/source/` in case the auditor limits paste size (KeyBinding 8,067 B … Lockbox 36,878 B).
+- `docs/AUDIT.md` (scope, Stage 1 table, Stage 2 section, design notes) and `audits/README.md` (points to docs/audit, per the FAQ).
+- Waiting on Maris: Stage 1 run in the Contract Auditor.
