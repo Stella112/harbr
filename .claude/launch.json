@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "s5-web", "runtimeExecutable": "pnpm", "runtimeArgs": ["--dir", "spikes/s5-web", "start"], "port": 3105 }
+  ]
+}

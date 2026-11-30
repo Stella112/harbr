@@ -1,0 +1,22 @@
+{
+  "name": "@harbr/spike-s5-web",
+  "private": true,
+  "license": "MIT",
+  "description": "Spike S5 (browser half): QoreSeal seal/open inside a Next.js client bundle. Evidence only.",
+  "scripts": {
+    "build": "next build",
+    "start": "next start -p 3105",
+    "dev": "next dev -p 3105"
+  },
+  "dependencies": {
+    "@qorechain/qoreseal": "0.1.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "typescript": "7.0.2"
+  }
+}

@@ -75,3 +75,44 @@ outsiderOpens ERR NOT_A_RECIPIENT
 tamperedOpens ERR DECRYPTION_FAILED, wrongPurpose ERR DECRYPTION_FAILED
 ```
 API notes (source: qoreseal 0.1.0 `dist/*.d.ts` and README): `seal({chainId, purpose, recipients, plaintext, aad?, mode?})`, `open({chainId, purpose, envelope, keys, aad?})`. `sealToAddresses` is in `@qorechain/qoreseal/network`. **Hybrid mode by address needs each recipient's signed "recipient card"** (X25519 key, signed with QoreSign classical + ML-DSA-87, checked against the ML-DSA key at `/qorechain/pqc/v1/account/{addr}` and the KEM key at `/qorechain/pqc/v1/kem/{addr}`). `mode: "mlkem"` needs only the registered KEM key.
+
+## 2026-11-30 — Docs read for S3/S6/S7/S9 (sources)
+
+Read by a web-fetch subagent; every fact is from the URL named.
+- **Precompiles** — https://docs.qorechain.io/developer-guide/evm-precompiles: `pqcVerify(bytes pubkey, bytes signature, bytes message) view returns (bool valid)` at `0x…0a01`; gas 25,000 + 8/byte of input. `pqcKeyStatus(address account) view returns (bool registered, uint8 algorithmId, bytes pubkey, bool possessionProven)` at `0x…0a02`, 2,500 gas; algorithmId 1 = ML-DSA-87; contracts relying on a key should require `possessionProven`. Use lowercase addresses in Solidity. An inactive precompile returns `0x` with success (not a revert), so contracts must check the return length. Active on Diana since 27 Oct 2026.
+- **Window** — https://docs.qorechain.io/developer-guide/evm-window-reference: `MsgOpenEVMWindow {blocks 1–17280, max_txs 1–1000, max_value uqor, native_only, allowed_targets ≤16, …}`. CLI `qorechaind tx pqc open-evm-window [blocks] [max-txs] [max-value] --allowed-targets …` (positional bounds). **A scoped window refuses contract creation.** Per the FAQ, `pqcVerify` calls made by contracts are not window-checked; only value-moving precompiles (0x…0800–0805) must be listed. The SDK has `openEvmWindowMsg` / `fetchEvmWindow` (sdk README "EVM authorisation window"), so no CLI is needed.
+- **fUSD** — https://docs.qorechain.io/dashboard/faucet: ERC-20 `0x97143B771D34ddb9130b807b135Ae675A5a963CA` (6 dec), also bank denom `erc20:0x9714…63CA`. The faucet pays bank coins; `MsgConvertCoin` converts them to ERC-20.
+- **Faucet** — https://dashboard.qorechain.io/faucet: sign-in web form, qor1 address only. 100 QOR + 1000 fUSD + 0.5 fETH + 0.02 fBTC per claim; one claim per 24h per account and per address.
+- **Audit (S9)** — https://docs.qorechain.io/qcaia: QCAIA is a Discord/Telegram Q&A bot, not an auditor. The audit tool is the Contract Auditor at https://dashboard.qorechain.io/audit (sign-in, paste source, "Run Security Audit", "Export PDF"; first audit per UTC day is free). https://build.qorechain.io/faq asks for reports in `docs/audit/` (2 dated PDFs) plus `docs/AUDIT.md` mapping findings to fixes. See OPEN_QUESTIONS Q2.
+- **Explorer** — https://dashboard.qorechain.io/explorer/tx/<hash> (accepts EVM 0x hashes); https://explore.qore.network/tx/<hash> (native ids).
+- **Kits** — https://build.qorechain.io/kits lists QoreChain SDK, create-qorechain-dapp, qorechain-pqc, QoreSign, QoreSeal, … The rules require crediting the kits used in the README.
+
+## 2026-11-30 — S3 · pqcKeyStatus ABI · PASS
+
+ABI from the docs (above). Live read: `cast call 0x…0a02 "pqcKeyStatus(address)(bool,uint8,bytes,bool)" <OUTSIDER 0x1044…E888> -r evm-testnet` → `false 0 0x false` (unregistered, as expected). A registered read follows after S4 registers a role key.
+
+## 2026-11-30 — S7 · fUSD is an ERC-20 on chain 9800 · PASS (balance pending faucet)
+
+`cast call 0x97143B771D34ddb9130b807b135Ae675A5a963CA name/symbol/decimals/totalSupply` → `"Fest USD"`, `"fUSD"`, `6`, `1e15`. HARBR will use real fUSD; HarbrTestUSD is not needed unless faucet amounts fall short (1000 fUSD/day vs the $100k demo — see OPEN_QUESTIONS Q3).
+
+## 2026-11-30 — S2 (eth_call half) · live pqcVerify precompile · PASS (PQProbe deploy pending funds)
+
+`npx tsx spikes/lab/s2-pqcverify-call.ts` (ML-DSA-87 sig from EXPORTER's mnemonic-derived key over a 32-byte digest; calldata 7,460 bytes)
+```
+good         -> 0x…01 true
+tamperedMsg  -> false
+tamperedSig  -> false
+wrongKey     -> false
+eth_estimateGas for a direct EOA call: 312,020 (includes 21k base + calldata intrinsic; precompile alone by formula = 25,000 + 8×7,460 = 84,680)
+```
+Confirms that a mnemonic-derived (deterministic) signature from `@qorechain/sdk` verifies on-chain. Gas inside a contract will be logged once PQProbe is deployed.
+
+## 2026-11-30 — S5 (browser half) · QoreSeal in a Next.js 16 client bundle · PASS
+
+`spikes/s5-web` (next 16.4.6, react 19.3.1, `@qorechain/qoreseal` 0.1.0). `pnpm build` compiled with no bundler config; opened in the browser pane at http://localhost:3105:
+```
+envelopeBytes 3424, recipientA OK, recipientB OK, outsider ERR NOT_A_RECIPIENT, ms 167
+```
+No WASM is involved (pure @noble JS), so the CLI fallback is not needed.
+
+- Fix: Foundry auto-loads `.env` and failed on unquoted mnemonics (`invalid syntax`). Mnemonics are now quoted, and `keys-gen.ts` / `lib.ts` were updated to match.

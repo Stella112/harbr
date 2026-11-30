@@ -14,7 +14,7 @@ const env = readEnv();
 let created = 0;
 for (const r of ROLES) {
   if (!env[`${r}_MNEMONIC`]) {
-    appendFileSync(ENV_PATH, `${r}_MNEMONIC=${generateMnemonic(256)}\n`);
+    appendFileSync(ENV_PATH, `${r}_MNEMONIC="${generateMnemonic(256)}"\n`);
     created++;
   }
 }
