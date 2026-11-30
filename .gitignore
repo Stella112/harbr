@@ -1,0 +1,22 @@
+# secrets — never commit (CLAUDE.md rule 6)
+.env
+.env.*
+!.env.example
+keys/
+*.key
+*.mnemonic
+
+# build
+node_modules/
+dist/
+.next/
+out/
+cache/
+contracts/broadcast/**/dry-run/
+coverage/
+*.tsbuildinfo
+
+# runtime data
+vault-store/
+*.log
+.DS_Store

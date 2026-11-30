@@ -1,0 +1,15 @@
+# AI usage
+
+HARBR is built by Claude Code (Anthropic, model Claude Opus 5.5) acting as sole engineer, directed by Maris (Stella112).
+
+## How AI was used
+- **Maris** wrote the build brief (scope, rules, worked example, demo scenarios), holds all real keys, funds demo wallets, approves each phase plan, records the demo and submits.
+- **Claude Code** writes the code, tests, docs and scripts, runs them, and logs every step in BUILD_LOG.md.
+
+## Guardrails
+- Phase-0 verification spikes before any product code. Unverified facts are logged in OPEN_QUESTIONS.md, not guessed.
+- Plan mode before each phase, approved by Maris.
+- Keys are never shown to the model's output or committed; only placeholders are in `.env.example`.
+
+## Log by phase
+- 2026-11-30 · P0: CLAUDE.md, repo skeleton, pre-flight checks of npm packages and testnet endpoints.

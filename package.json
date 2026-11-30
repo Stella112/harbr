@@ -1,0 +1,13 @@
+{
+  "name": "harbr",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@10.34.6",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test && pnpm test:contracts",
+    "test:contracts": "cd contracts && forge test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
