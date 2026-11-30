@@ -1,0 +1,26 @@
+{
+  "name": "@harbr/relayer",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "HARBR relayer: ML-DSA-signed intents -> simulated -> submitted through an EVM window scoped to HARBR contracts.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/main.ts",
+    "smoke:live": "tsx scripts/smoke.live.ts"
+  },
+  "dependencies": {
+    "@harbr/chain": "workspace:*",
+    "@harbr/pq": "workspace:*",
+    "@harbr/seal": "workspace:*",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
