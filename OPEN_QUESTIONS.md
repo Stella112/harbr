@@ -13,9 +13,22 @@ Facts that disagree with the build prompt, failed spikes (with exact errors), an
 - https://build.qorechain.io/faq asks for both dated PDFs in **`docs/audit/`** plus **`docs/AUDIT.md`** (finding → fix / regression test / false-positive reason).
 - The live official source wins (prompt §7), so the plan is to use the Contract Auditor and save to `docs/audit/` + `docs/AUDIT.md`, with `audits/` holding a README pointing there. **Maris must run the audit** (it needs Maris's dashboard sign-in). I will prepare a single flattened source file for pasting.
 
-## Q3 — Faucet fUSD (1000/day) vs the $100k worked example · NEEDS MARIS DECISION
+## Q3 — Faucet fUSD (1000/day) vs the $100k worked example · DECIDED 2026-11-30: real fUSD, scaled 1:1000
 - The faucet gives 1000 fUSD per claim, once per 24h per account (https://docs.qorechain.io/dashboard/faucet). The demo needs financier A to pre-fund ≥ $80,000 and the buyer to pay $100,000.
-- Options: (a) deploy a labelled `HarbrTestUSD` (6 decimals, mint for demo roles) and keep exact $ numbers, as the prompt allows; (b) use real fUSD with numbers scaled 1:1000 ($100 invoice). Recommendation: (a), keeping a fUSD path tested with small amounts.
+- Options were: (a) a labelled `HarbrTestUSD` with exact $ numbers; (b) real fUSD scaled 1:1000.
+- **Maris chose (b).** No HarbrTestUSD is deployed. On-chain amounts are fUSD base units (6 decimals) at 1 fUSD = $1,000 of the worked example:
+
+  | Worked example | On-chain (fUSD) | Base units |
+  |---|---|---|
+  | Invoice $100,000 | 100 fUSD | 100_000000 |
+  | Limit at 80% = $80,000 | 80 fUSD | 80_000000 |
+  | Draw $30,000 → ok | 30 fUSD | 30_000000 |
+  | Draw $60,000 → reverts | 60 fUSD | 60_000000 |
+  | Draw $50,000 → ok, limit used | 50 fUSD | 50_000000 |
+  | Buyer pays $100,000 | 100 fUSD | 100_000000 |
+
+- Contract tests use the scaled base units, so the arithmetic (80%, 30 + 50 = 80, 30 + 60 > 80) is unchanged. The UI and README show both values, e.g. "$100,000 (demo scale 1:1000 → 100 fUSD)", and label the scale.
+- Funding: FIN_A needs ≥ 80 fUSD and BUYER ≥ 100 fUSD. One faucet claim (1000 fUSD) each covers this. Faucet coins are bank denom `erc20:0x9714…`; convert them with `MsgConvertCoin` before use as ERC-20 (to verify on funding).
 
 ## Q4 — Scoped window cannot deploy contracts (2026-11-30) · INFO
 - The window reference says a scoped window (allowed_targets set) refuses contract creation. Deploys use a short unscoped window on a dedicated deployer key; the relayer then uses a window scoped to the HARBR contract addresses. Every EVM sender needs a registered PQC key plus an open window (sdk README "EVM authorisation window").

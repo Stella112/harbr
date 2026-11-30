@@ -116,3 +116,7 @@ envelopeBytes 3424, recipientA OK, recipientB OK, outsider ERR NOT_A_RECIPIENT, 
 No WASM is involved (pure @noble JS), so the CLI fallback is not needed.
 
 - Fix: Foundry auto-loads `.env` and failed on unquoted mnemonics (`invalid syntax`). Mnemonics are now quoted, and `keys-gen.ts` / `lib.ts` were updated to match.
+
+## 2026-11-30 — Decision · Demo token = real fUSD at scale 1:1000 (Maris)
+
+Maris chose real fUSD (`0x97143B771D34ddb9130b807b135Ae675A5a963CA`, 6 decimals) with the worked example scaled 1:1000: invoice 100 fUSD, limit 80, draw 30 ok, draw 60 reverts, draw 50 ok, buyer pays 100. No HarbrTestUSD. The scale is labelled in the UI and README. Table in OPEN_QUESTIONS Q3. Only FIN_A (≥ 80 fUSD) and BUYER (≥ 100 fUSD) need fUSD; every EVM sender needs QOR for gas.
