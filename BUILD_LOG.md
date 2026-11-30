@@ -288,3 +288,49 @@ Measured with the mocked verifier. **On chain, add ~108.6k gas per ML-DSA check*
 | draw | 213,185 |
 | pay | 140,138 |
 Runtime sizes are all under 10 KB (largest: ObligationRegistry, 8,848 B).
+
+## 2026-11-30 — P3 · Keys for all six parties
+
+`pnpm --filter @harbr/scripts register-keys` (idempotent; promotes the S4 spike code into `scripts/lib/cosmos.ts`). New: CARRIER, FIN_B, AUDITOR (MsgRegisterPQCKeyV2 + MsgRegisterKEMKey; hashes in DEPLOYMENTS.md). Read-back for all 6 parties + RELAYER: `kemBytes 1568, kemMatches true, alg 1, dsaMatches true, possessionProven true` → `ALL KEYS OK`.
+
+## 2026-11-30 — P3 · Deploy + wire on Diana
+
+`pnpm --filter @harbr/scripts run deploy:diana` (RELAYER, unscoped window F7A62E3D…B8CD; scoped windows refuse creation, Q4). `pnpm deploy` is a built-in pnpm command, so the script is named `deploy:diana`.
+```
+KeyBinding            0xE27e7CFbeA76Ca8007F8c2227e3869942cE1745c  gas   638,610
+ObligationRegistry    0x77eAabe112ea6cA0dEb444827E0349744137d6a9  gas 1,967,322
+OfferBook             0x95f4CC65A22903A80cf052677f86f20BfE3A9887  gas 1,457,747
+CollateralController  0x11302dFB4443cB88FE37B49391DEbC3784c54ac8  gas 1,392,429
+Lockbox               0x63bF9FbeCC35Bb357CBC58b9f8988Afc363dfc74  gas   761,262
+reg.wire 0x2b491d99…7950 success; cc.wire 0x157633ae…0657 success
+all 8 typehashes on chain == packages/pq
+```
+The script's 4 address checks first reported `false`: receipt addresses are lowercase and contract reads are checksummed. Wiring was confirmed with `cast call` (correct), the comparison was fixed and `deploy()` now returns checksummed addresses.
+
+## 2026-11-30 — P3 · KeyBinding for all six parties (real ML-DSA on chain)
+
+`pnpm --filter @harbr/scripts bind-keys`: each party signs BindKey client-side; RELAYER submits through a window scoped to [KeyBinding] (E65973E8…3008). 6 × success, ~297.5k gas each (one real 0x0a01 verify + 0x0a02 key read + 4,627-byte signature calldata). `hasBinding`: all 6 true, OUTSIDER false.
+
+## 2026-11-30 — P3 · Live PQAuth test against the real precompile · PASS
+
+`pnpm --filter @harbr/scripts live-pqauth` (sent without simulation, explicit gas, so refusals are mined):
+```
+tampered signature  → status reverted, decoded BadSignature()                 0x515b449e…37e1 (gas 300,000 of 600,000)
+replayed nonce      → status reverted, decoded WrongNonce(0xbE63…f7a7, 1, 0)   0xa85b54fe…3a7e
+```
+**Diana includes failing calls as reverted txs with hashes**, so the demo rule (every refusal is an on-chain revert) can be met.
+The first run failed on case (c): `window exhausted: EVM authorisation window exhausted` (RPC message "Missing or invalid parameters"). The window charges gasLimit × maxFeePerGas per tx; viem's default fee cap (~255 gwei = 0x3b5f2f3600) is ~2.3× the 112.5 gwei gas price, so 6 binds + one 900k-gas test used 775,685 of the 1,000,000 uqor cap. Case (b) of that run did land: 0xf2c9ef89…ad61 reverted, billed 450,000 = 50% of its limit (confirms Q6).
+Fix: `scripts/lib/evm.ts` `fees()` sets maxFeePerGas = 1.1 × eth_gasPrice and priority 0; `windowValueUqor()` sizes each window from its planned gas limits. This likely also explains the unclear S6 refusal (Q6).
+
+## 2026-11-30 — P3 · Recipient cards
+
+`pnpm --filter @harbr/scripts publish-cards` with the vault running: 6 × PUT 201 (verified by the vault against each party's on-chain ML-DSA + ML-KEM keys), GET 200. Copies in `fixtures/cards/` (public, signed).
+
+## 2026-11-30 — S11 · fUSD bank coin → ERC-20 · FAIL (logged, asking Maris)
+
+`pnpm --filter @harbr/scripts convert-fusd` builds `/cosmos.evm.erc20.v1.MsgConvertCoin {coin, receiver, sender}`, hand-encoded from the cosmos/evm proto and registered in the signer's registry. The chain accepted and executed the message, but it failed:
+```
+tx AEBEB7DFDE9EBB24B86E05D44B6479CEBA48A20D60DCC1EFAA806334CAF0F504  codespace erc20, code 12
+failed to execute message; message index: 0: failed to retrieve balance: EVM call unexpected error
+```
+Checked: token pair registered and enabled (`/cosmos/evm/erc20/v1/token_pairs/0x9714…` → OWNER_EXTERNAL). Hypothesis "sender needs an EVM window": opened one for FIN_A scoped to fUSD (5E10276E…3556); retry → the same error. Stopped per rule 2; see OPEN_QUESTIONS Q7.

@@ -40,3 +40,10 @@ Facts that disagree with the build prompt, failed spikes (with exact errors), an
 ## Q6 — EVM gas charging and window refusal messages (2026-11-30) · INFO, watch in P4
 - Two PQProbe txs with gas limit 1,500,000 each reported `gasUsed` 750,000 (exactly 50%), even though the work was far less. The chain appears to charge a floor of half the gas limit. The relayer must use estimate + small margin, not large fixed limits, or window `max_value` and QOR drain fast.
 - A plain transfer to a non-listed target through a scoped window was refused with a generic RPC error ("Missing or invalid parameters"), and `classifyEvmWindowRejection` returned "exhausted" while the window still had 1 tx left. The refusal is real, but the reason text is unclear. Demo refusals are contract reverts, not window refusals, so this doesn't block anything.
+
+## Q7 — Faucet fUSD can't be converted to ERC-20 (2026-11-30) · NEEDS MARIS
+- The faucet pays fUSD as bank denom `erc20:0x97143B771D34ddb9130b807b135Ae675A5a963CA`. The ERC-20 `balanceOf` (what CollateralController and Lockbox use) is 0 for every role.
+- The docs (https://docs.qorechain.io/dashboard/faucet) say `MsgConvertCoin` converts to ERC-20. Sent `/cosmos.evm.erc20.v1.MsgConvertCoin` (proto from cosmos/evm `proto/cosmos/evm/erc20/v1/tx.proto`). The chain executed it and failed:
+  `failed to execute message; message index: 0: failed to retrieve balance: EVM call unexpected error` (codespace erc20, code 12), tx AEBEB7DFDE9EBB24B86E05D44B6479CEBA48A20D60DCC1EFAA806334CAF0F504.
+- The token pair is registered and enabled (OWNER_EXTERNAL). An open EVM window for the sender doesn't change the result.
+- Options: (a) deploy a labelled test token `HarbrTestUSD` (prompt §3 must-have 6 allows "fUSD (or a labelled test token)") and redeploy ObligationRegistry/OfferBook/Controller/Lockbox (KeyBinding and all bindings stay); (b) Maris asks QoreChain (Discord/QCAIA) how to get ERC-20 fUSD, and we wait.
