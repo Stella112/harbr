@@ -334,3 +334,7 @@ tx AEBEB7DFDE9EBB24B86E05D44B6479CEBA48A20D60DCC1EFAA806334CAF0F504  codespace e
 failed to execute message; message index: 0: failed to retrieve balance: EVM call unexpected error
 ```
 Checked: token pair registered and enabled (`/cosmos/evm/erc20/v1/token_pairs/0x9714…` → OWNER_EXTERNAL). Hypothesis "sender needs an EVM window": opened one for FIN_A scoped to fUSD (5E10276E…3556); retry → the same error. Stopped per rule 2; see OPEN_QUESTIONS Q7.
+
+## 2026-11-30 — Decision · Q7: ask QoreChain before switching tokens (Maris)
+
+Maris will ask QoreChain how to obtain ERC-20 fUSD. No token change until then; HarbrTestUSD stays the fallback. Not blocked: KeyBinding, ObligationRegistry and OfferBook flows (demo scenarios 1–4 and 7). Blocked: fund, draw and pay (scenarios 5, 6 and 8).
