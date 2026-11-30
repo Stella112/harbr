@@ -1,0 +1,71 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1113 >>
+stream
+BT
+/F2 18 Tf
+1 0 0 1 50 780 Tm
+(BILL OF LADING  \(SIMULATED - FICTIONAL DEMO DOCUMENT\)) Tj
+/F1 11 Tf
+1 0 0 1 50 746 Tm
+(B/L No: HRB-BL-2026-{RUN}            Date of issue: 2026-11-30) Tj
+/F1 11 Tf
+1 0 0 1 50 724 Tm
+(Carrier: Gulf of Guinea Demo Lines \(fictional\)) Tj
+/F1 11 Tf
+1 0 0 1 50 702 Tm
+(Shipper: Ashanti Golden Cocoa Exporters Ltd \(fictional\), Tema, Ghana) Tj
+/F1 11 Tf
+1 0 0 1 50 680 Tm
+(Consignee: To order of Rotterdam Fine Chocolate BV \(fictional\)) Tj
+/F1 11 Tf
+1 0 0 1 50 658 Tm
+(Vessel: MV Demo Harmattan \(fictional\)    Voyage: DH-2611) Tj
+/F1 11 Tf
+1 0 0 1 50 636 Tm
+(Port of loading: Tema, GH      Port of discharge: Rotterdam, NL) Tj
+/F1 11 Tf
+1 0 0 1 50 614 Tm
+(Goods: Cocoa beans, main crop, grade 1 - 25 metric tonnes in 400 jute bags) Tj
+/F1 11 Tf
+1 0 0 1 50 592 Tm
+(Container: DEMU 123456-7 \(fictional\)    Seal: HRB-0001) Tj
+/F1 11 Tf
+1 0 0 1 50 570 Tm
+(Shipped on board in apparent good order and condition.) Tj
+/F1 9 Tf
+1 0 0 1 50 548 Tm
+(This document is a fictional fixture for the HARBR testnet demo. Not a real eBL; no legal effect.) Tj
+ET
+0.8 0 0 RG 2 w 40 40 515 760 re S
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000001416 00000 n 
+0000001486 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1561
+%%EOF

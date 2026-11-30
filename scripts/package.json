@@ -16,6 +16,7 @@
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",
     "@harbr/chain": "workspace:*",
+    "@harbr/demo": "workspace:*",
     "@harbr/pq": "workspace:*",
     "@harbr/seal": "workspace:*",
     "@qorechain/pqc": "0.2.3",
