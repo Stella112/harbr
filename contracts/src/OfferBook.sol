@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {PQAuth} from "./PQAuth.sol";
+import {KeyBinding} from "./KeyBinding.sol";
+import {ObligationRegistry} from "./ObligationRegistry.sol";
+
+/// @title OfferBook — sealed competing financing offers
+/// @notice Financiers seal their terms (amount, advance rate, fee) to the exporter only (QoreSeal, client side)
+///         and post just the sealed container's id plus a commitment:
+///           termsHash = keccak256(abi.encode(obligationId, financier, maxAmount, rateBps, feeBps, salt))
+///         The exporter opens the offers in its own client, accepts one with its ML-DSA signature and reveals that
+///         offer's terms; the contract checks them against the financier's commitment. Losing offers stay sealed.
+contract OfferBook is PQAuth {
+    // Must equal packages/pq INTENT_TYPES exactly (locked by test/IntentVectors.t.sol).
+    bytes32 public constant POST_OFFER_TYPEHASH = keccak256(
+        "PostOffer(uint256 obligationId,bytes32 sealedOfferHash,bytes32 termsHash,address financier,uint256 nonce,uint64 deadline)"
+    );
+    bytes32 public constant ACCEPT_OFFER_TYPEHASH = keccak256(
+        "AcceptOffer(uint256 obligationId,uint256 offerId,bytes32 termsHash,uint16 rateBps,uint16 feeBps,address exporter,uint256 nonce,uint64 deadline)"
+    );
+    uint16 public constant BPS = 10_000;
+
+    struct Offer {
+        uint256 obligationId;
+        address financier;
+        bytes32 sealedOfferHash; // sha256 id of the sealed offer container in the vault
+        bytes32 termsHash;
+        uint64 postedAt;
+    }
+
+    struct Accepted {
+        uint256 offerId;
+        address financier;
+        bytes32 termsHash;
+        uint16 rateBps;
+        uint16 feeBps;
+        uint128 maxAmount;
+        uint64 acceptedAt;
+    }
+
+    ObligationRegistry public immutable registry;
+    KeyBinding public immutable keyBinding;
+
+    uint256 public offerCount;
+    mapping(uint256 => Offer) internal _offers;
+    mapping(uint256 => uint256[]) internal _offersOf;
+    mapping(uint256 => Accepted) internal _accepted;
+
+    event OfferPosted(uint256 indexed obligationId, uint256 indexed offerId, address indexed financier, bytes32 sealedOfferHash, bytes32 termsHash);
+    event OfferAccepted(
+        uint256 indexed obligationId, uint256 indexed offerId, address indexed financier, bytes32 termsHash, uint16 rateBps, uint16 feeBps, uint256 maxAmount
+    );
+
+    error ObligationNotConfirmed(uint256 obligationId);
+    error AlreadyAccepted(uint256 obligationId);
+    error UnknownOffer(uint256 offerId);
+    error TermsMismatch();
+    error InvalidTerms();
+    error InvalidHash();
+    error FinancierNotBound(address financier);
+
+    constructor(ObligationRegistry registry_) {
+        registry = registry_;
+        keyBinding = registry_.keyBinding();
+    }
+
+    function postOffer(
+        uint256 obligationId,
+        bytes32 sealedOfferHash,
+        bytes32 termsHash,
+        address financier,
+        uint256 nonce,
+        uint64 deadline,
+        bytes calldata sig
+    ) external returns (uint256 offerId) {
+        if (sealedOfferHash == bytes32(0) || termsHash == bytes32(0)) revert InvalidHash();
+        if (registry.statusOf(obligationId) != ObligationRegistry.Status.Confirmed) revert ObligationNotConfirmed(obligationId);
+        if (_accepted[obligationId].offerId != 0) revert AlreadyAccepted(obligationId);
+        if (!keyBinding.hasBinding(financier)) revert FinancierNotBound(financier);
+        bytes32 structHash =
+            keccak256(abi.encode(POST_OFFER_TYPEHASH, obligationId, sealedOfferHash, termsHash, financier, nonce, deadline));
+        _authorize(financier, POST_OFFER_TYPEHASH, structHash, nonce, deadline, sig);
+
+        offerId = ++offerCount;
+        _offers[offerId] = Offer(obligationId, financier, sealedOfferHash, termsHash, uint64(block.timestamp));
+        _offersOf[obligationId].push(offerId);
+        emit OfferPosted(obligationId, offerId, financier, sealedOfferHash, termsHash);
+    }
+
+    /// @notice Only the obligation's exporter can accept (its ML-DSA signature), once per obligation.
+    function acceptOffer(
+        uint256 obligationId,
+        uint256 offerId,
+        bytes32 termsHash,
+        uint16 rateBps,
+        uint16 feeBps,
+        uint256 maxAmount,
+        bytes32 salt,
+        uint256 nonce,
+        uint64 deadline,
+        bytes calldata sig
+    ) external {
+        Offer memory off = _offers[offerId];
+        if (off.financier == address(0) || off.obligationId != obligationId) revert UnknownOffer(offerId);
+        if (_accepted[obligationId].offerId != 0) revert AlreadyAccepted(obligationId);
+        if (rateBps == 0 || rateBps > BPS || feeBps > BPS || maxAmount == 0 || maxAmount > type(uint128).max) revert InvalidTerms();
+        if (termsHash != off.termsHash) revert TermsMismatch();
+        if (keccak256(abi.encode(obligationId, off.financier, maxAmount, rateBps, feeBps, salt)) != termsHash) revert TermsMismatch();
+        if (registry.statusOf(obligationId) != ObligationRegistry.Status.Confirmed) revert ObligationNotConfirmed(obligationId);
+
+        address exporter = registry.getObligation(obligationId).exporter;
+        bytes32 structHash = keccak256(
+            abi.encode(ACCEPT_OFFER_TYPEHASH, obligationId, offerId, termsHash, rateBps, feeBps, exporter, nonce, deadline)
+        );
+        _authorize(exporter, ACCEPT_OFFER_TYPEHASH, structHash, nonce, deadline, sig);
+
+        _accepted[obligationId] =
+            Accepted(offerId, off.financier, termsHash, rateBps, feeBps, uint128(maxAmount), uint64(block.timestamp));
+        registry.markFinanced(obligationId);
+        emit OfferAccepted(obligationId, offerId, off.financier, termsHash, rateBps, feeBps, maxAmount);
+    }
+
+    // ---------------------------------------------------------------- views
+
+    function accepted(uint256 obligationId) external view returns (Accepted memory) {
+        return _accepted[obligationId];
+    }
+
+    function getOffer(uint256 offerId) external view returns (Offer memory) {
+        return _offers[offerId];
+    }
+
+    function offersOf(uint256 obligationId) external view returns (uint256[] memory) {
+        return _offersOf[obligationId];
+    }
+
+    /// @notice Helper for clients: the commitment a financier posts for its sealed terms.
+    function termsCommitment(uint256 obligationId, address financier, uint256 maxAmount, uint16 rateBps, uint16 feeBps, bytes32 salt)
+        external
+        pure
+        returns (bytes32)
+    {
+        return keccak256(abi.encode(obligationId, financier, maxAmount, rateBps, feeBps, salt));
+    }
+}

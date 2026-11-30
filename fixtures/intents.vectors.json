@@ -74,6 +74,20 @@
       "structHash": "0x7bcc895f24993e4f6f29c85c3de3092255cafc4b6e30a6e8551658f874b9eb51",
       "digest": "0xbb5c0f1a0e35d1cf91c12af03c4aa80eea0265d5788ffde2bc8a3687bffd1ca0"
     },
+    "PostOffer": {
+      "typeString": "PostOffer(uint256 obligationId,bytes32 sealedOfferHash,bytes32 termsHash,address financier,uint256 nonce,uint64 deadline)",
+      "typehash": "0x14ba5dbb31f0ebc49198d5c3af2e4c5664eaff2e37015b0765ab4f2c83779c22",
+      "values": {
+        "obligationId": "100000000000",
+        "sealedOfferHash": "0xad14fc58362bb92df8d64cd1b4b2d19214817855c151f894722da8c38566f117",
+        "termsHash": "0x5e38066771e7a0fc09e29073218b48a82279a553bd8ba66ae20496497b08af32",
+        "financier": "0x0000000000000000000000000000000000001003",
+        "nonce": "100000000004",
+        "deadline": "1798675205"
+      },
+      "structHash": "0x8bd308c2099aacf80aa777882be6c8c6a3d524256dc76871183b0c4ac94f28e8",
+      "digest": "0x860a1743fe956a8339c93d8e7a8b365c99b3793523c01dda254858975a1d0138"
+    },
     "AcceptOffer": {
       "typeString": "AcceptOffer(uint256 obligationId,uint256 offerId,bytes32 termsHash,uint16 rateBps,uint16 feeBps,address exporter,uint256 nonce,uint64 deadline)",
       "typehash": "0xed94ad1fc4710f0e835dd50040fec329182e40cf771bb5b756663ff8565bd28c",

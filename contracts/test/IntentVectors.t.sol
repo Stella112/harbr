@@ -84,6 +84,11 @@ contract IntentVectorsTest is Test {
         _check(n, abi.encode(_uint(n, "obligationId"), _addr(n, "party"), _b32(n, "reasonHash"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
     }
 
+    function test_PostOffer() public view {
+        string memory n = "PostOffer";
+        _check(n, abi.encode(_uint(n, "obligationId"), _b32(n, "sealedOfferHash"), _b32(n, "termsHash"), _addr(n, "financier"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
+    }
+
     function test_AcceptOffer() public view {
         string memory n = "AcceptOffer";
         _check(

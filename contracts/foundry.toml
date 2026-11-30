@@ -6,6 +6,8 @@ solc_version = "0.8.24"
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
+# registerObligation/acceptOffer take 10 args: IR pipeline avoids "stack too deep"
+via_ir = true
 # vectors shared with packages/pq (spike S10)
 fs_permissions = [{ access = "read", path = "../fixtures" }]
 

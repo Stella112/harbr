@@ -12,6 +12,9 @@ export const INTENT_TYPES = {
   ConfirmShipment:
     "ConfirmShipment(uint256 obligationId,bytes32 fingerprint,bytes32 blHash,address carrier,uint256 nonce,uint64 deadline)",
   MarkDisputed: "MarkDisputed(uint256 obligationId,address party,bytes32 reasonHash,uint256 nonce,uint64 deadline)",
+  // termsHash = keccak256(abi.encode(obligationId, financier, maxAmount, rateBps, feeBps, salt)); terms travel sealed.
+  PostOffer:
+    "PostOffer(uint256 obligationId,bytes32 sealedOfferHash,bytes32 termsHash,address financier,uint256 nonce,uint64 deadline)",
   AcceptOffer:
     "AcceptOffer(uint256 obligationId,uint256 offerId,bytes32 termsHash,uint16 rateBps,uint16 feeBps,address exporter,uint256 nonce,uint64 deadline)",
   Draw: "Draw(address exporter,uint256 amount,address to,uint256 nonce,uint64 deadline)",
