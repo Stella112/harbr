@@ -36,6 +36,31 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
 
+  packages/seal:
+    dependencies:
+      '@harbr/pq':
+        specifier: workspace:*
+        version: link:../pq
+      '@qorechain/pqc':
+        specifier: 0.2.3
+        version: 0.2.3
+      '@qorechain/qoreseal':
+        specifier: 0.1.0
+        version: 0.1.0
+      viem:
+        specifier: 2.58.8
+        version: 2.58.8(typescript@7.0.2)
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+
   spikes/lab:
     dependencies:
       '@cosmjs/stargate':
