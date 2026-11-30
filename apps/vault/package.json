@@ -1,0 +1,28 @@
+{
+  "name": "@harbr/vault",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "HARBR ciphertext store: PUT/GET by sha256. Accepts only ML-DSA-signed QoreSeal containers. Never sees plaintext.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/main.ts",
+    "smoke:live": "tsx scripts/smoke.live.ts"
+  },
+  "dependencies": {
+    "@harbr/pq": "workspace:*",
+    "@harbr/seal": "workspace:*",
+    "@qorechain/qoreseal": "0.1.0",
+    "@qorechain/sdk": "0.14.0",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
