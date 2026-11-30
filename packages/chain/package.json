@@ -1,0 +1,37 @@
+{
+  "name": "@harbr/chain",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Browser-safe HARBR chain layer for QoreChain Diana: ABIs + addresses, intent calls, EVM windows, holder txs.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "gen": "tsx scripts/gen.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cosmjs/stargate": "0.39.0",
+    "@harbr/pq": "workspace:*",
+    "@qorechain/sdk": "0.14.0",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

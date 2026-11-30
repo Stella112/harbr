@@ -1,52 +1,25 @@
 // Cosmos-lane sends from a unified eth-native account, hybrid-signed (classical + ML-DSA-87).
 // Sources: @qorechain/sdk 0.14.0 README ("Send a transfer", "Unified eth-native wallet") and dist d.ts
 // (EthNativeSigner, buildRegisterPqcKeyMsg, signProofOfPossession, msg.pqc.registerKemKey). Proven in spike S4.
-import { StargateClient } from "@cosmjs/stargate";
-import { EthNativeSigner, deriveUnifiedAccount, buildRegisterPqcKeyMsg, signProofOfPossession, msg } from "@qorechain/sdk";
+import { buildRegisterPqcKeyMsg, signProofOfPossession, msg } from "@qorechain/sdk";
+import { cosmosSend as chainCosmosSend } from "@harbr/chain";
 import { fetchKemKey } from "@qorechain/qoreseal/network";
 import { hexToBytes, bytesToHex } from "viem";
 import type { RoleKeys } from "@harbr/pq";
 import { NET, sleep } from "./env.ts";
 
-type Unified = Awaited<ReturnType<typeof deriveUnifiedAccount>>;
-
-/** EthNativeSigner wants the SDK's UnifiedAccount shape; rebuild it from our RoleKeys. */
-function unified(k: RoleKeys): Unified {
-  return {
-    cosmos: k.cosmos, evm: k.evm, svm: "", addressBytes: hexToBytes(k.evm),
-    privateKey: k.evmPrivateKey, publicKey: k.evmPublicKey, pqc: { publicKey: k.dsa.publicKey, secretKey: k.dsa.secretKey },
-  } as Unified;
-}
+export { authInfo, cosmosFee as fee } from "@harbr/chain";
 
 export async function getJson(path: string): Promise<any> {
   const r = await fetch(NET.rest + path);
   return r.json();
 }
 
-export async function authInfo(addr: string) {
-  const j = await getJson(`/cosmos/auth/v1beta1/accounts/${addr}`);
-  const a = j.account?.base_account ?? j.account;
-  if (!a) throw new Error(`account ${addr} not found`);
-  return { accountNumber: BigInt(a.account_number), sequence: BigInt(a.sequence) };
-}
-
-// 0.2 uqor/gas: docs example `--gas 400000 --fees 80000uqor` (evm-window-reference); floor 0.1 (sdk).
-export const fee = (gas: number) => ({ amount: [{ denom: "uqor", amount: String(Math.ceil(gas * 0.2)) }], gas: String(gas) });
-
+/** Hybrid (or classical, for the key bootstrap) Cosmos send via @harbr/chain; waits for the next sequence. */
 export async function cosmosSend(k: RoleKeys, messages: any[], opts: { classical?: boolean; gas?: number; memo?: string } = {}) {
-  const signer = new EthNativeSigner(unified(k), { signMode: opts.classical ? "classical" : "hybrid", rest: NET.rest });
-  const client = await StargateClient.connect(NET.rpc);
-  try {
-    const { accountNumber, sequence } = await authInfo(k.cosmos);
-    const res = await signer.signAndBroadcast(client, {
-      chainId: NET.cosmosChainId, accountNumber, sequence, messages, fee: fee(opts.gas ?? 600_000), memo: opts.memo ?? "harbr",
-    });
-    if (res.code !== 0) throw new Error(`tx ${res.transactionHash} failed code ${res.code}: ${res.rawLog}`);
-    await sleep(2500); // let the next read see the new sequence
-    return { txHash: res.transactionHash, height: res.height, gasUsed: res.gasUsed?.toString() };
-  } finally {
-    client.disconnect();
-  }
+  const r = await chainCosmosSend(k, messages, opts);
+  await sleep(2500);
+  return { txHash: r.txHash, height: r.height };
 }
 
 export async function pqcAccount(addr: string): Promise<{ found: boolean; publicKeyHex?: string; possessionProven?: boolean }> {
