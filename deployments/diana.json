@@ -2,7 +2,7 @@
   "network": "qorechain-diana",
   "chainId": 9800,
   "deployer": "0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B",
-  "gitCommit": "fb1aec194bc665a66b8615c36fede13659273c2c",
+  "gitCommit": "6ab5c1cd28ec8f84f9f71dcb18152c435fd71095",
   "deployedAt": "2026-12-01T09:05:08.707Z",
   "token": {
     "symbol": "hUSD",
@@ -251,7 +251,7 @@
         "mintBuyerTx": "0x9c5a3aabf0ab8ece8f53b629aa625436c365872fc2a78bf53e53eabbaab88f30"
       },
       "deployedAt": "2026-11-30T19:26:30.962Z",
-      "gitCommit": "ce43c59077d6ce1cad755b301ccf717e671bf827"
+      "gitCommit": "f7175c1141126a766bd848ec4dc210933ec965ef"
     }
   ],
   "params": {

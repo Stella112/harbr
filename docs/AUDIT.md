@@ -9,7 +9,7 @@ auditor (OPEN_QUESTIONS Q2). Reports go in `docs/audit/` as dated PDFs, per http
 
 | Item | Value |
 |---|---|
-| Source audited (Stage 1) | `docs/audit/HARBR-contracts-flattened.sol` (repo commit `d25da2bfdf87`) |
+| Source audited (Stage 1) | `docs/audit/HARBR-contracts-flattened.sol` (repo commit `daab1ea00e01`) |
 | Contracts | PQAuth (abstract), KeyBinding, ObligationRegistry, OfferBook, CollateralController, Lockbox, SafeToken (library), HarbrTestUSD (simulated test token) |
 | Out of scope | `contracts/src/spikes/PQProbe.sol` (Phase 0 evidence, not product), tests and mocks, off-chain services (vault, relayer, web) |
 | Compiler | solc 0.8.24, optimizer 200 runs, `via_ir = true`, EVM cancun |

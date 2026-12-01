@@ -36,4 +36,4 @@ HARBR is built by Claude Code (Anthropic, model Claude Opus 5.5) acting as sole 
 ## Model and tools
 - **Model:** Claude Opus 5.5 in Claude Code (desktop app).
 - **Tools:** shell, file edit, the built-in browser pane (to check the UI as each role), and a web-fetch subagent for reading docs.
-- **Commits:** every commit made by the AI carries `Co-Authored-By: Claude`.
+- **Commits:** authored as Stella112. Claude Code wrote most of the code; that is disclosed here and in BUILD_LOG.md rather than as a commit co-author line (Maris's choice, 1 Dec 2026, made before the first push).

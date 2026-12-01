@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 // =====================================================================================================================
 // HARBR — flattened contract source for the QoreChain Contract Auditor (two-stage audit, P6)
-// Repo commit: d25da2bfdf87   Compiler: solc 0.8.24, optimizer 200 runs, via_ir = true, evm cancun
+// Repo commit: daab1ea00e01   Compiler: solc 0.8.24, optimizer 200 runs, via_ir = true, evm cancun
 // Network: QoreChain Diana testnet (EVM chain id 9800). Deployed addresses:
 //   HarbrTestUSD           0x4f7a537c203d7f7E141821F29C296cb11299DC40
 //   KeyBinding             0xE27e7CFbeA76Ca8007F8c2227e3869942cE1745c

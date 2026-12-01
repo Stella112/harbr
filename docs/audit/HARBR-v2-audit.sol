@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // =====================================================================================================================
 // HARBR v2 — quantum-safe trade finance on QoreChain Diana testnet (chain 9800). STAGE 2 AUDIT SOURCE.
-// Commit 5bfc55bcc3d51b54991f2bc3eb27215f72cfa74e. Solidity 0.8.28, optimizer 200, via_ir, EVM cancun.
+// Commit bb542bff7853315e3b5fd12b0ef485c6c32a31fd. Solidity 0.8.28, optimizer 200, via_ir, EVM cancun.
 // Deployed on Diana (2026-12-01T09:05:08.707Z):
 //   HarbrTestUSD           0x59649FA502a70AFE1f4FF9a921f52606fd876779
 //   KeyBinding             0x382cEB3548f20579Ae2925fb8Aef6Ff7300974A8

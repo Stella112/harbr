@@ -3,7 +3,7 @@
 Machine-readable record: `deployments/diana.json`. Explorer: https://dashboard.qorechain.io/explorer/tx/<hash>.
 Re-verify everything against the live chain with `npm run judge` (no keys needed).
 
-## v2 contracts (current) — deployed 2026-12-01T09:05:08.707Z at git `fb1aec194bc6`
+## v2 contracts (current) — deployed 2026-12-01T09:05:08.707Z at git `6ab5c1cd28ec`
 
 Deployer and relayer operator: RELAYER `0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B`. Settlement token: **hUSD (HarbrTestUSD), a labelled simulated test token** (OPEN_QUESTIONS Q7).
 Parameters: grace 86400 s, default after 172800 s, Shipped 6000 bps, Accepted 8000 bps; pool limits per exporter / buyer / single = $100,000 / $150,000 / $100,000; pool manager FIN_A; 2-of-3 committee AUDITOR, FIN_A, FIN_B (demo keys).
@@ -77,11 +77,11 @@ v1 (P3–P5, superseded by v2 on 1 Dec 2026 for change orders 8 and 9). Its tx h
 
 
 Explorer: https://dashboard.qorechain.io/explorer/tx/<hash> (accepts Cosmos and EVM hashes). Machine-readable copy: `deployments/diana.json`.
-Deployer/operator: RELAYER `0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B` (demo key, not Maris's wallet). Git commit at deploy: `eddad1158578`. Deployed 2026-11-30.
+Deployer/operator: RELAYER `0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B` (demo key, not Maris's wallet). Git commit at deploy: `d4238b2991e6`. Deployed 2026-11-30.
 
 ### Contracts (current)
 
-Deployed 2026-11-30, git `ce43c59077d6`. Settlement token: **HarbrTestUSD (hUSD), a labelled SIMULATED test token**, 6 decimals, 1 hUSD = $1, so the worked example uses its exact numbers. Faucet fUSD could not be converted to ERC-20 (OPEN_QUESTIONS Q7).
+Deployed 2026-11-30, git `f7175c114112`. Settlement token: **HarbrTestUSD (hUSD), a labelled SIMULATED test token**, 6 decimals, 1 hUSD = $1, so the worked example uses its exact numbers. Faucet fUSD could not be converted to ERC-20 (OPEN_QUESTIONS Q7).
 
 | Contract | Address | Deploy tx | Block | Gas |
 |---|---|---|---|---|

@@ -3,7 +3,7 @@
   "network": "qorechain-diana",
   "chainId": 9800,
   "deployedAt": "2026-12-01T09:05:08.707Z",
-  "gitCommit": "fb1aec194bc665a66b8615c36fede13659273c2c",
+  "gitCommit": "6ab5c1cd28ec8f84f9f71dcb18152c435fd71095",
   "explorerTx": "https://dashboard.qorechain.io/explorer/tx/",
   "contracts": {
     "HarbrTestUSD": {

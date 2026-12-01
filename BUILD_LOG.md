@@ -399,7 +399,7 @@ pq 18, seal 16, chain 13, vault 11, relayer 21 (79 TS) + forge 68 → all passed
 
 ## 2026-11-30 — P6 · Audit preparation
 
-- `forge flatten src/Lockbox.sol` (pulls PQAuth, KeyBinding, ObligationRegistry, OfferBook, CollateralController, SafeToken) + HarbrTestUSD → `docs/audit/HARBR-contracts-flattened.sol` (41,599 B, 863 lines, header with commit d25da2bfdf87, Diana addresses and design context). Compiles stand-alone in a clean project with the deployment settings (solc 0.8.24, via_ir): `Compiler run successful!`.
+- `forge flatten src/Lockbox.sol` (pulls PQAuth, KeyBinding, ObligationRegistry, OfferBook, CollateralController, SafeToken) + HarbrTestUSD → `docs/audit/HARBR-contracts-flattened.sol` (41,599 B, 863 lines, header with commit daab1ea00e01, Diana addresses and design context). Compiles stand-alone in a clean project with the deployment settings (solc 0.8.24, via_ir): `Compiler run successful!`.
 - Per-contract flattened copies in `docs/audit/source/` in case the auditor limits paste size (KeyBinding 8,067 B … Lockbox 36,878 B).
 - `docs/AUDIT.md` (scope, Stage 1 table, Stage 2 section, design notes) and `audits/README.md` (points to docs/audit, per the FAQ).
 - Waiting on Maris: Stage 1 run in the Contract Auditor.
@@ -411,7 +411,7 @@ pq 18, seal 16, chain 13, vault 11, relayer 21 (79 TS) + forge 68 → all passed
 - No contract code changed, so nothing was redeployed; Diana addresses and the demo runs stay valid. Stage 2 runs on the same flattened file.
 
 ## Change orders 1+2 — phase A spikes (2026-12-01 ~09:00 UTC)
-Plan approved by Maris ("try everything", host on Maris's VPS). Change orders added to CLAUDE.md (ac628d9).
+Plan approved by Maris ("try everything", host on Maris's VPS). Change orders added to CLAUDE.md (50fe4f5).
 - **Asset Kit ERC-4626 (9.4): PASS (source found).** npm `@qorechain/asset-kit@0.1.0` is only the *proposed* native modules ("These modules do not exist on QoreChain… use the EVM adapters in contracts/"). The EVM adapters are at github.com/qorechain/qorechain-asset-kit `contracts/src/vaults/QoreChainRwaVault.sol` (Apache-2.0, `pragma solidity 0.8.28`, built on OpenZeppelin ERC4626, share receivers gated by `IHolderEligibility`). The plan: vendor it unchanged, and subclass it as HarbrPoolVault (totalAssets = idle + lent, withdrawals capped at idle). OZ pinned to the Asset Kit's submodule commit fcbae5394ae8ad52d8e580a3477db99814b9d565.
 - **QoreSign (8.2.6): PASS.** `@qorechain/qoresign@0.2.0` exports `createSiwqMessage`, `signSiwq`, `verifySiwq`, `parseSiwqMessage` (dist/message-*.d.ts).
 - **QoreScan CBOM (8.4): command found.** The brief's `--network testnet --out` form exists; from the upstream README: `qorescan scan --network testnet --address qor1... --solidity ./contracts --out cbom.json`. The npm launcher downloads the release binary from GitHub and checks its SHA-256 against checksums.json before running it. Run deferred to phase E.
@@ -487,3 +487,6 @@ Plan approved by Maris ("try everything", host on Maris's VPS). Change orders ad
   - S2-6 (ERC-4626): previews equal actions, max* reflects idle liquidity, payouts are whole cents; tested.
 - New `contracts/test/AuditStage2.t.sol` (6 tests). `forge test` **137/137**. Gas report regenerated. No contract change, so the v2 deployment is the audited code.
 - **P6 exit criteria met:** both reports are in docs/audit (linked from audits/README.md).
+
+## Publish to GitHub (2026-12-01)
+- At Maris's request, the `Co-Authored-By: Claude` line was removed from all 37 commit messages before the first push (git filter-branch, message only). Maris approved this exception to rule 8. Checked afterwards: file tree identical; author and committer dates unchanged on 37/37 commits; 0 trailers left. Old commit ids quoted in 9 files were remapped to the new ones. AI involvement stays disclosed in AI_USAGE.md.
