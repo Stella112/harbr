@@ -18,3 +18,22 @@ HARBR is built by Claude Code (Anthropic, model Claude Opus 5.5) acting as sole 
 - 2026-11-30 · P2: Claude wrote the six contracts and 64 forge tests (including the 8-scenario run) and found the Foundry fork limit. Maris approved the 4 design decisions.
 - 2026-11-30 · P4: Claude built @harbr/chain and the relayer (34 tests) and ran the live smoke on Diana. A web-fetch subagent read the RedZone project page so the relayer pattern could be credited accurately.
 - 2026-11-30 · P5: Claude built the web app and the demo flows, ran the 8 scenarios headless (22/22) and then from the UI in the browser pane (as each role), captured screenshots, and grep-checked the stores and logs for plaintext.
+- 2026-11-30 · P6 prep: Claude flattened the contracts for QoreChain's Contract Auditor. Maris ran Stage 1 (needs Maris's login).
+- 2026-12-01 · P6 Stage 1: Claude read the auditor's PDF and triaged its 5 findings. 3 were already handled in code, 1 was a false positive and 1 was accepted. Claude wrote 8 regression tests and recorded every decision in docs/AUDIT.md.
+- 2026-12-01 · Change orders 8 and 9: Maris pasted two change orders and chose "try everything" plus hosting on a VPS. Claude:
+  - added them to CLAUDE.md;
+  - planned the work (approved by Maris), spiked the Asset Kit vault, QoreSign, QoreScan and historical eth_call;
+  - wrote the v2 contracts and 131 forge tests;
+  - deployed v2 on Diana and ran all 13 scenarios headless (52/52);
+  - built the judge kit (16/16), the QoreSign login, the public evidence page, the VPS deployment files, the docs, CI and the CBOM.
+  Claude found and fixed its own gaps along the way: the vector test did not compare against the contract constants, and the relayer read the wrong field for two-signer intents.
+
+## What the AI did not do
+- It did not hold or see real funds. Testnet demo keys live only in a git-ignored `.env` and are never printed.
+- It did not sign in to dashboards, run the Contract Auditor, create the GitHub repository, record the video or submit. Maris did those.
+- It did not invent facts. Package names, ABIs, precompile behaviour and CLI flags were verified by spikes or read from the published packages, and logged with sources in BUILD_LOG.md. Unknowns went to OPEN_QUESTIONS.md.
+
+## Model and tools
+- **Model:** Claude Opus 5.5 in Claude Code (desktop app).
+- **Tools:** shell, file edit, the built-in browser pane (to check the UI as each role), and a web-fetch subagent for reading docs.
+- **Commits:** every commit made by the AI carries `Co-Authored-By: Claude`.

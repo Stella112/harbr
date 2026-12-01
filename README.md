@@ -1,7 +1,170 @@
-# HARBR
+# ⚓ HARBR: quantum-safe trade finance
 
-Quantum-safe trade finance on QoreChain: invoices become signed, buyer- and carrier-confirmed obligations; documents are sealed with ML-KEM-1024 (QoreSeal) to only the parties who need them; an on-chain collateral controller refuses any draw over the limit.
+[![ci](https://github.com/Stella112/harbr/actions/workflows/ci.yml/badge.svg)](https://github.com/Stella112/harbr/actions/workflows/ci.yml)
 
-> Work in progress for the QoreChain Developer Fest "Build Before Q-Day" (Encrypted Apps). Testnet only (Diana, chain id 9800).
+Small exporters wait 60–120 days to be paid. Lenders won't advance against their invoices because they can't trust the papers:
+- the same invoice gets financed twice;
+- buyers deny confirmations;
+- sharing documents leaks prices to competitors.
 
-Licence: MIT.
+**HARBR turns every invoice into a commercial obligation with lineage.**
+- The seller signs it, and the carrier and buyer confirm it, all with **ML-DSA-87**, checked on chain.
+- Its documents are sealed with **ML-KEM-1024** (QoreSeal) to only the parties who need them.
+- An on-chain **collateral controller** decides how much can be borrowed against it and refuses anything over the limit.
+
+The same rails also carry:
+- buyer-backed early payment;
+- a lender pool;
+- a portable credit history.
+
+Built for the QoreChain Developer Fest "Build Before Q-Day" (Encrypted Apps). **QoreChain Diana testnet only** (chain 9800). MIT licence.
+
+## Try it in 5 minutes
+
+**1. Check every claim against the live chain, with no keys:**
+
+```bash
+git clone --recurse-submodules https://github.com/Stella112/harbr && cd harbr
+pnpm install && pnpm --filter "./packages/*" build
+VAULT_URL=https://<demo-host>/vault npm run judge   # 16 checks → "16/16 PASS"
+```
+
+It re-proves each on-chain refusal by replaying the recorded transaction with `eth_call` at the block before it was mined. It also shows that a freshly generated key cannot open the sealed packs in the vault.
+
+**2. Open the public evidence page:** `https://<demo-host>/evidence`.
+- Every scenario links to its transaction on the explorer.
+- Press **"Try to open it in this browser"**: your browser makes its own ML-KEM key and fails to decrypt a sealed pack.
+
+**3. Run the interactive demo** at `https://<demo-host>/` (judge login in the submission notes). Pick a role, which signs you in with QoreSign, then press the step buttons 1 → 13. Each click signs in *your* browser and lands on Diana.
+
+**Run it locally instead:**
+
+```bash
+cp .env.example .env   # add testnet demo mnemonics; never commit .env
+pnpm --filter @harbr/vault start & pnpm --filter @harbr/relayer start &
+npx tsx scripts/web-env.ts && pnpm --filter @harbr/web dev   # http://localhost:3210
+npm run demo:diana                                           # headless: all 13 scenarios, ~52 checks
+```
+
+## How HARBR differs
+
+HARBR is trade finance, not "sealed invoices".
+
+| | HARBR |
+|---|---|
+| **Confirmations with lineage** | The carrier confirms shipment, then the buyer confirms delivery and acceptance. Both sign with ML-DSA-87 keys registered on chain. A forged acceptance reverts `BadSignature`. |
+| **Double-financing guard** | A canonical, normalised invoice fingerprint (including the e-invoice IRN hash) can be registered once. A second registration reverts `DuplicateFingerprint`. A deliberately weak "naive registry" runs beside it and gets fooled. |
+| **Sealed competing offers** | Financiers seal their terms to the exporter only and commit a hash on chain. The exporter opens them in its browser and accepts one. Losing offers stay sealed. |
+| **On-chain collateral limit** | limit = Σ face × min(milestone rate 60% → 80% (+5% for Tier 1, ≤85%), offer rate) − outstanding. A draw above it reverts `OverLimit`. |
+| **Lockbox waterfall** | The buyer pays the lockbox. The financier gets principal + fee first, then the exporter gets the rest, and the obligation is marked Paid once. |
+| **Reverse factoring** | A buyer program at the buyer's rate: an irrevocable batch approval, then supplier early payment. |
+| **Lender pool** | QoreChain Asset Kit ERC-4626 vault. Limits are set by a 2-of-3 ML-DSA committee. |
+| **Portable credit history** | On-chain repayment record. Tier 1 earns a better advance rate. Details are shared by sealing a pack to a lender, with consent logged on chain. |
+| **Disclosure tiers** | Full pack to the buyer and the accepted financier, a summary to bidders, totals to the auditor. The auditor's full-pack request is logged and fulfilled once. |
+
+## How it works
+
+```
+ Exporter browser            Buyer / Carrier browsers         Financier browsers          Auditor
+ ─────────────────           ────────────────────────         ──────────────────          ───────
+ seal invoice (ML-KEM-1024)  open + verify (client)           seal offer → exporter       totals; full pack
+ sign intents (ML-DSA-87)    sign Ship / Accept (ML-DSA-87)   sign PostOffer / fund        on logged request
+        │                              │                              │
+        ▼ ciphertext only              ▼ signed intents               ▼
+   ┌──────────┐               ┌─────────────────┐   scoped EVM window (hybrid ML-DSA-signed)
+   │  Vault   │ sha256 ids ─▶ │    Relayer      │ ───────────────────────────────────────────┐
+   │ (HRBR    │               │ (allow-listed   │                                            ▼
+   │ envelopes│               │  intents only)  │   QoreChain Diana · chain 9800
+   │  only)   │               └─────────────────┘   ┌──────────────────────────────────────────────┐
+   └──────────┘                                     │ PQAuth: pqcKeyStatus 0x0A02 + pqcVerify 0x0A01│
+                                                    │ KeyBinding · ObligationRegistry · OfferBook   │
+                                                    │ CollateralController · Lockbox · CreditHistory│
+                                                    │ BuyerProgram · HarbrPoolVault (Asset Kit 4626)│
+                                                    │ DisclosureLog · NaiveInvoiceRegistry (weak)   │
+                                                    └──────────────────────────────────────────────┘
+```
+
+1. **Identity.** Each party has an ML-DSA-87 identity key and an ML-KEM-1024 key. Both are registered on QoreChain (MsgRegisterPQCKeyV2, MsgRegisterKEMKey). `KeyBinding` stores the party's ML-DSA signature over the KEM key hash, with an expiry. Clients refuse to seal to a missing, expired or stale binding.
+2. **Documents.** They are sealed in the browser with QoreSeal (hybrid ML-KEM-1024 + X25519) and wrapped in an ML-DSA-signed `HRBR` container. The vault stores the ciphertext; only `sha256(container)` goes on chain.
+3. **Every action is an ML-DSA-87-signed intent**, relayed through an EVM window scoped to HARBR's contracts. Contracts read the signer's key from the chain (`pqcKeyStatus`) and verify with `pqcVerify`. `msg.sender` is never used for authorisation, and an inactive precompile fails closed.
+4. **Money moves in hUSD**, a labelled simulated test token (6 decimals, 1 hUSD = $1), with exact integer-cent maths.
+
+Formats: [MESSAGE_FORMAT.md](MESSAGE_FORMAT.md) · threats: [THREAT_MODEL.md](THREAT_MODEL.md) · limits: [LIMITS.md](LIMITS.md) · evidence: [EVIDENCE.md](EVIDENCE.md) · crypto inventory: [docs/CBOM.md](docs/CBOM.md).
+
+## Demo scenarios (all live on Diana, run 6C7ZE, 52/52 checks)
+
+| # | Scenario | Result on chain |
+|---|---|---|
+| 1 | Exporter seals docs, registers the $100k cocoa invoice; carrier ships, buyer accepts | Shipped (60%) → Accepted (80%) |
+| 2 | Financier A opens the docs; an outsider tries | A decrypts in the browser; outsider `NOT_A_RECIPIENT` |
+| 3 | Financier B registers the same invoice | **reverts** `DuplicateFingerprint`; the naive registry finances it twice |
+| 4 | Sealed offers from A and B; exporter accepts A | terms hash on chain |
+| 5 | Draw $30k, then $60k | $30k ok; $60k **reverts** `OverLimit(60000, 50000)` |
+| 6 | Draw $50k | ok; limit fully used |
+| 7 | Forged buyer acceptance | **reverts** `BadSignature` |
+| 8 | Buyer pays $100k into the lockbox | financier $81,600 first, exporter $18,400, Paid |
+| 9 | Draw $65k at Shipped | **reverts** `OverLimit(65000, 60000)`; $60k ok |
+| 10 | Exporter reaches Tier 1 after labelled demo history | Accepted limit $85,000 |
+| 11 | Buyer program at 9%: early payment on a $50k invoice due in 60 days | supplier receives **$49,260.28** (its own 18% offer would cost $1,479.45 vs $739.72) |
+| 12 | Pool (A $100k, B $50k) funds a $50k draw at a 2% fee | pool $151,000; A redeems **$100,666.66**, B **$50,333.33** |
+| 13 | Pool pull above the buyer exposure limit | **reverts** `ExposureLimit("buyer", 50000, 40000)` |
+
+All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYMENTS.md).
+
+## Built and live on testnet
+- **12 contracts on Diana** (addresses in [DEPLOYMENTS.md](DEPLOYMENTS.md)): KeyBinding (with expiry), ObligationRegistry (milestones, overdue/default), OfferBook, CollateralController, Lockbox, CreditHistory, BuyerProgram, HarbrPoolVault (Asset Kit ERC-4626), PqHolderEligibility, DisclosureLog, NaiveInvoiceRegistry (weak control), HarbrTestUSD (simulated).
+- **7 parties** with on-chain ML-DSA-87 and ML-KEM-1024 keys, bound in KeyBinding.
+- **Client-side** sealing, opening, signing and QoreSign login.
+- **Services:** relayer with a scoped window and vault storing ciphertext only, with systemd units and a 5-hour window-renewal timer for the VPS ([deploy/vps](deploy/vps)).
+- **Tests and checks:**
+  - `forge test` 131 green;
+  - TypeScript 88 tests;
+  - judge kit 16/16;
+  - CI on every push;
+  - QoreScan CBOM ([cbom.json](cbom.json)).
+- **Two-stage audit** with QoreChain's Contract Auditor ([docs/AUDIT.md](docs/AUDIT.md), [docs/audit](docs/audit)).
+
+## Future integration (not live; proposals or out of scope)
+- **Asset Kit *native* modules** (asset, identity, compliance, settlement): proposals only, not on any QoreChain network. HARBR uses only the Asset Kit's **EVM** vault adapter, which works today.
+- ERC-3643 participation token with an M-of-N ML-DSA agent; QoreSeal auditor epoch (group) keys; disputes with sealed evidence; credit notes; syndicated (60/40) lending. These are change-order Tier B and stretch items, not built.
+- Real e-invoicing (the IRN is a **format placeholder**), eBL networks, banks, KYC and fiat rails: out of scope.
+- Mainnet: QoreSeal reaches mainnet only from v3.2.5.
+
+## QoreSeal limits, stated honestly
+- **It hides contents, not metadata.** Who sealed to whom, sizes and timing are visible, and HARBR's disclosure log is public by design.
+- **It cannot compute on encrypted data.** Limits use the public face amount; documents and offer terms stay sealed.
+- **QoreSeal does not sign envelopes**, so HARBR signs each one with ML-DSA-87 and checks it against the sender's on-chain key before decrypting.
+- **EVM transactions themselves are classically signed** (secp256k1). HARBR's authorisation is ML-DSA-87 at the app level. See [LIMITS.md](LIMITS.md).
+
+## Why now (context from the build brief)
+- MonetaGo-style duplicate-financing checks exist in banking (over $1 trillion in verifications), but they are closed and not quantum-safe.
+- Nigeria made e-invoicing mandatory from 1 July 2026, and its Senate passed a factoring bill on 10 June 2026. HARBR's optional IRN field (a format placeholder) and the fictional Nigerian supplier in the demo show where it fits.
+
+## Kits and credits
+| Kit / project | Used for |
+|---|---|
+| `@qorechain/qoreseal` 0.1.0 | ML-KEM-1024 (+X25519 hybrid) sealing and opening, recipient cards, KEM key lookups |
+| `@qorechain/pqc` 0.2.3 | ML-DSA-87 signing and verification in the client |
+| `@qorechain/sdk` 0.14.0 | Unified accounts, PQC and KEM key registration, EVM authorisation windows |
+| `@qorechain/qoresign` 0.2.0 | Sign-In-With-QoreChain (hybrid secp256k1 + ML-DSA-87) for the web app |
+| QoreChain Asset Kit (`qorechain-asset-kit`, Apache-2.0) | `QoreChainRwaVault` ERC-4626 adapter, vendored unchanged and subclassed by `HarbrPoolVault` |
+| OpenZeppelin Contracts v5.5.0 (MIT) | ERC-20 / ERC-4626 base of the Asset Kit vault |
+| `@qorechain/qorescan` 0.1.0 | CycloneDX 1.6 CBOM |
+| QoreChain Contract Auditor | Two-stage AI security audit |
+| QoreChain EVM precompiles `pqcVerify` (0x0A01), `pqcKeyStatus` (0x0A02) | On-chain ML-DSA-87 checks |
+| **RedZone** by @ponram06 ([project](https://build.qorechain.io/p/redzone), [repo](https://github.com/ponram06/redzone)) | The *pattern* of a relayer that submits ML-DSA-signed actions through a scoped window without trusting `msg.sender`. Pattern only, no code copied. |
+| Foundry, viem, Next.js, vitest | Tooling |
+
+## Audit
+[docs/AUDIT.md](docs/AUDIT.md):
+- **Stage 1** (1 Dec, [PDF](docs/audit/2026-12-01-stage1.pdf), 72/100, 5 findings): every finding triaged, with 8 regression tests; no code change was needed.
+- **Stage 2** runs on the v2 contracts.
+
+The Contract Auditor is an AI tool, so these reports are an aid, not a formal audit.
+
+## Repository
+`contracts/` (Foundry) · `packages/{pq,seal,chain,demo}` · `apps/{vault,relayer,web}` · `scripts/` (deploy, keys, demo runner, judge) · `deploy/vps` · `fixtures/` (fictional cocoa invoice, simulated bill of lading) · `docs/`.
+
+Build log: [BUILD_LOG.md](BUILD_LOG.md) · AI usage: [AI_USAGE.md](AI_USAGE.md) · open questions: [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
+
+*All parties, invoices and goods are fictional. hUSD is a simulated test token with no value. Testnet demo keys only.*
