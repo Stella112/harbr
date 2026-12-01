@@ -7,7 +7,7 @@ import { fingerprint, type InvoiceIdentity, type RoleKeys, type IntentName } fro
 import { sealDoc, openDoc, verifyEnvelope, registeredKeyFromChain, isHarbrSealError } from "@harbr/seal";
 import type { RecipientCard } from "@qorechain/qoreseal";
 import {
-  publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, OfferBookAbi, CollateralControllerAbi, LockboxAbi, HarbrTestUSDAbi,
+  publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, OfferBookAbi, CollateralControllerAbi, LockboxAbi, HarbrTestUSDAbi, type RelayedIntent,
   INTENT_CALLS, ABIS, holderTx, fundCalls, payCalls, NET,
 } from "@harbr/chain";
 import { evmToQor } from "@qorechain/sdk";
@@ -151,7 +151,7 @@ export async function deadline(): Promise<bigint> {
 /** Sign an intent in this client with `signer`'s ML-DSA key and send it to the relayer. */
 export async function relay(
   ctx: Ctx,
-  intent: IntentName,
+  intent: RelayedIntent,
   fields: Record<string, string>,
   opts: { signer: Role; signer2?: Role; extra?: Record<string, unknown>; submitOnRevert?: boolean },
 ): Promise<TxResult> {

@@ -73,6 +73,12 @@ export function poolRedeemCall(shares: bigint, owner: Hex): Call {
   return { to: pool, data: encodeFunctionData({ abi: HarbrPoolVaultAbi, functionName: "redeem", args: [shares, owner, owner] }) };
 }
 
+/** Financier withdraws `assets` from the pool (limited to idle liquidity). */
+export function poolWithdrawCall(assets: bigint, owner: Hex): Call {
+  const pool = getAddress(ADDRESSES.HarbrPoolVault);
+  return { to: pool, data: encodeFunctionData({ abi: HarbrPoolVaultAbi, functionName: "withdraw", args: [assets, owner, owner] }) };
+}
+
 /** Program financier pre-funds BuyerProgram: approve exactly `amount`, then fund(amount). */
 export function programFundCalls(amount: bigint): Call[] {
   const p = getAddress(ADDRESSES.BuyerProgram);

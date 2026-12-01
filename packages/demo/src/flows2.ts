@@ -170,7 +170,7 @@ export async function newObligation(
 }
 
 /** Post an offer (sealed to `exporter`), open it there, accept it. Returns the accepted terms. */
-async function offerAndAccept(ctx: Ctx, fin: "FIN_A" | "FIN_B", exporter: Role, id: string, terms: { maxAmount: bigint; rateBps: number; feeBps: number }, o: { financier?: Hex; label?: string } = {}) {
+export async function offerAndAccept(ctx: Ctx, fin: "FIN_A" | "FIN_B", exporter: Role, id: string, terms: { maxAmount: bigint; rateBps: number; feeBps: number }, o: { financier?: Hex; label?: string } = {}) {
   const off = await postSealedOffer(ctx, fin, id, { exporter, terms, ...o });
   const seen = await exporterOpensOffer(ctx, off.doc.id, off.termsHash, exporter);
   if (!seen.ok || !seen.matchesCommitment) throw new Error(`offer open failed: ${"error" in seen ? seen.error : "commitment mismatch"}`);
@@ -305,7 +305,7 @@ export async function poolState() {
   const [totalAssets, idle, lent, supply, price, limits, riskNonce] = await Promise.all([
     read<bigint>("HarbrPoolVault", "totalAssets"), read<bigint>("HarbrPoolVault", "idle"), read<bigint>("HarbrPoolVault", "lent"),
     read<bigint>("HarbrPoolVault", "totalSupply"), read<bigint>("HarbrPoolVault", "sharePrice"),
-    read<[bigint, bigint, bigint]>("HarbrPoolVault", "limits"), read<bigint>("HarbrPoolVault", "riskNonce"),
+    read<[bigint, bigint, bigint]>("HarbrPoolVault", "limits"), read<bigint>("PoolCommittee", "riskNonce"), // v3: the committee holds the nonce
   ]);
   return { totalAssets, idle, lent, supply, sharePrice: price, limits: { maxPerExporter: limits[0], maxPerBuyer: limits[1], maxSingle: limits[2] }, riskNonce };
 }

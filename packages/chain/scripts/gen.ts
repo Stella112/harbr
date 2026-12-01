@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const names = [
   "HarbrTestUSD", "KeyBinding", "ObligationRegistry", "OfferBook", "CollateralController", "Lockbox",
-  "CreditHistory", "BuyerProgram", "HarbrPoolVault", "DisclosureLog", "NaiveInvoiceRegistry",
+  "CreditHistory", "BuyerProgram", "HarbrPoolVault", "DisclosureLog", "NaiveInvoiceRegistry", "PoolCommittee",
 ] as const;
 const abis = Object.fromEntries(
   names.map((n) => [n, JSON.parse(readFileSync(resolve(root, `contracts/out/${n}.sol/${n}.json`), "utf8")).abi]),

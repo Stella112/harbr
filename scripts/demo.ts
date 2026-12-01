@@ -3,7 +3,7 @@
 // @harbr/demo flows the web app uses, the live relayer and the vault.
 // Needs: relayer (pnpm --filter @harbr/relayer start) and vault (pnpm --filter @harbr/vault start) running.
 // Writes deployments/demo-runs/<run>.json with every tx hash. Exits non-zero on any unexpected result.
-//   --only=1-8 | --only=9-13   run a subset (the clean-up payments keep later runs exact)
+//   --only=1-8 | --only=9-13 | --only=18   run a subset (clean-up payments keep later runs exact); 9-13 also runs v3 14-16
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import * as D from "@harbr/demo";
@@ -216,6 +216,50 @@ try {
     check("13b pool-backed $50,000 draw → on-chain revert ExposureLimit(buyer, $50,000, $40,000)",
       s13.refused.status === "reverted" && s13.refused.decodedError === `ExposureLimit(0x${Buffer.from("buyer").toString("hex").padEnd(64, "0")}, 50000000000, 40000000000)`, tx(s13.refused));
     check("13c committee restores the limit; the buyer pays the invoice (clean-up)", ok(s13.restore) && s13.settle.tx.txs.every((t) => t.status === "success"), `${tx(s13.restore)} · ${hashes(s13.settle.tx.txs)}`);
+
+    // 14 ─ v3: carrier delivery, credit note, margin shortfall
+    const s14 = await D.scenario14(ctx);
+    rec.scenario14 = s14;
+    check("14a carrier confirms DELIVERY (sealed proof of delivery, carrier ML-DSA)", ok(s14.delivered) && s14.setup.every((t) => !("status" in t) || t.status === "success"), `${tx(s14.delivered)} pod ${s14.pod.id}`);
+    check("14b seller AND buyer sign a $10,000 credit note → face $90,000, MarginShortfall($8,000)",
+      ok(s14.credit) && s14.faceAfter === 90_000n * USD && s14.shortfall === 8_000n * USD, `${tx(s14.credit)} shortfall ${$(s14.shortfall)} · limit ${$(s14.limitAfter)}`);
+    check("14c new draws blocked until cured: $1 → on-chain revert OverLimit(1, 0)", s14.blocked.status === "reverted" && s14.blocked.decodedError === "OverLimit(1, 0)", tx(s14.blocked));
+    const s14pay = await D.scenario14Settle(ctx, s14.obligationId);
+    check("14d buyer pays the reduced face $90,000", s14pay.tx.txs.every((t) => t.status === "success"), hashes(s14pay.tx.txs));
+
+    // 15 ─ v3: dispute with sealed evidence, two-party resolution
+    const s15 = await D.scenario15(ctx);
+    rec.scenario15 = s15;
+    check("15a buyer opens a dispute; evidence sealed to supplier, financier A and auditor; the obligation leaves the limit",
+      ok(s15.opened) && s15.limitBefore === 80_000n * USD && s15.limitDisputed === 0n, `${tx(s15.opened)} evidence ${s15.evidence.id}`);
+    const evOpen = await D.openFromVault(ctx, "AUDITOR", s15.evidence.id);
+    const evOutsider = await D.openFromVault(ctx, "OUTSIDER", s15.evidence.id);
+    check("15b auditor opens the sealed evidence; the outsider cannot", evOpen.ok && !evOutsider.ok, evOutsider.ok ? "" : evOutsider.error);
+    check("15c seller AND buyer resolve: resume with a $5,000 adjustment → Financed, face $95,000, limit $76,000",
+      ok(s15.resolved) && s15.statusAfter === "Financed" && s15.faceAfter === 95_000n * USD && s15.limitAfter === 76_000n * USD, tx(s15.resolved));
+    const s15pay = await D.scenario15Settle(ctx, s15.obligationId);
+    check("15d buyer pays $95,000 (clean-up)", s15pay.tx.txs.every((t) => t.status === "success"), hashes(s15pay.tx.txs));
+
+    // 16 ─ v3: two lenders split one invoice (60/40)
+    const s16 = await D.scenario16(ctx);
+    rec.scenario16 = s16;
+    check("16a exporter accepts A and B as a 60/40 syndicate in one ML-DSA-signed transaction", ok(s16.accept), tx(s16.accept));
+    check("16b $60,000 draw: A funds $36,000, B $24,000", ok(s16.draw) && s16.drawnA === 36_000n * USD && s16.drawnB === 24_000n * USD, tx(s16.draw));
+    check("16c buyer pays $100,000: A $36,720, B $24,480 (2% fee, pro rata), exporter $38,800",
+      s16.toA === 36_720n * USD && s16.toB === 24_480n * USD && s16.toExporter === 38_800n * USD, hashes(s16.pay.tx.txs));
+  }
+
+  // 18 ─ ERC-3643 participation token for the main financed receivable (operator-run; T-REX via the Asset Kit)
+  if (!only || only === "18") {
+    const { runParticipation } = await import("./participation.ts");
+    const target = String((rec.register as any)?.obligationId ?? process.env.PARTICIPATION_OBLIGATION ?? "1");
+    const p = await runParticipation(target, ctx.run);
+    rec.scenario18 = p;
+    check("18a ERC-3643 token for receivable #" + target + ": 2-of-3 ML-DSA agent registers identities, unpauses, mints 80,000 to A, forces 30,000 to B",
+      p.steps.filter((s) => !s.label.startsWith("FORGED") && !s.label.includes("OUTSIDER")).every((s) => s.status === "success") && p.balances.FIN_A === 50_000n && p.balances.FIN_B === 30_000n,
+      `token ${p.token} · agent ${p.agent}`);
+    check("18b forged second signature → on-chain revert BadSignature", p.forged.status === "reverted" && p.forged.decodedError === "BadSignature()", `${p.forged.txHash}`);
+    check("18c transfer to the OUTSIDER (no ML-DSA key, no identity) refused on chain by compliance", p.refused.status === "reverted" && p.balances.OUTSIDER === 0n, `${p.refused.txHash}`);
   }
 } catch (e) {
   check("run completed without an exception", false, (e as Error).stack ?? String(e));

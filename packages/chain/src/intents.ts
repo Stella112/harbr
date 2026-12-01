@@ -9,12 +9,12 @@ import { intentFields, intentDigest, signDigest, type IntentName, type IntentVal
 import { NET } from "./net.js";
 import {
   ADDRESSES, KeyBindingAbi, ObligationRegistryAbi, OfferBookAbi, CollateralControllerAbi, LockboxAbi, HarbrTestUSDAbi,
-  CreditHistoryAbi, BuyerProgramAbi, HarbrPoolVaultAbi, DisclosureLogAbi, NaiveInvoiceRegistryAbi,
+  CreditHistoryAbi, BuyerProgramAbi, HarbrPoolVaultAbi, DisclosureLogAbi, NaiveInvoiceRegistryAbi, PoolCommitteeAbi,
 } from "./generated.js";
 
 export type RelayedContract =
   | "KeyBinding" | "ObligationRegistry" | "OfferBook" | "CollateralController"
-  | "CreditHistory" | "BuyerProgram" | "HarbrPoolVault" | "DisclosureLog";
+  | "CreditHistory" | "BuyerProgram" | "PoolCommittee" | "DisclosureLog";
 
 interface CallSpec {
   contract: RelayedContract;
@@ -41,7 +41,9 @@ const addrList = (v: unknown, name: string) => {
   return v.map((a) => getAddress(String(a)));
 };
 
-export const INTENT_CALLS: Record<IntentName, CallSpec> = {
+/** Relayed intents. AgentCall is not relayed: the operator submits it to the per-token MultisigAgent (erc3643/). */
+export type RelayedIntent = Exclude<IntentName, "AgentCall">;
+export const INTENT_CALLS: Record<RelayedIntent, CallSpec> = {
   BindKey: { contract: "KeyBinding", fn: "bind", args: ["party", "kemKeyHash", "validUntil", "nonce", "deadline", "sig"], signer: "party" },
   RegisterObligation: {
     contract: "ObligationRegistry", fn: "registerObligation",
@@ -90,7 +92,7 @@ export const INTENT_CALLS: Record<IntentName, CallSpec> = {
     contract: "BuyerProgram", fn: "requestEarlyPayment", args: ["obligationId", "nonce", "deadline", "sig"], signer: "supplier",
   },
   SetRisk: {
-    contract: "HarbrPoolVault", fn: "setRisk", args: [], extra: ["buyers", "allowed", "signerA", "signerB"], signer: "signerA", twoSigs: true,
+    contract: "PoolCommittee", fn: "setRisk", args: [], extra: ["buyers", "allowed", "signerA", "signerB"], signer: "signerA", twoSigs: true,
     build: (v) => {
       const buyers = addrList(v.buyers, "buyers");
       if (!Array.isArray(v.allowed) || v.allowed.length !== buyers.length || v.allowed.some((x) => typeof x !== "boolean"))
@@ -111,7 +113,45 @@ export const INTENT_CALLS: Record<IntentName, CallSpec> = {
   RequestFullPack: {
     contract: "DisclosureLog", fn: "requestFullPack", args: ["obligationId", "requester", "reasonHash", "nonce", "deadline", "sig"], signer: "requester",
   },
+  // ---- v3 ----
+  ConfirmDelivery: {
+    contract: "ObligationRegistry", fn: "confirmDelivery", args: ["obligationId", "podHash", "nonce", "deadline", "sig"], signer: "carrier",
+  },
+  // seller (exporter) signs `sig`, buyer signs `sig2`; `seller` (extra) names the first signer for the logs
+  IssueCreditNote: {
+    contract: "ObligationRegistry", fn: "issueCreditNote", args: [], extra: ["seller"], signer: "seller", twoSigs: true,
+    build: (v) => [
+      big(v.obligationId, "obligationId"), big(v.amount, "amount"), v.reasonHash,
+      big(v.sellerNonce, "sellerNonce"), big(v.buyerNonce, "buyerNonce"), big(v.deadline, "deadline"), v.sig, v.sig2,
+    ],
+  },
+  ResolveDispute: {
+    contract: "ObligationRegistry", fn: "resolveDispute", args: [], extra: ["seller"], signer: "seller", twoSigs: true,
+    build: (v) => [
+      big(v.obligationId, "obligationId"), Number(big(v.outcome, "outcome")), big(v.amountAdjust, "amountAdjust"), v.resolutionHash,
+      big(v.sellerNonce, "sellerNonce"), big(v.buyerNonce, "buyerNonce"), big(v.deadline, "deadline"), v.sig, v.sig2,
+    ],
+  },
+  AcceptSyndicate: {
+    contract: "OfferBook", fn: "acceptSyndicate", args: [], extra: ["reveals"], signer: "exporter",
+    build: (v) => {
+      if (!Array.isArray(v.reveals) || v.reveals.length < 2) throw new IntentError("BAD_FIELDS", "reveals: at least 2 members");
+      const reveals = (v.reveals as Record<string, unknown>[]).map((r, i) => ({
+        offerId: big(r.offerId, `reveals[${i}].offerId`), rateBps: Number(big(r.rateBps, "rateBps")), feeBps: Number(big(r.feeBps, "feeBps")),
+        maxAmount: big(r.maxAmount, "maxAmount"), salt: String(r.salt) as Hex, shareBps: Number(big(r.shareBps, "shareBps")),
+      }));
+      const h = keccak256(encodeAbiParameters([{ type: "tuple[]", components: REVEAL_COMPONENTS }], [reveals]));
+      if (h !== String(v.revealsHash).toLowerCase()) throw new IntentError("BAD_FIELDS", "reveals do not match the signed revealsHash");
+      return [big(v.obligationId, "obligationId"), reveals, big(v.nonce, "nonce"), big(v.deadline, "deadline"), v.sig];
+    },
+  },
 };
+
+/** OfferBook.Reveal (v3 syndication): revealsHash = keccak256(abi.encode(Reveal[])). */
+export const REVEAL_COMPONENTS = [
+  { name: "offerId", type: "uint256" }, { name: "rateBps", type: "uint16" }, { name: "feeBps", type: "uint16" },
+  { name: "maxAmount", type: "uint256" }, { name: "salt", type: "bytes32" }, { name: "shareBps", type: "uint16" },
+] as const;
 
 export const ABIS: Record<string, Abi> = {
   KeyBinding: KeyBindingAbi as Abi,
@@ -125,9 +165,10 @@ export const ABIS: Record<string, Abi> = {
   HarbrPoolVault: HarbrPoolVaultAbi as Abi,
   DisclosureLog: DisclosureLogAbi as Abi,
   NaiveInvoiceRegistry: NaiveInvoiceRegistryAbi as Abi,
+  PoolCommittee: PoolCommitteeAbi as Abi,
 };
 export const RELAYED_CONTRACTS = [
-  "KeyBinding", "ObligationRegistry", "OfferBook", "CollateralController", "CreditHistory", "BuyerProgram", "HarbrPoolVault", "DisclosureLog",
+  "KeyBinding", "ObligationRegistry", "OfferBook", "CollateralController", "CreditHistory", "BuyerProgram", "PoolCommittee", "DisclosureLog",
 ] as const satisfies readonly RelayedContract[];
 export const RELAYED_TARGETS: Hex[] = RELAYED_CONTRACTS.map((n) => getAddress(ADDRESSES[n]));
 
@@ -138,7 +179,7 @@ export class IntentError extends Error {
 }
 
 export interface IntentRequest {
-  intent: IntentName;
+  intent: RelayedIntent;
   fields: IntentValues;
   extra?: Record<string, unknown>;
   sig: Hex;
@@ -223,7 +264,7 @@ export function decodeHarbrEvents(logs: Log[]) {
 }
 
 /** Client side: digest + ML-DSA-87 signature for an intent on the deployed contract (runs in the browser). */
-export function signIntent(intent: IntentName, fields: IntentValues, dsaSecretKey: Uint8Array): { digest: Hex; sig: Hex } {
+export function signIntent(intent: RelayedIntent, fields: IntentValues, dsaSecretKey: Uint8Array): { digest: Hex; sig: Hex } {
   const to = ADDRESSES[INTENT_CALLS[intent].contract];
   const digest = intentDigest(intent, fields, { chainId: NET.chainId, verifyingContract: to as Hex });
   return { digest, sig: signDigest(dsaSecretKey, digest) };
