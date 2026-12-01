@@ -4,7 +4,9 @@
 import { keccak256, stringToHex, type Hex } from "viem";
 
 export const INTENT_TYPES = {
-  BindKey: "BindKey(address party,bytes32 kemKeyHash,bytes32 dsaPubkeyHash,uint256 nonce,uint64 deadline)",
+  // v2 (change order 8.2.2): validUntil — bindings expire; clients refuse to seal to an expired key.
+  BindKey:
+    "BindKey(address party,bytes32 kemKeyHash,bytes32 dsaPubkeyHash,uint64 validUntil,uint256 nonce,uint64 deadline)",
   RegisterObligation:
     "RegisterObligation(bytes32 fingerprint,address exporter,address buyer,address carrier,uint256 amount,uint64 dueDate,bytes32 docHash,uint256 nonce,uint64 deadline)",
   ConfirmByBuyer:
@@ -18,6 +20,24 @@ export const INTENT_TYPES = {
   AcceptOffer:
     "AcceptOffer(uint256 obligationId,uint256 offerId,bytes32 termsHash,uint16 rateBps,uint16 feeBps,address exporter,uint256 nonce,uint64 deadline)",
   Draw: "Draw(address exporter,uint256 amount,address to,uint256 nonce,uint64 deadline)",
+  // ---- v2 (change orders 8 and 9) ----
+  // 9.2 CreditHistory: the exporter logs that it sealed its history pack to a lender (consent on chain).
+  ShareHistory: "ShareHistory(address exporter,address lender,bytes32 packHash,uint256 nonce,uint64 deadline)",
+  // 9.3 BuyerProgram: buyer AND financier (or pool manager) sign this same message; both nonces are inside it.
+  CreateProgram:
+    "CreateProgram(bytes32 programId,address buyer,address financier,uint16 rateBpsPerYear,uint256 programLimit,uint16 maxTenorDays,bytes32 termsHash,uint256 buyerNonce,uint256 financierNonce,uint64 deadline)",
+  // idsHash = keccak256(abi.encodePacked(uint256[] obligationIds))
+  ApprovePayables: "ApprovePayables(bytes32 programId,bytes32 idsHash,address buyer,uint256 nonce,uint64 deadline)",
+  RequestEarlyPayment:
+    "RequestEarlyPayment(uint256 obligationId,bytes32 programId,address supplier,uint256 nonce,uint64 deadline)",
+  // 9.4 HarbrPoolVault committee: 2 of 3 sign the same message; riskNonce is the pool's proposal counter.
+  // buyersHash = keccak256(abi.encode(address[] buyers, bool[] allowed))
+  SetRisk:
+    "SetRisk(uint256 maxPerExporter,uint256 maxPerBuyer,uint256 maxSingle,bytes32 buyersHash,uint256 riskNonce,uint64 deadline)",
+  // 8.2.1 DisclosureLog: kind 1 FULL, 2 SUMMARY, 3 TOTALS, 4 FULL_ON_REQUEST (requestId != 0 only for 4).
+  Disclose:
+    "Disclose(uint256 obligationId,address from,address to,bytes32 envelopeHash,uint8 kind,uint256 requestId,uint256 nonce,uint64 deadline)",
+  RequestFullPack: "RequestFullPack(uint256 obligationId,address requester,bytes32 reasonHash,uint256 nonce,uint64 deadline)",
 } as const;
 
 export type IntentName = keyof typeof INTENT_TYPES;

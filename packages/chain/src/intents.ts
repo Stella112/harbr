@@ -1,14 +1,20 @@
 // Intent → contract call table. The relayer accepts ONLY these calls on ONLY these contracts (no free-form
 // to/data). Field lists come from @harbr/pq INTENT_TYPES (the signed message); some calls also take revealed
 // values that are bound by a signed hash rather than signed directly (AcceptOffer: maxAmount, salt).
-import { encodeFunctionData, decodeErrorResult, parseEventLogs, getAddress, type Abi, type Hex, type Log } from "viem";
+import {
+  encodeFunctionData, decodeErrorResult, parseEventLogs, getAddress, keccak256, encodePacked, encodeAbiParameters,
+  type Abi, type Hex, type Log,
+} from "viem";
 import { intentFields, intentDigest, signDigest, type IntentName, type IntentValues } from "@harbr/pq";
 import { NET } from "./net.js";
 import {
   ADDRESSES, KeyBindingAbi, ObligationRegistryAbi, OfferBookAbi, CollateralControllerAbi, LockboxAbi, HarbrTestUSDAbi,
+  CreditHistoryAbi, BuyerProgramAbi, HarbrPoolVaultAbi, DisclosureLogAbi, NaiveInvoiceRegistryAbi,
 } from "./generated.js";
 
-export type RelayedContract = "KeyBinding" | "ObligationRegistry" | "OfferBook" | "CollateralController";
+export type RelayedContract =
+  | "KeyBinding" | "ObligationRegistry" | "OfferBook" | "CollateralController"
+  | "CreditHistory" | "BuyerProgram" | "HarbrPoolVault" | "DisclosureLog";
 
 interface CallSpec {
   contract: RelayedContract;
@@ -19,10 +25,24 @@ interface CallSpec {
   extra?: string[];
   /** Intent field holding the address whose ML-DSA key must have signed. */
   signer: string;
+  /** Two-signature intents (CreateProgram, SetRisk): the request carries `sig2` as well. */
+  twoSigs?: true;
+  /** Builds the argument list when it is not a flat list of names (tuples, arrays, derived checks). */
+  build?: (v: Record<string, unknown>) => unknown[];
 }
 
+const big = (v: unknown, name: string) => {
+  if (typeof v === "bigint") return v;
+  if ((typeof v === "string" && /^\d+$/.test(v)) || (typeof v === "number" && Number.isSafeInteger(v) && v >= 0)) return BigInt(v);
+  throw new IntentError("BAD_FIELDS", `${name}: not an integer`);
+};
+const addrList = (v: unknown, name: string) => {
+  if (!Array.isArray(v)) throw new IntentError("BAD_FIELDS", `${name}: not an array`);
+  return v.map((a) => getAddress(String(a)));
+};
+
 export const INTENT_CALLS: Record<IntentName, CallSpec> = {
-  BindKey: { contract: "KeyBinding", fn: "bind", args: ["party", "kemKeyHash", "nonce", "deadline", "sig"], signer: "party" },
+  BindKey: { contract: "KeyBinding", fn: "bind", args: ["party", "kemKeyHash", "validUntil", "nonce", "deadline", "sig"], signer: "party" },
   RegisterObligation: {
     contract: "ObligationRegistry", fn: "registerObligation",
     args: ["fingerprint", "exporter", "buyer", "carrier", "amount", "dueDate", "docHash", "nonce", "deadline", "sig"], signer: "exporter",
@@ -40,6 +60,57 @@ export const INTENT_CALLS: Record<IntentName, CallSpec> = {
     extra: ["maxAmount", "salt"], signer: "exporter",
   },
   Draw: { contract: "CollateralController", fn: "draw", args: ["exporter", "amount", "to", "nonce", "deadline", "sig"], signer: "exporter" },
+  // ---- v2 ----
+  ShareHistory: {
+    contract: "CreditHistory", fn: "shareHistory", args: ["exporter", "lender", "packHash", "nonce", "deadline", "sig"], signer: "exporter",
+  },
+  CreateProgram: {
+    contract: "BuyerProgram", fn: "createProgram", args: [], signer: "buyer", twoSigs: true,
+    build: (v) => [
+      {
+        programId: v.programId, buyer: getAddress(String(v.buyer)), financier: getAddress(String(v.financier)),
+        rateBpsPerYear: Number(big(v.rateBpsPerYear, "rateBpsPerYear")), programLimit: big(v.programLimit, "programLimit"),
+        maxTenorDays: Number(big(v.maxTenorDays, "maxTenorDays")), termsHash: v.termsHash,
+        buyerNonce: big(v.buyerNonce, "buyerNonce"), financierNonce: big(v.financierNonce, "financierNonce"), deadline: big(v.deadline, "deadline"),
+      },
+      v.sig, v.sig2,
+    ],
+  },
+  ApprovePayables: {
+    contract: "BuyerProgram", fn: "approvePayables", args: [], extra: ["ids"], signer: "buyer",
+    build: (v) => {
+      if (!Array.isArray(v.ids) || v.ids.length === 0) throw new IntentError("BAD_FIELDS", "ids: non-empty array");
+      const ids = v.ids.map((x, i) => big(x, `ids[${i}]`));
+      if (keccak256(encodePacked(ids.map(() => "uint256"), ids)) !== String(v.idsHash).toLowerCase())
+        throw new IntentError("BAD_FIELDS", "ids do not match the signed idsHash");
+      return [v.programId, ids, big(v.nonce, "nonce"), big(v.deadline, "deadline"), v.sig];
+    },
+  },
+  RequestEarlyPayment: {
+    contract: "BuyerProgram", fn: "requestEarlyPayment", args: ["obligationId", "nonce", "deadline", "sig"], signer: "supplier",
+  },
+  SetRisk: {
+    contract: "HarbrPoolVault", fn: "setRisk", args: [], extra: ["buyers", "allowed", "signerA", "signerB"], signer: "signerA", twoSigs: true,
+    build: (v) => {
+      const buyers = addrList(v.buyers, "buyers");
+      if (!Array.isArray(v.allowed) || v.allowed.length !== buyers.length || v.allowed.some((x) => typeof x !== "boolean"))
+        throw new IntentError("BAD_FIELDS", "allowed: booleans, one per buyer");
+      const allowed = v.allowed as boolean[];
+      const h = keccak256(encodeAbiParameters([{ type: "address[]" }, { type: "bool[]" }], [buyers, allowed]));
+      if (h !== String(v.buyersHash).toLowerCase()) throw new IntentError("BAD_FIELDS", "buyers/allowed do not match the signed buyersHash");
+      return [
+        { maxPerExporter: big(v.maxPerExporter, "maxPerExporter"), maxPerBuyer: big(v.maxPerBuyer, "maxPerBuyer"), maxSingle: big(v.maxSingle, "maxSingle") },
+        buyers, allowed, getAddress(String(v.signerA)), getAddress(String(v.signerB)), big(v.deadline, "deadline"), v.sig, v.sig2,
+      ];
+    },
+  },
+  Disclose: {
+    contract: "DisclosureLog", fn: "disclose",
+    args: ["obligationId", "from", "to", "envelopeHash", "kind", "requestId", "nonce", "deadline", "sig"], signer: "from",
+  },
+  RequestFullPack: {
+    contract: "DisclosureLog", fn: "requestFullPack", args: ["obligationId", "requester", "reasonHash", "nonce", "deadline", "sig"], signer: "requester",
+  },
 };
 
 export const ABIS: Record<string, Abi> = {
@@ -49,10 +120,16 @@ export const ABIS: Record<string, Abi> = {
   CollateralController: CollateralControllerAbi as Abi,
   Lockbox: LockboxAbi as Abi,
   HarbrTestUSD: HarbrTestUSDAbi as Abi,
+  CreditHistory: CreditHistoryAbi as Abi,
+  BuyerProgram: BuyerProgramAbi as Abi,
+  HarbrPoolVault: HarbrPoolVaultAbi as Abi,
+  DisclosureLog: DisclosureLogAbi as Abi,
+  NaiveInvoiceRegistry: NaiveInvoiceRegistryAbi as Abi,
 };
-export const RELAYED_TARGETS: Hex[] = (["KeyBinding", "ObligationRegistry", "OfferBook", "CollateralController"] as const).map(
-  (n) => getAddress(ADDRESSES[n]),
-);
+export const RELAYED_CONTRACTS = [
+  "KeyBinding", "ObligationRegistry", "OfferBook", "CollateralController", "CreditHistory", "BuyerProgram", "HarbrPoolVault", "DisclosureLog",
+] as const satisfies readonly RelayedContract[];
+export const RELAYED_TARGETS: Hex[] = RELAYED_CONTRACTS.map((n) => getAddress(ADDRESSES[n]));
 
 export class IntentError extends Error {
   constructor(readonly code: string, message: string) {
@@ -63,9 +140,13 @@ export class IntentError extends Error {
 export interface IntentRequest {
   intent: IntentName;
   fields: IntentValues;
-  extra?: Record<string, string | number | bigint>;
+  extra?: Record<string, unknown>;
   sig: Hex;
+  /** Second ML-DSA signature for two-signer intents (CreateProgram: financier/pool manager; SetRisk: signerB). */
+  sig2?: Hex;
 }
+
+const isSig = (s: unknown) => typeof s === "string" && /^0x[0-9a-fA-F]*$/.test(s) && (s.length - 2) / 2 === 4627;
 
 /** Validates the request shape against @harbr/pq and encodes the one allowed call. Throws IntentError. */
 export function encodeIntentCall(req: IntentRequest): { to: Hex; data: Hex; signer: Hex; contract: RelayedContract } {
@@ -80,15 +161,22 @@ export function encodeIntentCall(req: IntentRequest): { to: Hex; data: Hex; sign
   const extraWant = spec.extra ?? [];
   if (extraWant.some((k) => !extraGot.includes(k)) || extraGot.some((k) => !extraWant.includes(k)))
     throw new IntentError("BAD_FIELDS", `extra must be exactly [${extraWant}]`);
-  if (typeof req.sig !== "string" || !/^0x[0-9a-fA-F]*$/.test(req.sig) || (req.sig.length - 2) / 2 !== 4627)
-    throw new IntentError("BAD_SIGNATURE_LENGTH", "ML-DSA-87 signature must be 4,627 bytes");
+  if (!isSig(req.sig)) throw new IntentError("BAD_SIGNATURE_LENGTH", "ML-DSA-87 signature must be 4,627 bytes");
+  if (spec.twoSigs && !isSig(req.sig2)) throw new IntentError("BAD_SIGNATURE_LENGTH", "this intent needs a second 4,627-byte ML-DSA-87 signature (sig2)");
+  if (!spec.twoSigs && req.sig2 !== undefined) throw new IntentError("BAD_FIELDS", "sig2 not allowed for this intent");
 
   const abi = ABIS[spec.contract]!;
   const fnAbi = abi.find((x) => x.type === "function" && x.name === spec.fn) as unknown as { inputs: { type: string }[] };
-  const pool: Record<string, unknown> = { ...req.fields, ...(req.extra ?? {}), sig: req.sig };
-  const args = spec.args.map((name, i) => coerce(fnAbi.inputs[i]!.type, pool[name], name));
+  const pool: Record<string, unknown> = { ...req.fields, ...(req.extra ?? {}), sig: req.sig, sig2: req.sig2 };
+  let args: unknown[];
+  try {
+    args = spec.build ? spec.build(pool) : spec.args.map((name, i) => coerce(fnAbi.inputs[i]!.type, pool[name], name));
+  } catch (e) {
+    if (e instanceof IntentError) throw e;
+    throw new IntentError("BAD_FIELDS", (e as Error).message);
+  }
   const data = encodeFunctionData({ abi, functionName: spec.fn, args } as never);
-  return { to: getAddress(ADDRESSES[spec.contract]), data, signer: getAddress(String(req.fields[spec.signer])), contract: spec.contract };
+  return { to: getAddress(ADDRESSES[spec.contract]), data, signer: getAddress(String(pool[spec.signer])), contract: spec.contract };
 }
 
 function coerce(type: string, v: unknown, name: string): unknown {

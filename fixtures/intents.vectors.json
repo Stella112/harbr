@@ -4,17 +4,18 @@
   "verifyingContract": "0x00000000000000000000000000000000000a11ce",
   "intents": {
     "BindKey": {
-      "typeString": "BindKey(address party,bytes32 kemKeyHash,bytes32 dsaPubkeyHash,uint256 nonce,uint64 deadline)",
-      "typehash": "0x3582ec01d1ea791ed3d241af0d47691e9bb090cbbf0f16446c0e7f449f0920b8",
+      "typeString": "BindKey(address party,bytes32 kemKeyHash,bytes32 dsaPubkeyHash,uint64 validUntil,uint256 nonce,uint64 deadline)",
+      "typehash": "0x92c7e3499c42c3f85a4859365d3f05ed3ec3d8ae80f590604639d70d82de47a8",
       "values": {
         "party": "0x0000000000000000000000000000000000001000",
         "kemKeyHash": "0xad14fc58362bb92df8d64cd1b4b2d19214817855c151f894722da8c38566f117",
         "dsaPubkeyHash": "0x5e38066771e7a0fc09e29073218b48a82279a553bd8ba66ae20496497b08af32",
-        "nonce": "100000000003",
-        "deadline": "1798675204"
+        "validUntil": "1798675203",
+        "nonce": "100000000004",
+        "deadline": "1798675205"
       },
-      "structHash": "0x1d5c0101574b3a90cee54003d4066eef5a6b40a0089fed5b5b4cf624ddb02910",
-      "digest": "0x7b95e950a0fd8c498a7baeaefc4938bd97c8fd419bf433bb7774e2efcd83b7ec"
+      "structHash": "0xfa3c6f1667b0433d3dfc369de08c70d634bba2ffd521cd6321fb2311ab2d0c22",
+      "digest": "0x36f27bbab3c5fcf9944a66f603842e59c877df2dad266a5c58174861462bbf49"
     },
     "RegisterObligation": {
       "typeString": "RegisterObligation(bytes32 fingerprint,address exporter,address buyer,address carrier,uint256 amount,uint64 dueDate,bytes32 docHash,uint256 nonce,uint64 deadline)",
@@ -116,11 +117,114 @@
       },
       "structHash": "0xbdf21c67b5069b21d0eceaa1607d3ddaab507fa2a995067a38e1ed5126aa6775",
       "digest": "0x21650b7da5def306dea55db8f1f2d48c9b5c16def85a39a5b36d5bad7328682f"
+    },
+    "ShareHistory": {
+      "typeString": "ShareHistory(address exporter,address lender,bytes32 packHash,uint256 nonce,uint64 deadline)",
+      "typehash": "0x923c494634139343bd65423fc727b03fcc0e0a23839829da226f167608ce8dcb",
+      "values": {
+        "exporter": "0x0000000000000000000000000000000000001000",
+        "lender": "0x0000000000000000000000000000000000001001",
+        "packHash": "0x5e38066771e7a0fc09e29073218b48a82279a553bd8ba66ae20496497b08af32",
+        "nonce": "100000000003",
+        "deadline": "1798675204"
+      },
+      "structHash": "0xa640cf0115655d5eddb32de02d7da684b601ee3083264ccbf994c0fb911c770f",
+      "digest": "0xb12b4313f0d123a961be77a372ca3c5ef89c2b05918a19af36a68ff027d20860"
+    },
+    "CreateProgram": {
+      "typeString": "CreateProgram(bytes32 programId,address buyer,address financier,uint16 rateBpsPerYear,uint256 programLimit,uint16 maxTenorDays,bytes32 termsHash,uint256 buyerNonce,uint256 financierNonce,uint64 deadline)",
+      "typehash": "0xaf7d2016a88b5781b7b56c9987c43f7b9a39e70023dffd86eb518f6bcaf3399c",
+      "values": {
+        "programId": "0xb7c0f632b62f221c044508eddac97494947a54b393019c0f739cc020e7c193e7",
+        "buyer": "0x0000000000000000000000000000000000001001",
+        "financier": "0x0000000000000000000000000000000000001002",
+        "rateBpsPerYear": "1003",
+        "programLimit": "100000000004",
+        "maxTenorDays": "1005",
+        "termsHash": "0xf89d129fa5c59ca040db2887c21f0118bfa2203dfa5d1cb781c615869a46198e",
+        "buyerNonce": "100000000007",
+        "financierNonce": "100000000008",
+        "deadline": "1798675209"
+      },
+      "structHash": "0x246ef5cdefe1c139f15721ca96797bf264017edd84931f090fd420d6f3cf07bf",
+      "digest": "0xb5c257f908fec2158a85ac6d7064561374154ee9892f5d91804701eb6919b534"
+    },
+    "ApprovePayables": {
+      "typeString": "ApprovePayables(bytes32 programId,bytes32 idsHash,address buyer,uint256 nonce,uint64 deadline)",
+      "typehash": "0xe1d21d644813c0a5d99e47dc5a401071ec98930c050c94443bd6fc62228f647d",
+      "values": {
+        "programId": "0xb7c0f632b62f221c044508eddac97494947a54b393019c0f739cc020e7c193e7",
+        "idsHash": "0xad14fc58362bb92df8d64cd1b4b2d19214817855c151f894722da8c38566f117",
+        "buyer": "0x0000000000000000000000000000000000001002",
+        "nonce": "100000000003",
+        "deadline": "1798675204"
+      },
+      "structHash": "0x9e9dc21c0353beb8c9fd7f98045f0b7e5d367a1eca423fb439d513c266bc429b",
+      "digest": "0x92c0ac3200efc0ac6756ff375f87fe65d514b16eb920b62775f9293a9b4e4c8a"
+    },
+    "RequestEarlyPayment": {
+      "typeString": "RequestEarlyPayment(uint256 obligationId,bytes32 programId,address supplier,uint256 nonce,uint64 deadline)",
+      "typehash": "0xbbf4d1aeac7a18b6964e31055e2927613b8bdb4c139890477519ea5ad1afa05d",
+      "values": {
+        "obligationId": "100000000000",
+        "programId": "0xad14fc58362bb92df8d64cd1b4b2d19214817855c151f894722da8c38566f117",
+        "supplier": "0x0000000000000000000000000000000000001002",
+        "nonce": "100000000003",
+        "deadline": "1798675204"
+      },
+      "structHash": "0xf87ed55580683fb95509f0b187dd815307e322583d8ca93548a509be9bad41be",
+      "digest": "0x2693dc659d73752cc17ac52e852b134053b80cfd41868c27194253f02883fe68"
+    },
+    "SetRisk": {
+      "typeString": "SetRisk(uint256 maxPerExporter,uint256 maxPerBuyer,uint256 maxSingle,bytes32 buyersHash,uint256 riskNonce,uint64 deadline)",
+      "typehash": "0x38a058233b6367666f0cd3e2a5fb4812b287e0450b3a313adcf0e7a199773b47",
+      "values": {
+        "maxPerExporter": "100000000000",
+        "maxPerBuyer": "100000000001",
+        "maxSingle": "100000000002",
+        "buyersHash": "0xe95710583c9bbfec3c7869e99f2c1ac9c0ac728d376f0af217cf6bf400f8a718",
+        "riskNonce": "100000000004",
+        "deadline": "1798675205"
+      },
+      "structHash": "0xd089db26cbf80945c94b4a661e07e292047b2ee5cc69c8cb42e35e0a50e4371f",
+      "digest": "0x7eab2cb9590fb68d2b745552193a5240b4048e1e8fedac859c8701d9ff71393c"
+    },
+    "Disclose": {
+      "typeString": "Disclose(uint256 obligationId,address from,address to,bytes32 envelopeHash,uint8 kind,uint256 requestId,uint256 nonce,uint64 deadline)",
+      "typehash": "0x6f36246f31b10d74e7b7cffed66519cb5937f3a2b86ae0d2d1c5605b3c09e588",
+      "values": {
+        "obligationId": "100000000000",
+        "from": "0x0000000000000000000000000000000000001001",
+        "to": "0x0000000000000000000000000000000000001002",
+        "envelopeHash": "0xe95710583c9bbfec3c7869e99f2c1ac9c0ac728d376f0af217cf6bf400f8a718",
+        "kind": "1",
+        "requestId": "100000000005",
+        "nonce": "100000000006",
+        "deadline": "1798675207"
+      },
+      "structHash": "0xc85d664099721e042b883f54b594a2fa48c32e5b8e7bb9a79ca14a2ee662eee7",
+      "digest": "0x0fff9c661edac6496fff9955f887bf36a3796f17b480751f0178acae056af996"
+    },
+    "RequestFullPack": {
+      "typeString": "RequestFullPack(uint256 obligationId,address requester,bytes32 reasonHash,uint256 nonce,uint64 deadline)",
+      "typehash": "0xf3e254f77af77037251d42e6eaddf0e20f42bfbcd3efdf6521fe59718bfa90e0",
+      "values": {
+        "obligationId": "100000000000",
+        "requester": "0x0000000000000000000000000000000000001001",
+        "reasonHash": "0x5e38066771e7a0fc09e29073218b48a82279a553bd8ba66ae20496497b08af32",
+        "nonce": "100000000003",
+        "deadline": "1798675204"
+      },
+      "structHash": "0x0fc3a95e4f76393d9a9686dbd868b63f17a93ed58ba01608b05692cd3723dc0f",
+      "digest": "0x4de67ce6395990c3ff9160f9ad7350ff3964bf86a81efb853811c82a30c62207"
     }
   },
   "fingerprints": {
-    "INV-001 ": "0x8bdc86d80a355bdeedb484fc17a689975488c6f0ad1905e5555326135c0a540c",
-    "inv-001": "0x8bdc86d80a355bdeedb484fc17a689975488c6f0ad1905e5555326135c0a540c",
-    "INV-002": "0x585119bc47e0754fa46bc2b35be542f726cda21b3473a1e9b11b8ad02515c618"
+    "INV-001 ": "0x4888309e4ed380f14647a03e66aaac53852777dc56dc9e81232a2085221812c2",
+    "inv-001": "0x4888309e4ed380f14647a03e66aaac53852777dc56dc9e81232a2085221812c2",
+    "INV-002": "0x2fb898d04e752ad76261fb6075e27d2e6b3f009438ec6216e90a6cef0a80b0b2",
+    "INV-003 irn": "0x95bf31728485e611e52263837220f232f97ed65f1710bd55401b2456a25f6cbd",
+    "INV-003 IRN": "0x95bf31728485e611e52263837220f232f97ed65f1710bd55401b2456a25f6cbd",
+    "INV-003": "0x7c3e8e068a1888fc8671e4e0d0ca41c54849426a691099e14b2474ede3032ff2"
   }
 }

@@ -1,7 +1,9 @@
-// Canonical invoice fingerprint (prompt §4 data flow, step 1):
-//   fingerprint = keccak256(abi.encode(sellerIdHash, buyerIdHash, invoiceNumber, amount, currency, issueDate))
-// after normalising: trim, upper-case, ISO dates, integer cents. The same invoice gives the same fingerprint,
-// so the ObligationRegistry refuses a second registration (double-financing guard).
+// Canonical invoice fingerprint (prompt §4 data flow, step 1; v2 change order 8.2.5 adds the e-invoice IRN):
+//   fingerprint = keccak256(abi.encode(sellerIdHash, buyerIdHash, invoiceNumber, amountCents, currency, issueDate, irnHash))
+// after normalising: trim, upper-case, ISO dates, integer cents. irnHash = keccak256(normalised IRN) when the
+// invoice carries a Nigerian e-invoice reference (IRN), else bytes32(0). The IRN itself travels only inside the
+// sealed pack. FORMAT PLACEHOLDER: HARBR does not call any government e-invoicing API.
+// The same invoice gives the same fingerprint, so the ObligationRegistry refuses a second registration.
 import { encodeAbiParameters, keccak256, stringToHex, type Hex } from "viem";
 
 export interface InvoiceIdentity {
@@ -15,6 +17,8 @@ export interface InvoiceIdentity {
   currency: string;
   /** YYYY-MM-DD (a full ISO timestamp is reduced to its date). */
   issueDate: string;
+  /** Optional e-invoice reference (IRN). Format placeholder only; never validated against a government API. */
+  irn?: string;
 }
 
 export const normText = (s: string) => s.trim().replace(/\s+/g, " ").toUpperCase();
@@ -46,15 +50,18 @@ export function normaliseInvoice(inv: InvoiceIdentity) {
     amountCents: toCents(inv.amount),
     currency: normText(inv.currency),
     issueDate: isoDate(inv.issueDate),
+    irnHash: inv.irn && inv.irn.trim() ? idHash(inv.irn) : ZERO32,
   };
 }
+
+const ZERO32 = ("0x" + "00".repeat(32)) as Hex;
 
 export function fingerprint(inv: InvoiceIdentity): Hex {
   const n = normaliseInvoice(inv);
   return keccak256(
     encodeAbiParameters(
-      [{ type: "bytes32" }, { type: "bytes32" }, { type: "string" }, { type: "uint256" }, { type: "string" }, { type: "string" }],
-      [n.sellerIdHash, n.buyerIdHash, n.invoiceNumber, n.amountCents, n.currency, n.issueDate],
+      [{ type: "bytes32" }, { type: "bytes32" }, { type: "string" }, { type: "uint256" }, { type: "string" }, { type: "string" }, { type: "bytes32" }],
+      [n.sellerIdHash, n.buyerIdHash, n.invoiceNumber, n.amountCents, n.currency, n.issueDate, n.irnHash],
     ),
   );
 }

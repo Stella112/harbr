@@ -15,6 +15,7 @@ const h = (s: string) => keccak256(stringToHex(s));
 function sample(type: string, i: number): string {
   if (type === "address") return `0x${(0x1000 + i).toString(16).padStart(40, "0")}`;
   if (type === "bytes32") return h(`harbr-vector-${i}`);
+  if (type === "uint8") return String(1 + (i % 4));
   if (type === "uint16") return String(1000 + i);
   if (type === "uint64") return String(1798675200 + i);
   return String(100_000_000000n + BigInt(i)); // uint256
@@ -38,6 +39,9 @@ const fingerprints = {
   "INV-001 ": fingerprint({ ...base, invoiceNumber: "INV-001 " }),
   "inv-001": fingerprint({ ...base, invoiceNumber: "inv-001" }),
   "INV-002": fingerprint({ ...base, invoiceNumber: "INV-002" }),
+  "INV-003 irn": fingerprint({ ...base, invoiceNumber: "INV-003", irn: " ngirn-0001-placeholder " }),
+  "INV-003 IRN": fingerprint({ ...base, invoiceNumber: "INV-003", irn: "NGIRN-0001-PLACEHOLDER" }),
+  "INV-003": fingerprint({ ...base, invoiceNumber: "INV-003" }),
 };
 
 const out = {

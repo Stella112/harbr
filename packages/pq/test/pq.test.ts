@@ -45,11 +45,20 @@ describe("intents", () => {
     // locked value from spike S10 (same RegisterObligation string)
     expect(typehash("RegisterObligation")).toBe("0x283d27be32c8a2b1119356818977c9f2f712aa1081f98371e64b5eb257277b58");
   });
-  it("every intent ends with nonce and deadline", () => {
+  it("every single-signer intent ends with nonce and deadline; multi-signer ones carry their own replay guard", () => {
+    // CreateProgram: both signers' nonces are inside the message; SetRisk: the pool's riskNonce (2-of-3 committee).
+    const multi: Record<string, string[]> = { CreateProgram: ["financierNonce", "deadline"], SetRisk: ["riskNonce", "deadline"] };
     for (const n of INTENT_NAMES) {
       const f = intentFields(n).map((x) => x.name);
-      expect(f.slice(-2)).toEqual(["nonce", "deadline"]);
+      expect(f.slice(-2)).toEqual(multi[n] ?? ["nonce", "deadline"]);
     }
+    expect(intentFields("CreateProgram").map((x) => x.name)).toContain("buyerNonce");
+  });
+  it("IRN feeds the fingerprint, normalised; absent IRN differs from present", () => {
+    const base = { sellerId: "S", buyerId: "B", invoiceNumber: "INV-003", amount: "1.00", currency: "USD", issueDate: "2026-12-01" };
+    expect(fingerprint({ ...base, irn: " ngirn-1 " })).toBe(fingerprint({ ...base, irn: "NGIRN-1" }));
+    expect(fingerprint({ ...base, irn: "NGIRN-1" })).not.toBe(fingerprint(base));
+    expect(fingerprint({ ...base, irn: "  " })).toBe(fingerprint(base));
   });
   it("matches the spike S10 vector digest", () => {
     const v = JSON.parse(readFileSync(resolve(__dirname, "../../../fixtures/vectors.json"), "utf8"));

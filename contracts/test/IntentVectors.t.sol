@@ -48,7 +48,7 @@ contract IntentVectorsTest is Test {
 
     function test_BindKey() public view {
         string memory n = "BindKey";
-        _check(n, abi.encode(_addr(n, "party"), _b32(n, "kemKeyHash"), _b32(n, "dsaPubkeyHash"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
+        _check(n, abi.encode(_addr(n, "party"), _b32(n, "kemKeyHash"), _b32(n, "dsaPubkeyHash"), uint64(_uint(n, "validUntil")), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
     }
 
     function test_RegisterObligation() public view {
@@ -109,6 +109,55 @@ contract IntentVectorsTest is Test {
     function test_Draw() public view {
         string memory n = "Draw";
         _check(n, abi.encode(_addr(n, "exporter"), _uint(n, "amount"), _addr(n, "to"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
+    }
+
+    // ---- v2 intents (change orders 8, 9) ----
+
+    function test_ShareHistory() public view {
+        string memory n = "ShareHistory";
+        _check(n, abi.encode(_addr(n, "exporter"), _addr(n, "lender"), _b32(n, "packHash"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
+    }
+
+    function test_CreateProgram() public view {
+        string memory n = "CreateProgram";
+        bytes memory a = abi.encode(_b32(n, "programId"), _addr(n, "buyer"), _addr(n, "financier"), uint16(_uint(n, "rateBpsPerYear")), _uint(n, "programLimit"));
+        bytes memory b = abi.encode(uint16(_uint(n, "maxTenorDays")), _b32(n, "termsHash"), _uint(n, "buyerNonce"), _uint(n, "financierNonce"), uint64(_uint(n, "deadline")));
+        _check(n, bytes.concat(a, b));
+    }
+
+    function test_ApprovePayables() public view {
+        string memory n = "ApprovePayables";
+        _check(n, abi.encode(_b32(n, "programId"), _b32(n, "idsHash"), _addr(n, "buyer"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
+    }
+
+    function test_RequestEarlyPayment() public view {
+        string memory n = "RequestEarlyPayment";
+        _check(n, abi.encode(_uint(n, "obligationId"), _b32(n, "programId"), _addr(n, "supplier"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
+    }
+
+    function test_SetRisk() public view {
+        string memory n = "SetRisk";
+        _check(n, abi.encode(_uint(n, "maxPerExporter"), _uint(n, "maxPerBuyer"), _uint(n, "maxSingle"), _b32(n, "buyersHash"), _uint(n, "riskNonce"), uint64(_uint(n, "deadline"))));
+    }
+
+    function test_Disclose() public view {
+        string memory n = "Disclose";
+        bytes memory a = abi.encode(_uint(n, "obligationId"), _addr(n, "from"), _addr(n, "to"), _b32(n, "envelopeHash"));
+        bytes memory b = abi.encode(uint8(_uint(n, "kind")), _uint(n, "requestId"), _uint(n, "nonce"), uint64(_uint(n, "deadline")));
+        _check(n, bytes.concat(a, b));
+    }
+
+    function test_RequestFullPack() public view {
+        string memory n = "RequestFullPack";
+        _check(n, abi.encode(_uint(n, "obligationId"), _addr(n, "requester"), _b32(n, "reasonHash"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
+    }
+
+    function test_irn_feeds_the_fingerprint_after_normalisation() public view {
+        bytes32 a = vm.parseJsonBytes32(json, ".fingerprints['INV-003 irn']");
+        bytes32 b = vm.parseJsonBytes32(json, ".fingerprints['INV-003 IRN']");
+        bytes32 c = vm.parseJsonBytes32(json, ".fingerprints['INV-003']");
+        assertEq(a, b, "IRN normalised (trim, upper-case)");
+        assertTrue(a != c, "with vs without IRN differ");
     }
 
     function test_fingerprint_normalisation_vectors() public view {

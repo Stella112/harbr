@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { encodeFunctionData, encodeErrorResult, keccak256, stringToHex, getAddress, type Hex } from "viem";
+import { encodeFunctionData, encodeErrorResult, keccak256, stringToHex, getAddress, encodePacked, encodeAbiParameters, type Hex } from "viem";
 import { INTENT_NAMES, intentFields, dsaKeygen } from "@harbr/pq";
 import { encodeIntentCall, decodeHarbrError, signIntent, INTENT_CALLS, ABIS, ADDRESSES, IntentError, RELAYED_TARGETS, windowValueUqor } from "../src/index.js";
 
@@ -7,6 +7,7 @@ const SIG = ("0x" + "ab".repeat(4627)) as Hex;
 function sample(type: string, i: number): string {
   if (type === "address") return getAddress(`0x${(0x1000 + i).toString(16).padStart(40, "0")}`);
   if (type === "bytes32") return keccak256(stringToHex(`v${i}`));
+  if (type === "uint8") return String(1 + (i % 4));
   if (type === "uint16") return String(1000 + i);
   if (type === "uint64") return String(1_800_000_000 + i);
   return String(100_000_000_000n + BigInt(i));
@@ -14,12 +15,13 @@ function sample(type: string, i: number): string {
 function request(intent: (typeof INTENT_NAMES)[number]) {
   const fields: Record<string, string> = {};
   intentFields(intent).forEach((f, i) => (fields[f.name] = sample(f.type, i)));
-  const extra = INTENT_CALLS[intent].extra ? { maxAmount: "80000000000", salt: keccak256(stringToHex("salt")) } : undefined;
+  const extra = intent === "AcceptOffer" ? { maxAmount: "80000000000", salt: keccak256(stringToHex("salt")) } : undefined;
   return { intent, fields, extra, sig: SIG };
 }
 
 describe("encodeIntentCall", () => {
-  it.each(INTENT_NAMES)("%s encodes exactly the contract call", (intent) => {
+  const FLAT = INTENT_NAMES.filter((n) => !INTENT_CALLS[n].build);
+  it.each(FLAT)("%s encodes exactly the contract call", (intent) => {
     const req = request(intent);
     const spec = INTENT_CALLS[intent];
     const out = encodeIntentCall(req);
@@ -44,6 +46,53 @@ describe("encodeIntentCall", () => {
       return e instanceof IntentError ? e.code : String(e);
     }
   };
+
+  it("CreateProgram builds the terms tuple and needs sig2", () => {
+    const req = request("CreateProgram");
+    const out = encodeIntentCall({ ...req, sig2: SIG });
+    const f = req.fields;
+    const t = {
+      programId: f.programId, buyer: f.buyer, financier: f.financier, rateBpsPerYear: Number(f.rateBpsPerYear), programLimit: BigInt(f.programLimit!),
+      maxTenorDays: Number(f.maxTenorDays), termsHash: f.termsHash, buyerNonce: BigInt(f.buyerNonce!), financierNonce: BigInt(f.financierNonce!), deadline: BigInt(f.deadline!),
+    };
+    expect(out.data).toBe(encodeFunctionData({ abi: ABIS.BuyerProgram!, functionName: "createProgram", args: [t, SIG, SIG] } as never));
+    expect(out.to).toBe(getAddress(ADDRESSES.BuyerProgram));
+    expect(code(() => encodeIntentCall(req))).toBe("BAD_SIGNATURE_LENGTH");
+  });
+
+  it("ApprovePayables checks the ids against the signed idsHash", () => {
+    const req = request("ApprovePayables");
+    const ids = [7n, 8n, 9n];
+    const idsHash = keccak256(encodePacked(["uint256", "uint256", "uint256"], ids));
+    const ok = { ...req, fields: { ...req.fields, idsHash }, extra: { ids: ids.map(String) } };
+    const out = encodeIntentCall(ok);
+    expect(out.data).toBe(
+      encodeFunctionData({ abi: ABIS.BuyerProgram!, functionName: "approvePayables", args: [req.fields.programId, ids, BigInt(req.fields.nonce!), BigInt(req.fields.deadline!), SIG] } as never),
+    );
+    expect(code(() => encodeIntentCall({ ...ok, extra: { ids: ["7", "8"] } }))).toBe("BAD_FIELDS");
+  });
+
+  it("SetRisk checks buyers/allowed against buyersHash and needs two signatures", () => {
+    const req = request("SetRisk");
+    const buyers = [getAddress("0x00000000000000000000000000000000000000b1")];
+    const allowed = [true];
+    const buyersHash = keccak256(encodeAbiParameters([{ type: "address[]" }, { type: "bool[]" }], [buyers, allowed]));
+    const a = getAddress("0x00000000000000000000000000000000000000a1"), b = getAddress("0x00000000000000000000000000000000000000a2");
+    const ok = { ...req, fields: { ...req.fields, buyersHash }, extra: { buyers, allowed, signerA: a, signerB: b }, sig2: SIG };
+    const out = encodeIntentCall(ok);
+    const f = req.fields;
+    const l = { maxPerExporter: BigInt(f.maxPerExporter!), maxPerBuyer: BigInt(f.maxPerBuyer!), maxSingle: BigInt(f.maxSingle!) };
+    expect(out.data).toBe(encodeFunctionData({ abi: ABIS.HarbrPoolVault!, functionName: "setRisk", args: [l, buyers, allowed, a, b, BigInt(f.deadline!), SIG, SIG] } as never));
+    expect(out.signer).toBe(a);
+    expect(code(() => encodeIntentCall({ ...ok, extra: { ...ok.extra, allowed: [false] } }))).toBe("BAD_FIELDS");
+    expect(code(() => encodeIntentCall({ ...ok, sig2: undefined }))).toBe("BAD_SIGNATURE_LENGTH");
+  });
+
+  it("refuses sig2 on single-signer intents", () => {
+    expect(code(() => encodeIntentCall({ ...request("Draw"), sig2: SIG }))).toBe("BAD_FIELDS");
+  });
+
+
   it("rejects unknown intents, missing/unknown fields, bad extras, bad sig length, bad values", () => {
     const r = request("Draw");
     expect(code(() => encodeIntentCall({ ...r, intent: "Transfer" as never }))).toBe("UNKNOWN_INTENT");
