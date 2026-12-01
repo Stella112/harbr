@@ -1,10 +1,8 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import * as D from "@harbr/demo";
-import { NET, publicClient, ADDRESSES, KeyBindingAbi } from "@harbr/chain";
-import { kemKeyHash } from "@harbr/pq";
-import type { Hex } from "viem";
-import { keysOf, ROLES, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../lib/keys";
+import { NET, ADDRESSES } from "@harbr/chain";
+import { keysOf, ROLES, ROLE_LABEL, RELAYER_URL, VAULT_URL, ALLOWED_HOSTS, type Role } from "../lib/keys";
 import type { RunState, StepResult } from "../lib/run";
 
 export type Mode = "verifiable" | "confidential";
@@ -16,8 +14,8 @@ const TxLink = ({ hash }: { hash?: string }) =>
 
 export function LocalOnlyGuard({ children }: { children: ReactNode }) {
   const [ok, setOk] = useState<boolean | null>(null);
-  useEffect(() => setOk(["localhost", "127.0.0.1"].includes(location.hostname)), []);
-  if (ok === false) return <main className="blocked">HARBR uses local testnet demo keys and only runs on localhost.</main>;
+  useEffect(() => setOk(ALLOWED_HOSTS.includes(location.hostname)), []);
+  if (ok === false) return <main className="blocked">HARBR uses testnet demo keys and only runs on localhost or the demo host.</main>;
   return <>{children}</>;
 }
 
@@ -53,7 +51,7 @@ export function Header(p: { role: Role; setRole: (r: Role) => void; mode: Mode; 
         <span className="badge sim">hUSD · simulated test token</span>
         <span className={`badge ${h.relayer ? "up" : "down"}`}>relayer {h.relayer ? "up" : "down"}</span>
         <span className={`badge ${h.vault ? "up" : "down"}`}>vault {h.vault ? "up" : "down"}</span>
-        <span className="badge keys">testnet demo keys · local only</span>
+        <span className="badge keys">testnet demo keys</span>
       </div>
       <nav className="roles">
         {ROLES.map((r) => (
@@ -128,17 +126,17 @@ export function Verifiable({ state, tick }: { state: RunState; tick: number }) {
     let live = true;
     (async () => {
       const exporter = await keysOf("EXPORTER");
-      const parties = await Promise.all((["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "OUTSIDER"] as Role[]).map(async (r) => {
+      const parties = await Promise.all((ROLES as readonly Role[]).map(async (r) => {
         const k = await keysOf(r);
-        const bound = await publicClient.readContract({ address: ADDRESSES.KeyBinding, abi: KeyBindingAbi, functionName: "isBound", args: [k.evm, kemKeyHash(k.seal.mlkemPublicKey)] });
-        return { role: r, evm: k.evm, bound };
+        return { role: r, evm: k.evm, ...(await D.bindingState(k.evm)) };
       }));
       const id = state.obligationId;
       const ob = id ? await D.getObligation(id) : null;
       const acc = id ? await D.getAccepted(id) : null;
       const lim = await D.limitOf(exporter.evm);
       const lb = id ? await D.lockboxPaid(id) : null;
-      if (live) setData({ parties, ob, acc, lim, lb });
+      const [credit, rates, pool] = await Promise.all([D.creditRecord(exporter.evm), D.milestoneRates(), D.poolState()]);
+      if (live) setData({ parties, ob, acc, lim, lb, credit, rates, pool });
     })().catch((e) => live && setData({ error: String(e) }));
     return () => { live = false; };
   }, [state.obligationId, tick]);
@@ -154,10 +152,11 @@ export function Verifiable({ state, tick }: { state: RunState; tick: number }) {
         {ob ? (
           <table className="kv"><tbody>
             {row("Status", <span className={`status s-${ob.statusName}`}>{ob.statusName}</span>)}
+            {row("Milestone (advance rate)", ob.milestoneName === "None" ? "— (not shipped)" : `${ob.milestoneName} · ${ob.milestoneName === "Accepted" ? data.rates?.accepted / 100 : data.rates?.shipped / 100}%`)}
             {row("Amount", D.fmtUsd(ob.amount))}
             {row("Fingerprint (double-financing key)", <span className="mono">{short(ob.fingerprint, 14)}</span>)}
-            {row("Buyer confirmed (ML-DSA)", ob.buyerConfirmed ? "✓ yes" : "no")}
-            {row("Carrier confirmed (ML-DSA)", ob.shipmentConfirmed ? "✓ yes" : "no")}
+            {row("Carrier shipped (ML-DSA)", ob.milestone >= 2 ? "✓ yes" : "no")}
+            {row("Buyer accepted (ML-DSA)", ob.milestone >= 3 ? "✓ yes" : "no")}
             {row("docHash = invoice container", <span className="mono">{short(ob.docHash, 14)} {state.invoice && (state.invoice.id === ob.docHash ? "✓ matches vault" : "✗")}</span>)}
             {row("blHash = bill of lading container", <span className="mono">{short(ob.blHash, 14)} {state.bl && (state.bl.id === ob.blHash ? "✓ matches vault" : "✗")}</span>)}
             {row("Accepted offer", data.acc && data.acc.offerId > 0n ? <>#{String(data.acc.offerId)} · {data.acc.rateBps / 100}% advance · {data.acc.feeBps / 100}% fee · terms <span className="mono">{short(data.acc.termsHash, 12)}</span></> : "—")}
@@ -171,15 +170,45 @@ export function Verifiable({ state, tick }: { state: RunState; tick: number }) {
           <div className="meters">
             <div><span>Available limit</span><b>{D.fmtUsd(data.lim.limit)}</b></div>
             <div><span>Outstanding</span><b>{D.fmtUsd(data.lim.outstanding)}</b></div>
-            <div><span>Rule</span><b>Σ confirmed × advance rate − outstanding</b></div>
+            <div><span>Rule</span><b>Σ face × min(milestone 60/80% (+5% Tier 1, ≤85%), offer rate) − outstanding</b></div>
           </div>
         ) : "…"}
         {state.waterfall && <p>Waterfall: financier A received <b>{D.fmtUsd(BigInt(state.waterfall.toFinancier))}</b> first, exporter <b>{D.fmtUsd(BigInt(state.waterfall.toExporter))}</b>.</p>}
       </div>
       <div className="card">
-        <h3>Identity · ML-KEM-1024 key bound to ML-DSA-87 identity (KeyBinding)</h3>
+        <h3>Portable credit history · exporter (CreditHistory)</h3>
+        {data?.credit ? (
+          <div className="meters">
+            <div><span>Tier</span><b>{data.credit.tier === 1 ? "Tier 1 · +5%" : "Tier 0"}</b></div>
+            <div><span>Paid on time / late / defaults</span><b>{data.credit.paidOnTime} / {data.credit.paidLate} / {data.credit.defaulted}</b></div>
+            <div><span>Volume paid</span><b>${data.credit.volumePaidUsd.toLocaleString("en-US")}</b></div>
+          </div>
+        ) : "…"}
+        <p className="muted small">Public numbers only. Includes labelled demo history. Details are shared by sealing a history pack to a lender (consent logged on chain).</p>
+      </div>
+      <div className="card">
+        <h3>Lender pool · Asset Kit ERC-4626 vault (HarbrPoolVault)</h3>
+        {data?.pool ? (
+          <>
+            <div className="meters">
+              <div><span>Total assets</span><b>{D.fmtUsd(data.pool.totalAssets)}</b></div>
+              <div><span>Idle / lent</span><b>{D.fmtUsd(data.pool.idle)} / {D.fmtUsd(data.pool.lent)}</b></div>
+              <div><span>Share price</span><b>{(Number(data.pool.sharePrice) / 1e6).toFixed(6)} hUSD</b></div>
+            </div>
+            <p className="muted small">Limits (2-of-3 ML-DSA committee): per exporter {D.fmtUsd(data.pool.limits.maxPerExporter)} · per buyer {D.fmtUsd(data.pool.limits.maxPerBuyer)} · single pull {D.fmtUsd(data.pool.limits.maxSingle)} · risk nonce {String(data.pool.riskNonce)}</p>
+          </>
+        ) : "…"}
+      </div>
+      {state.naive && (
+        <div className="card weak">
+          <h3>Weak control · NaiveInvoiceRegistry (deliberately insecure)</h3>
+          <p>Same invoice <b>{state.naive.invoiceNumber}</b> registered as #{state.naive.ids.join(" and #")} and financed by Financier A <b>and</b> Financier B. HARBR refused the same invoice on chain (step 3).</p>
+        </div>
+      )}
+      <div className="card">
+        <h3>Identity · ML-KEM-1024 key bound to ML-DSA-87 identity (KeyBinding, with expiry)</h3>
         <table className="kv"><tbody>
-          {data?.parties?.map((p: any) => row(ROLE_LABEL[p.role as Role], <>{p.bound ? "✓ bound" : "✗ no binding"} <span className="mono muted">{short(p.evm, 8)}</span></>))}
+          {data?.parties?.map((p: any) => row(ROLE_LABEL[p.role as Role], <>{p.state === "Valid" ? "✓ bound" : `✗ ${p.state === "None" ? "no binding" : p.state.toLowerCase()}`}{p.validUntil ? <span className="muted"> · valid until {new Date(p.validUntil * 1000).toISOString().slice(0, 10)}</span> : null} <span className="mono muted">{short(p.evm, 8)}</span></>))}
         </tbody></table>
       </div>
       <div className="card">
@@ -192,8 +221,13 @@ export function Verifiable({ state, tick }: { state: RunState; tick: number }) {
 
 function docsOf(state: RunState): { name: string; doc: D.DocMeta }[] {
   const out: { name: string; doc: D.DocMeta }[] = [];
-  if (state.invoice) out.push({ name: "Commercial invoice (JSON)", doc: state.invoice });
-  if (state.bl) out.push({ name: "Bill of lading (PDF)", doc: state.bl });
+  if (state.invoice) out.push({ name: "Commercial invoice (JSON) · FULL tier", doc: state.invoice });
+  if (state.bl) out.push({ name: "Bill of lading (PDF, simulated)", doc: state.bl });
+  if (state.summary) out.push({ name: "Summary for bidding financiers · SUMMARY tier", doc: state.summary });
+  if (state.totals) out.push({ name: "Totals for the auditor · TOTALS tier", doc: state.totals });
+  if (state.fullPack) out.push({ name: "Full pack (invoice + BL) · accepted financier", doc: state.fullPack });
+  if (state.auditPack) out.push({ name: "Full pack on request · auditor", doc: state.auditPack });
+  if (state.historyPack) out.push({ name: "Credit history pack · Financier B", doc: state.historyPack });
   if (state.offers.A) out.push({ name: "Financing offer · Financier A", doc: state.offers.A.doc });
   if (state.offers.B) out.push({ name: "Financing offer · Financier B", doc: state.offers.B.doc });
   if (state.forged) out.push({ name: `Second invoice (#${state.forged.obligationId})`, doc: state.forged.doc });
@@ -245,6 +279,11 @@ function DocCard({ name, doc, role, ctx }: { name: string; doc: D.DocMeta; role:
     if (doc.purpose === "harbr/bl") {
       const url = URL.createObjectURL(new Blob([res.plaintext as BlobPart], { type: "application/pdf" }));
       view = <iframe className="pdf" src={url} title="bill of lading" />;
+    } else if (doc.purpose === "harbr/full-pack") {
+      const pack = JSON.parse(new TextDecoder().decode(res.plaintext));
+      const pdf = Uint8Array.from(atob(pack.billOfLadingPdfBase64), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
+      view = <><pre className="plain">{JSON.stringify(pack.invoice, null, 2)}</pre><iframe className="pdf" src={url} title="bill of lading (full pack)" /></>;
     } else {
       let text = new TextDecoder().decode(res.plaintext);
       try { text = JSON.stringify(JSON.parse(text), null, 2); } catch { /* raw */ }

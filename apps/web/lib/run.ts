@@ -25,12 +25,21 @@ export interface RunState {
   offers: { A?: { doc: DocMeta; offerId?: string; termsHash: Hex }; B?: { doc: DocMeta; offerId?: string; termsHash: Hex } };
   openedOffers?: { A?: OfferTerms; B?: OfferTerms };
   forged?: { doc: DocMeta; obligationId: string };
+  // v2 (change orders 8, 9)
+  summary?: DocMeta;
+  totals?: DocMeta;
+  fullPack?: DocMeta;
+  auditPack?: DocMeta;
+  auditRequestId?: string;
+  historyPack?: DocMeta;
+  naive?: { invoiceNumber: string; ids: string[] };
+  v2: Record<string, any>;
   waterfall?: { toFinancier: string; toExporter: string };
   steps: Record<string, StepResult[]>;
 }
 
-const KEY = "harbr-run-v1";
-const fresh = (): RunState => ({ run: newRunId(), offers: {}, steps: {} });
+const KEY = "harbr-run-v2";
+const fresh = (): RunState => ({ run: newRunId(), offers: {}, steps: {}, v2: {} });
 const replacer = (_: string, v: unknown) => (typeof v === "bigint" ? v.toString() : v);
 
 export function useRun() {
@@ -38,7 +47,7 @@ export function useRun() {
   useEffect(() => {
     try {
       const s = localStorage.getItem(KEY);
-      setState(s ? JSON.parse(s) : fresh());
+      setState(s ? { v2: {}, ...JSON.parse(s) } : fresh());
     } catch {
       setState(fresh());
     }

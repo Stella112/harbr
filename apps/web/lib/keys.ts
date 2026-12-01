@@ -1,9 +1,10 @@
 "use client";
-// Demo role keys, derived in the browser from the local, git-ignored .env.local (scripts/web-env.ts).
-// Testnet demo keys only. Never shipped anywhere but localhost (see LocalOnlyGuard).
+// Demo role keys, derived IN THE BROWSER (client-side ML-DSA signing and QoreSeal decryption). The mnemonics are
+// testnet demo keys fetched at runtime from /api/demo-keys (server-only env, behind HTTP basic auth on the VPS);
+// they are never in the static bundle or in git. CLAUDE.md rule 6.
 import { roleKeys, type RoleKeys } from "@harbr/pq";
 
-export const ROLES = ["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "OUTSIDER"] as const;
+export const ROLES = ["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "SUPPLIER_B", "OUTSIDER"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -13,29 +14,31 @@ export const ROLE_LABEL: Record<Role, string> = {
   FIN_A: "Financier A",
   FIN_B: "Financier B",
   AUDITOR: "Auditor",
+  SUPPLIER_B: "Supplier B (NG)",
   OUTSIDER: "Outsider",
 };
 
-// Next inlines NEXT_PUBLIC_* only for literal property access, so list them explicitly.
-const MNEMONICS: Record<Role, string | undefined> = {
-  EXPORTER: process.env.NEXT_PUBLIC_EXPORTER_MNEMONIC,
-  BUYER: process.env.NEXT_PUBLIC_BUYER_MNEMONIC,
-  CARRIER: process.env.NEXT_PUBLIC_CARRIER_MNEMONIC,
-  FIN_A: process.env.NEXT_PUBLIC_FIN_A_MNEMONIC,
-  FIN_B: process.env.NEXT_PUBLIC_FIN_B_MNEMONIC,
-  AUDITOR: process.env.NEXT_PUBLIC_AUDITOR_MNEMONIC,
-  OUTSIDER: process.env.NEXT_PUBLIC_OUTSIDER_MNEMONIC,
-};
+let mnemonics: Promise<Record<string, string>> | null = null;
+function loadMnemonics() {
+  mnemonics ??= fetch("/api/demo-keys", { cache: "no-store" }).then(async (r) => {
+    if (!r.ok) throw new Error(`demo keys unavailable (HTTP ${r.status}); run "npx tsx scripts/web-env.ts"`);
+    return (await r.json()).keys as Record<string, string>;
+  });
+  return mnemonics;
+}
 
 const cache = new Map<Role, Promise<RoleKeys>>();
 export function keysOf(role: Role): Promise<RoleKeys> {
   if (!cache.has(role)) {
-    const m = MNEMONICS[role];
-    if (!m) throw new Error(`demo key for ${role} missing: run "npx tsx scripts/web-env.ts"`);
-    cache.set(role, roleKeys(m));
+    cache.set(role, loadMnemonics().then((m) => {
+      if (!m[role]) throw new Error(`demo key for ${role} missing: run "npx tsx scripts/web-env.ts"`);
+      return roleKeys(m[role]);
+    }));
   }
   return cache.get(role)!;
 }
 
 export const RELAYER_URL = process.env.NEXT_PUBLIC_RELAYER_URL ?? "http://localhost:8788";
 export const VAULT_URL = process.env.NEXT_PUBLIC_VAULT_URL ?? "http://localhost:8787";
+/** Hosts allowed to run the interactive demo (localhost, plus the VPS host set at build time). */
+export const ALLOWED_HOSTS = ["localhost", "127.0.0.1", ...(process.env.NEXT_PUBLIC_ALLOWED_HOSTS ?? "").split(",").filter(Boolean)];

@@ -1,0 +1,9 @@
+# Renews the relayer's scoped EVM window (change order 8.3). The relayer opens it inside its own queue, so the
+# Cosmos sequence never races a relayed tx. Triggered every 5 h by harbr-window.timer (window max ≈ 17,280 blocks ≈ 6 h).
+[Unit]
+Description=HARBR relayer window renewal
+After=harbr-relayer.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/curl -fsS -X POST http://127.0.0.1:8788/v1/window/renew

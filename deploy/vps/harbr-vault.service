@@ -1,0 +1,20 @@
+# HARBR vault (change order 8.3): always on. Stores ciphertext only; refuses anything that is not a signed HRBR envelope.
+[Unit]
+Description=HARBR vault (ciphertext store, QoreChain Diana testnet)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=harbr
+WorkingDirectory=/opt/harbr/apps/vault
+Environment=VAULT_PORT=8787
+ExecStart=/opt/harbr/node_modules/.bin/tsx src/main.ts
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/harbr/apps/vault /opt/harbr/vault-store
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

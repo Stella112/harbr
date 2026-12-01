@@ -1,12 +1,16 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import * as D from "@harbr/demo";
 import { ADDRESSES, NET } from "@harbr/chain";
-import { keysOf, ROLES, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../lib/keys";
+import { keysOf, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../lib/keys";
 import { useRun, addStep, type RunState, type StepResult } from "../lib/run";
 import { Header, LocalOnlyGuard, StepCard, Verifiable, Confidential, type Mode } from "./components";
 
-const ctxFor = (run: string): D.Ctx => ({ keys: (r) => keysOf(r), relayer: RELAYER_URL, vault: VAULT_URL, run });
+const ctxFor = (run: string): D.Ctx => ({ keys: (r) => keysOf(r as Role), relayer: RELAYER_URL, vault: VAULT_URL, run });
+type T = { txHash?: string; status?: string; decodedError?: string };
+const flat = (ts: (T | undefined)[]) => ts.filter(Boolean).map((t) => ({ txHash: t!.txHash as `0x${string}`, status: t!.status ?? "—", decodedError: t!.decodedError }));
+const allOk = (ts: (T | undefined)[]) => ts.every((t) => t?.status === "success");
+const BUYER_HEX = `0x${Array.from(new TextEncoder().encode("buyer"), (b) => b.toString(16).padStart(2, "0")).join("").padEnd(64, "0")}`;
 
 export default function Home() {
   const { state, update, reset } = useRun();
@@ -36,41 +40,62 @@ export default function Home() {
   if (!state || !ctx) return <LocalOnlyGuard><main className="loading">Loading…</main></LocalOnlyGuard>;
   const s = state;
   const id = s.obligationId;
+  const v2 = s.v2 ?? {};
   const can = (r: Role) => role === r && !busy;
+  const patchV2 = (k: string, v: unknown) => (st: RunState) => ({ ...st, v2: { ...(st.v2 ?? {}), [k]: v } });
 
   const steps = [
     {
-      n: 1, title: "Register the $100,000 cocoa invoice; buyer and carrier confirm", expect: "Obligation Confirmed",
+      n: 1, title: "Register the $100,000 cocoa invoice; carrier ships, buyer accepts", expect: "Shipped (60%) → Accepted (80%)",
       actions: [
         { who: "EXPORTER" as Role, label: "Seal invoice & register", enabled: can("EXPORTER") && !id, run: () => act("1", "Seal invoice & register", "EXPORTER", async () => {
           const doc = await D.exporterSealsInvoice(ctx);
           const reg = await D.registerObligation(ctx, doc.id);
-          return { result: { ok: reg.tx.status === "success", tx: reg.tx, note: `obligation #${reg.obligationId} · docHash = invoice container id` }, patch: (st) => ({ ...st, invoice: doc, obligationId: reg.obligationId }) };
+          return { result: { ok: reg.tx.status === "success", tx: reg.tx, note: `obligation #${reg.obligationId} · full invoice sealed to the buyer only · docHash = container id` }, patch: (st) => ({ ...st, invoice: doc, obligationId: reg.obligationId }) };
         }) },
         { who: "CARRIER" as Role, label: "Seal bill of lading & confirm shipment", enabled: can("CARRIER") && !!id && !s.bl, run: () => act("1", "Seal BL & confirm shipment", "CARRIER", async () => {
           const r = await D.carrierSealsBlAndConfirms(ctx, id!);
-          return { result: { ok: r.tx.status === "success", tx: r.tx, note: "blHash = BL container id" }, patch: (st) => ({ ...st, bl: r.doc }) };
+          return { result: { ok: r.tx.status === "success", tx: r.tx, note: "Shipped · 60% advance milestone · blHash = BL container id" }, patch: (st) => ({ ...st, bl: r.doc }) };
         }) },
-        { who: "BUYER" as Role, label: "Confirm obligation", enabled: can("BUYER") && !!id, run: () => act("1", "Buyer confirms", "BUYER", async () => {
+        { who: "BUYER" as Role, label: "Accept goods & invoice", enabled: can("BUYER") && !!s.bl, run: () => act("1", "Buyer accepts", "BUYER", async () => {
           const tx = await D.confirmByBuyer(ctx, id!);
-          return { result: { ok: tx.status === "success", tx } };
+          return { result: { ok: tx.status === "success", tx, note: "Accepted · 80% advance milestone" } };
+        }) },
+        { who: "EXPORTER" as Role, label: "Seal disclosure tiers", enabled: can("EXPORTER") && !!s.invoice && !s.summary, run: () => act("1", "Disclosure tiers (summary → bidders, totals → auditor)", "EXPORTER", async () => {
+          const r = await D.sealDisclosureTiers(ctx, id!, s.invoice!.id);
+          return { result: { ok: allOk(r.txs), txs: flat(r.txs), note: "FULL → buyer · SUMMARY → Financiers A and B · TOTALS → auditor; each hand-over logged in DisclosureLog" }, patch: (st) => ({ ...st, summary: r.summary, totals: r.totals }) };
         }) },
       ],
     },
     {
-      n: 2, title: "Financier A opens the documents; an outsider tries", expect: "Financier reads them; outsider decrypt fails",
-      hint: "Switch to Confidential mode and press “Open in this browser” as Financier A, then as Outsider or Financier B.",
-      actions: [],
+      n: 2, title: "Who can read what: tiers, and an outsider", expect: "Each role opens only its tier; outsider decrypt fails",
+      hint: "Confidential mode → “Open in this browser” as each role. After step 4 the accepted financier gets the full pack; the auditor gets it only on a logged request.",
+      actions: [
+        { who: "AUDITOR" as Role, label: "Request the full pack (logged)", enabled: can("AUDITOR") && !!id && !s.auditRequestId, run: () => act("2", "Auditor requests full pack", "AUDITOR", async () => {
+          const r = await D.auditorRequestsFullPack(ctx, id!);
+          return { result: { ok: r.tx.status === "success", tx: r.tx, note: `request #${r.requestId} on chain` }, patch: (st) => ({ ...st, auditRequestId: r.requestId }) };
+        }) },
+        { who: "EXPORTER" as Role, label: "Fulfil auditor request", enabled: can("EXPORTER") && !!s.auditRequestId && !s.auditPack, run: () => act("2", "Exporter fulfils the auditor's request", "EXPORTER", async () => {
+          const r = await D.sealFullPack(ctx, id!, s.bl!.id, "AUDITOR", s.auditRequestId);
+          return { result: { ok: r.tx.status === "success", tx: r.tx, note: "full pack sealed to the auditor · FULL_ON_REQUEST, fulfilled once" }, patch: (st) => ({ ...st, auditPack: r.pack }) };
+        }) },
+      ],
     },
     {
-      n: 3, title: "Financier B registers the same invoice under a new id", expect: "Reverts: duplicate fingerprint",
-      actions: [{ who: "FIN_B" as Role, label: "Register the same invoice", enabled: can("FIN_B") && !!s.invoice, run: () => act("3", "Register same invoice", "FIN_B", async () => {
-        const tx = await D.duplicateRegistration(ctx, s.invoice!.id);
-        return { result: { ok: tx.status === "reverted", expectedRevert: true, tx } };
-      }) }],
+      n: 3, title: "Financier B registers the same invoice under a new id", expect: "Reverts: duplicate fingerprint (the naive registry is fooled)",
+      actions: [
+        { who: "FIN_B" as Role, label: "Register the same invoice", enabled: can("FIN_B") && !!s.invoice, run: () => act("3", "Register same invoice", "FIN_B", async () => {
+          const tx = await D.duplicateRegistration(ctx, s.invoice!.id);
+          return { result: { ok: tx.status === "reverted", expectedRevert: true, tx } };
+        }) },
+        { who: "EXPORTER" as Role, label: "Weak control: naive registry", enabled: can("EXPORTER") && !s.naive, run: () => act("3", "WEAK CONTROL · NaiveInvoiceRegistry", "EXPORTER", async () => {
+          const r = await D.naiveDoubleFinance(ctx);
+          return { result: { ok: allOk([...r.registerTxs, r.financeA, r.financeB]), txs: flat([...r.registerTxs, r.financeA, r.financeB]), note: `${r.invoiceNumber} registered twice (#${r.ids.join(", #")}) and financed by A AND B — no fingerprint check, trusts msg.sender` }, patch: (st) => ({ ...st, naive: { invoiceNumber: r.invoiceNumber, ids: r.ids } }) };
+        }) },
+      ],
     },
     {
-      n: 4, title: "Sealed offers from A and B; exporter accepts A", expect: "Terms hash on-chain",
+      n: 4, title: "Sealed offers from A and B; exporter accepts A", expect: "Terms hash on-chain; full pack to A only",
       actions: [
         ...(["FIN_A", "FIN_B"] as const).map((fin) => ({ who: fin as Role, label: "Seal & post offer", enabled: can(fin) && !!id && !s.offers[fin === "FIN_A" ? "A" : "B"], run: () => act("4", `${ROLE_LABEL[fin]} posts sealed offer`, fin, async () => {
           const r = await D.postSealedOffer(ctx, fin, id!);
@@ -86,6 +111,10 @@ export default function Home() {
         { who: "EXPORTER" as Role, label: "Accept offer A", enabled: can("EXPORTER") && !!s.openedOffers?.A, run: () => act("4", "Exporter accepts A", "EXPORTER", async () => {
           const tx = await D.acceptOffer(ctx, s.offers.A!.offerId!, s.openedOffers!.A!);
           return { result: { ok: tx.status === "success", tx, note: "terms revealed and checked against A's commitment on chain" } };
+        }) },
+        { who: "EXPORTER" as Role, label: "Seal full pack to A", enabled: can("EXPORTER") && !!s.openedOffers?.A && !!s.bl && !s.fullPack, run: () => act("4", "Full pack → accepted financier A", "EXPORTER", async () => {
+          const r = await D.sealFullPack(ctx, id!, s.bl!.id, "FIN_A");
+          return { result: { ok: r.tx.status === "success", tx: r.tx, note: "invoice + BL sealed to Financier A only · logged FULL" }, patch: (st) => ({ ...st, fullPack: r.pack }) };
         }) },
         { who: "FIN_A" as Role, label: "Fund $80,000 (own account)", enabled: can("FIN_A") && !!id, run: () => act("4", "Financier A funds $80,000", "FIN_A", async () => {
           const r = await D.financierFunds(ctx);
@@ -114,17 +143,85 @@ export default function Home() {
       }) }],
     },
     {
-      n: 7, title: "Forged buyer confirmation", expect: "Reverts: bad signature",
-      actions: [{ who: "EXPORTER" as Role, label: "Forge buyer confirmation", enabled: can("EXPORTER") && !s.forged, run: () => act("7", "Exporter forges buyer confirmation", "EXPORTER", async () => {
+      n: 7, title: "Forged buyer acceptance", expect: "Reverts: bad signature",
+      actions: [{ who: "EXPORTER" as Role, label: "Forge buyer acceptance", enabled: can("EXPORTER") && !s.forged, run: () => act("7", "Exporter forges buyer acceptance", "EXPORTER", async () => {
         const r = await D.forgedConfirmation(ctx);
-        return { result: { ok: r.forged.status === "reverted", expectedRevert: true, tx: r.forged, note: `on a second invoice (#${r.obligationId}, $10,000) signed by the exporter's key, not the buyer's` }, patch: (st) => ({ ...st, forged: { doc: r.doc, obligationId: r.obligationId } }) };
+        return { result: { ok: r.forged.status === "reverted", expectedRevert: true, tx: r.forged, note: `on a second, shipped invoice (#${r.obligationId}, $10,000) signed by the exporter's key, not the buyer's` }, patch: (st) => ({ ...st, forged: { doc: r.doc, obligationId: r.obligationId } }) };
       }) }],
     },
     {
       n: 8, title: "Buyer pays $100k into the lockbox", expect: "Financier repaid first, exporter gets the rest, status Paid",
       actions: [{ who: "BUYER" as Role, label: "Pay $100,000 (own account)", enabled: can("BUYER") && !!id, run: () => act("8", "Buyer pays $100,000", "BUYER", async () => {
         const r = await D.buyerPays(ctx, id!);
-        return { result: { ok: r.tx.txs.every((t) => t.status === "success"), txs: r.tx.txs, note: `financier A +${D.fmtUsd(r.toFinancier)} · exporter +${D.fmtUsd(r.toExporter)}` }, patch: (st) => ({ ...st, waterfall: { toFinancier: r.toFinancier.toString(), toExporter: r.toExporter.toString() } }) };
+        return { result: { ok: r.tx.txs.every((t) => t.status === "success"), txs: r.tx.txs, note: `financier A +${D.fmtUsd(r.toFinancier)} · exporter +${D.fmtUsd(r.toExporter)} · on-time payment recorded in CreditHistory` }, patch: (st) => ({ ...st, waterfall: { toFinancier: r.toFinancier.toString(), toExporter: r.toExporter.toString() } }) };
+      }) }],
+    },
+    {
+      n: 9, title: "Milestones: draw $65k at Shipped (Supplier B, NG)", expect: "Reverts OverLimit; $60k succeeds; acceptance lifts to 80%",
+      hint: "One click runs every party's step with its own key: Supplier B registers (IRN placeholder in the sealed invoice), carrier ships, Financier A's 80% offer is accepted, then the draws.",
+      actions: [
+        { who: "SUPPLIER_B" as Role, label: "Run scenario 9", enabled: can("SUPPLIER_B") && !v2.s9, run: () => act("9", "Shipped limit $60k: $65k then $60k", "SUPPLIER_B", async () => {
+          const r = await D.scenario9(ctx);
+          const good = r.limitShipped === 60_000n * D.USD && r.over.status === "reverted" && r.ok.status === "success" && r.limitAccepted === 20_000n * D.USD;
+          return { result: { ok: good, expectedRevert: true, txs: flat([...r.setup, ...r.fund.txs, r.over, r.ok, r.accept]), note: `limit at Shipped ${D.fmtUsd(r.limitShipped)} · $65k → ${r.over.decodedError} · $60k ${r.ok.status} · buyer accepts → +${D.fmtUsd(r.limitAccepted)}` }, patch: patchV2("s9", { id: r.obligationId, limitShipped: String(r.limitShipped) }) };
+        }) },
+        { who: "BUYER" as Role, label: "Pay Supplier B's invoice", enabled: can("BUYER") && !!v2.s9 && !v2.s9paid, run: () => act("9", "Buyer pays Supplier B $100,000", "BUYER", async () => {
+          const r = await D.scenario9Settle(ctx, v2.s9.id);
+          return { result: { ok: r.tx.txs.every((t) => t.status === "success"), txs: r.tx.txs, note: `A +${D.fmtUsd(r.toFinancier)} first · Supplier B +${D.fmtUsd(r.toExporter)}` }, patch: patchV2("s9paid", true) };
+        }) },
+      ],
+    },
+    {
+      n: 10, title: "Portable credit history: Tier 1", expect: "Accepted limit becomes $85k",
+      hint: "Tier 1 = ≥3 on-time payments, no defaults → +5% on the Accepted rate, capped at 85%. Demo history (3 small paid invoices) is labelled as such.",
+      actions: [
+        { who: "EXPORTER" as Role, label: "Seed demo history (3 paid)", enabled: can("EXPORTER") && !v2.s10, run: () => act("10", "Demo history: 3 small invoices paid on time", "EXPORTER", async () => {
+          const r = await D.seedHistory(ctx, "EXPORTER", 3);
+          const rec = await D.creditRecord((await keysOf("EXPORTER")).evm);
+          return { result: { ok: rec.tier === 1, txs: flat(r.flatMap((x) => [...x.txs, ...(x.pay as any).txs])), note: `LABELLED DEMO HISTORY · on time ${rec.paidOnTime} · Tier ${rec.tier}` } };
+        }) },
+        { who: "EXPORTER" as Role, label: "Tier-1 invoice: B offers 90%", enabled: can("EXPORTER") && !v2.s10, run: () => act("10", "Accepted $100k with a 90% offer", "EXPORTER", async () => {
+          const r = await D.scenario10(ctx);
+          return { result: { ok: r.limitAdded === 85_000n * D.USD, txs: flat(r.txs), note: `Tier ${r.record.tier} · rate ${r.rate / 100}% (80 + 5, capped 85) · limit +${D.fmtUsd(r.limitAdded)}` }, patch: patchV2("s10", { id: r.obligationId }) };
+        }) },
+        { who: "EXPORTER" as Role, label: "Share history with Financier B", enabled: can("EXPORTER") && !s.historyPack, run: () => act("10", "Share sealed history pack (consent on chain)", "EXPORTER", async () => {
+          const r = await D.shareHistory(ctx, "FIN_B");
+          return { result: { ok: r.tx.status === "success", tx: r.tx, note: "history pack sealed to Financier B · HistoryShared(exporter, lender, packHash)" }, patch: (st) => ({ ...st, historyPack: r.pack }) };
+        }) },
+        { who: "BUYER" as Role, label: "Pay the Tier-1 invoice", enabled: can("BUYER") && !!v2.s10 && !v2.s10paid, run: () => act("10", "Buyer pays $100,000", "BUYER", async () => {
+          const r = await D.scenario10Settle(ctx, v2.s10.id);
+          return { result: { ok: r.tx.txs.every((t) => t.status === "success"), txs: r.tx.txs, note: `exporter +${D.fmtUsd(r.toExporter)} (nothing drawn)` }, patch: patchV2("s10paid", true) };
+        }) },
+      ],
+    },
+    {
+      n: 11, title: "Buyer program: early payment on a $50k invoice", expect: "Supplier receives $49,260.28",
+      hint: "Buyer and Financier A both sign the program (9% a year); the buyer approves 3 invoices from 2 suppliers in one signed transaction; the exporter takes early payment.",
+      actions: [
+        { who: "BUYER" as Role, label: "Run scenario 11", enabled: can("BUYER") && !v2.s11, run: () => act("11", "Program, batch approval, early payment", "BUYER", async () => {
+          const r = await D.scenario11(ctx);
+          return { result: { ok: r.received === 49_260_280_000n, txs: flat([r.create, ...r.fund.txs, ...r.setup, r.approve, r.early]), note: `${r.days} days at 9%: discount ${D.fmtUsd(r.discount)} → supplier receives ${D.fmtUsd(r.received)} now · its own 18% offer would cost ${D.fmtUsd(r.standaloneDiscount)}` }, patch: patchV2("s11", { ids: r.obligations, received: String(r.received), discount: String(r.discount), standalone: String(r.standaloneDiscount) }) };
+        }) },
+        { who: "BUYER" as Role, label: "Pay at maturity", enabled: can("BUYER") && !!v2.s11 && !v2.s11paid, run: () => act("11", "Buyer pays the 3 payables", "BUYER", async () => {
+          const r = await D.scenario11Settle(ctx, v2.s11.ids);
+          return { result: { ok: r.every((p) => p.tx.txs.every((t) => t.status === "success")), txs: r.flatMap((p) => p.tx.txs), note: `Financier A repaid the full face ${D.fmtUsd(r[0]!.toFinancier)} (advance + discount earned)` }, patch: patchV2("s11paid", true) };
+        }) },
+      ],
+    },
+    {
+      n: 12, title: "Lender pool (Asset Kit ERC-4626) funds a draw", expect: "Share value up; A and B redeem the exact amounts",
+      actions: [{ who: "FIN_A" as Role, label: "Run scenario 12", enabled: can("FIN_A") && !v2.s12, run: () => act("12", "Pool: deposits, draw, repayment, redemptions", "FIN_A", async () => {
+        const r = await D.scenario12(ctx);
+        return { result: { ok: r.draw.status === "success" && r.afterRepay.totalAssets - r.afterDeposits.totalAssets === 1_000n * D.USD, txs: flat([...r.depA.txs, ...r.depB.txs, ...r.setup, r.draw, ...r.pay.tx.txs, ...r.redeemA.txs, ...r.redeemB.txs]), note: `pool ${D.fmtUsd(r.afterDeposits.totalAssets)} → ${D.fmtUsd(r.afterRepay.totalAssets)} after the $1,000 fee · A redeems ${D.fmtUsd(r.redeemable.A)} · B ${D.fmtUsd(r.redeemable.B)}${r.freshPool ? "" : " (pool not fresh: ±1¢ dust)"}` }, patch: patchV2("s12", { A: String(r.redeemable.A), B: String(r.redeemable.B) }) };
+      }) }],
+    },
+    {
+      n: 13, title: "Pool pull above the buyer exposure limit", expect: "Reverts ExposureLimit",
+      hint: "2 of 3 committee members (Auditor + Financier B) sign the new limit with ML-DSA; the pool refuses a pull above it.",
+      actions: [{ who: "AUDITOR" as Role, label: "Run scenario 13", enabled: can("AUDITOR") && !v2.s13, run: () => act("13", "Committee lowers buyer limit; pool refuses", "AUDITOR", async () => {
+        const r = await D.scenario13(ctx);
+        const good = r.refused.status === "reverted" && !!r.refused.decodedError?.startsWith(`ExposureLimit(${BUYER_HEX}`);
+        return { result: { ok: good, expectedRevert: true, txs: flat([r.setLow, ...r.setup, r.refused, r.restore, ...r.settle.tx.txs]), note: `per-buyer limit → $40,000 · $50,000 pull → ExposureLimit("buyer", 50000, 40000) · limit restored · invoice paid (clean-up)` }, patch: patchV2("s13", true) };
       }) }],
     },
   ];
@@ -146,11 +243,9 @@ export default function Home() {
         </section>
       </main>
       <footer className="foot">
-        HARBR · QoreChain Diana testnet (chain {NET.chainId}) · contracts: registry {ADDRESSES.ObligationRegistry.slice(0, 10)}… ·
-        hUSD is a <b>simulated</b> test token · all parties and documents are <b>fictional</b> · testnet demo keys, local only
+        HARBR · QoreChain Diana testnet (chain {NET.chainId}) · registry {ADDRESSES.ObligationRegistry.slice(0, 10)}… ·
+        hUSD is a <b>simulated</b> test token · all parties and documents are <b>fictional</b> · IRN is a <b>format placeholder</b> · testnet demo keys
       </footer>
     </LocalOnlyGuard>
   );
 }
-
-export { ROLES };

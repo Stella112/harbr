@@ -1,0 +1,21 @@
+# HARBR relayer (change order 8.3): always on. Reads the RELAYER operator key from /opt/harbr/.env (mode 600).
+[Unit]
+Description=HARBR relayer (ML-DSA intents -> scoped EVM window, QoreChain Diana testnet)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=harbr
+WorkingDirectory=/opt/harbr/apps/relayer
+Environment=RELAYER_PORT=8788
+Environment=RELAYER_CORS_ORIGIN=*
+ExecStart=/opt/harbr/node_modules/.bin/tsx src/main.ts
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/harbr/apps/relayer
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

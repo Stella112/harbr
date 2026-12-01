@@ -1,0 +1,20 @@
+# HARBR web app (change order 8.3): Next.js production server behind Caddy. Demo keys are server-only env
+# (HARBR_<ROLE>_MNEMONIC in /opt/harbr/apps/web/.env.local, mode 600), served by /api/demo-keys behind basic auth.
+[Unit]
+Description=HARBR web app (Next.js, QoreChain Diana testnet demo)
+After=network-online.target harbr-relayer.service harbr-vault.service
+
+[Service]
+User=harbr
+WorkingDirectory=/opt/harbr/apps/web
+Environment=NODE_ENV=production
+Environment=PORT=3210
+Environment=HARBR_DEMO_KEYS=on
+ExecStart=/opt/harbr/node_modules/.bin/next start -p 3210 -H 127.0.0.1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -78,6 +78,20 @@ export function createRelayer(chain: RelayerChain, opts: RelayerOptions = {}): S
 
       if (req.method === "GET" && url.pathname === "/health") return send(200, { ok: true, service: "harbr-relayer" });
 
+      // Change order 8.3: the VPS timer renews the window every 5 h. Inside the queue (opening a window advances
+      // the account nonce), and only from the local machine (systemd timer → 127.0.0.1).
+      if (req.method === "POST" && url.pathname === "/v1/window/renew") {
+        const ip = req.socket.remoteAddress ?? "";
+        if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(ip)) return send(403, { error: "LOCAL_ONLY" });
+        const r = await enqueue(async () => {
+          const before = await chain.window();
+          const opened = await chain.openWindow();
+          log({ event: "window_opened", txHash: opened.txHash, reason: "timer" });
+          return { before, txHash: opened.txHash, after: await chain.window() };
+        });
+        return send(200, r);
+      }
+
       if (req.method === "GET" && url.pathname === "/v1/status") {
         const [w, bal] = await Promise.all([chain.window(), chain.balanceWei?.()]);
         return send(200, { relayer: chain.address, window: w, allowedTargets: chain.allowedTargets, balanceWei: bal, chainId: NET.chainId });
