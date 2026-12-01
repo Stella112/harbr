@@ -417,3 +417,22 @@ Plan approved by Maris ("try everything", host on Maris's VPS). Change orders ad
 - **QoreScan CBOM (8.4): command found.** The brief's `--network testnet --out` form exists; from the upstream README: `qorescan scan --network testnet --address qor1... --solidity ./contracts --out cbom.json`. The npm launcher downloads the release binary from GitHub and checks its SHA-256 against checksums.json before running it. Run deferred to phase E.
 - **Historical eth_call (judge kit): PASS.** Replaying demo run 35S63's $60k draw (block 11047222) at block −1 returns `execution reverted` with data `0xb751e655…df8475800…ba43b7400` = `OverLimit(60000000000, 50000000000)`. The judge can re-prove every recorded revert from chain state.
 - **VPS key:** generated `~/.ssh/harbr_vps` (ed25519, comment harbr-deploy). Only the public half is shown to Maris.
+
+## Change orders — phase B: contracts v2 + tests (2026-12-01)
+- **Compiler** 0.8.24 → 0.8.28 (the vendored Asset Kit vault pins `pragma solidity 0.8.28`). OpenZeppelin v5.5.0 added as a submodule at the Asset Kit's commit fcbae53.
+- **KeyBinding** (8.2.2): `validUntil` is in the binding and in the BindKey intent. States are None, Valid, Expired and Stale. `requireBound` reverts `NotBound`, `KeyExpired` or `StaleBinding`. Rebinding can extend expiry.
+- **ObligationRegistry** (9.1): Draft → Shipped (carrier) → Accepted (buyer, needs shipment) → Financed → Paid / Disputed / Overdue, plus a separate `milestone` so financing can start at Shipped. Also `markOverdue` (anyone, after due + grace), `markDefault` (after defaultAfter), and disputes and defaults recorded in CreditHistory.
+- **CollateralController**: rate = min(milestone 6000/8000 + Tier 1 bonus capped at 8500, offer rate). Pool-backed draws pull from the pool.
+- **CreditHistory** (9.2, new): on-time or late against due + grace, days late rounded up, volume in cents, Tier 1 at ≥3 on-time with no defaults, `boostedRate`, writers only, `shareHistory` → HistoryShared.
+- **BuyerProgram** (9.3, new): `createProgram` needs both signatures over the same terms; `approvePayables` is a batch that rejects another buyer's, non-Accepted, disputed or over-tenor invoices and enforces the program limit; `requestEarlyPayment` pays face − discount, with the discount rounded down to the cent. Lockbox repays the full face value. Keys come from 0x0A02, so the brief's `buyerPubkey`/`supplierPubkey` parameters are not needed (noted in source).
+- **HarbrPoolVault** (9.4, new): subclass of the Asset Kit `QoreChainRwaVault`. Share holders must hold a PQ key (`PqHolderEligibility`). totalAssets = idle + lent. Withdrawals are capped at idle (`InsufficientLiquidity`). Redeems round down to the cent. Exposure limits are per exporter, per buyer, per single pull, plus an allowed-buyer list (`ExposureLimit(kind,…)`), set by a 2-of-3 ML-DSA committee. Pool offers are signed by the manager key.
+- **DisclosureLog** (8.2.1, new): FULL, SUMMARY and TOTALS envelopes, `requestFullPack`, and FULL_ON_REQUEST fulfilled once.
+- **NaiveInvoiceRegistry** (8.2.4, new): labelled weak control.
+- **Lockbox**: offer, program, pool and unfinanced-Accepted paths; on settlement it records CreditHistory for exporter and buyer and releases the program limit.
+- **Tests: `forge test` 122/122 green.** New `V2Features.t.sol` (31 tests, one per invariant in 8.2/9.1–9.4) and `Scenarios.t.sol` scenarios 1–13 with the exact numbers:
+  - $60k at Shipped, $65k reverts; $85k at Tier 1;
+  - $739.72 / $49,260.28; 30/60/90-day discounts $369.86 / $739.72 / $1,109.58; 18% offer $1,479.45;
+  - pool $151,000 → A $100,666.66, B $50,333.33;
+  - ExposureLimit("buyer", 70k, 60k).
+- Sizes: the largest runtime is HarbrPoolVault at 12,085 B (limit 24,576). Gas report in `contracts/gas-report.txt`.
+- Found: `IntentVectors.t.sol` checks JSON typehashes against the JSON type strings only, not against the contract constants. Fixed in phase C.

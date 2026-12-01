@@ -4,17 +4,25 @@ pragma solidity ^0.8.24;
 import {PQAuth} from "./PQAuth.sol";
 import {ObligationRegistry} from "./ObligationRegistry.sol";
 import {OfferBook} from "./OfferBook.sol";
+import {CreditHistory} from "./CreditHistory.sol";
 import {IERC20Min, SafeToken} from "./lib/SafeToken.sol";
 
-/// @title CollateralController — on-chain borrowing limit against confirmed obligations
-/// @notice limitOf(exporter) = Σ eligible obligations' advance cap − outstanding, where
-///           cap(ob) = min(amount × rateBps / 10000, accepted offer's maxAmount)
-///         and eligible = Financed (confirmed by buyer and carrier, offer accepted), not Paid, not Disputed.
-///         The advance rate comes from the accepted offer. draw() refuses anything above the limit.
-///         Worked example (CLAUDE.md, scaled 1:1000 in fUSD): 100 × 80% = 80; draw 30 ok; 60 reverts
-///         OverLimit(60, 50); 50 ok; limit 0.
-///         Cash: each financier pre-funds its own pool here (fUSD; approve exact amounts). A draw is paid out of
-///         the pool of the financier whose offer backs each obligation.
+interface IPoolLender {
+    function lend(uint256 obligationId, address exporter, address buyer, uint256 amount, address to) external;
+}
+
+/// @title CollateralController — on-chain borrowing limit against financed obligations
+/// @notice limitOf(exporter) = Σ eligible obligations' advance cap − outstanding, where (change order 9.1/9.2)
+///           rate(ob) = min(milestoneRate, offerRate)
+///             milestoneRate = SHIPPED_RATE_BPS (6000) after the carrier confirms shipment,
+///                             ACCEPTED_RATE_BPS (8000) after the buyer accepts, + 500 for a Tier 1 exporter
+///                             (CreditHistory), never above 8500
+///           cap(ob) = min(amount × rate / 10000, accepted offer's maxAmount)
+///         and eligible = Financed through an accepted offer (not Paid, Disputed or Overdue).
+///         Worked example: $100,000 cocoa invoice. Shipped: $60,000 limit, $65,000 reverts, $60,000 ok.
+///         Accepted: $80,000; $30,000 drawn → $60,000 reverts OverLimit(60000, 50000), $50,000 ok.
+///         Cash: each financier pre-funds its own balance here (approve exact amounts); when the accepted offer is
+///         the lender pool's, the draw is pulled from the pool (HarbrPoolVault.lend, within its risk limits).
 contract CollateralController is PQAuth {
     using SafeToken for IERC20Min;
 
@@ -25,10 +33,14 @@ contract CollateralController is PQAuth {
     IERC20Min public immutable token;
     ObligationRegistry public immutable registry;
     OfferBook public immutable offerBook;
+    CreditHistory public immutable creditHistory;
+    address public immutable pool;
+    uint16 public immutable SHIPPED_RATE_BPS;
+    uint16 public immutable ACCEPTED_RATE_BPS;
     address public immutable deployer;
     address public lockbox;
 
-    mapping(address => uint256) public liquidity; // financier => unlent pool balance
+    mapping(address => uint256) public liquidity; // financier => unlent balance
     mapping(uint256 => uint256) public drawnOf; // obligationId => outstanding principal
     mapping(address => uint256) public outstanding; // exporter => outstanding principal
 
@@ -44,10 +56,22 @@ contract CollateralController is PQAuth {
     error NotAuthorized(address caller);
     error AlreadyWired();
 
-    constructor(IERC20Min token_, ObligationRegistry registry_, OfferBook offerBook_) {
+    constructor(
+        IERC20Min token_,
+        ObligationRegistry registry_,
+        OfferBook offerBook_,
+        CreditHistory creditHistory_,
+        address pool_,
+        uint16 shippedRateBps,
+        uint16 acceptedRateBps
+    ) {
         token = token_;
         registry = registry_;
         offerBook = offerBook_;
+        creditHistory = creditHistory_;
+        pool = pool_;
+        SHIPPED_RATE_BPS = shippedRateBps;
+        ACCEPTED_RATE_BPS = acceptedRateBps;
         deployer = msg.sender;
     }
 
@@ -58,7 +82,7 @@ contract CollateralController is PQAuth {
         lockbox = lockbox_;
     }
 
-    // ---------------------------------------------------------------- financier pool (classical token txs)
+    // ---------------------------------------------------------------- financier balances (classical token txs)
 
     function fund(uint256 amount) external {
         if (amount == 0) revert InvalidAmount();
@@ -77,11 +101,24 @@ contract CollateralController is PQAuth {
 
     // ---------------------------------------------------------------- limit and draw
 
+    /// @notice The advance rate the milestone allows for `exporter`'s obligation `obligationId` (before the offer cap).
+    function milestoneRateOf(uint256 obligationId) public view returns (uint16) {
+        ObligationRegistry.Status m = registry.milestoneOf(obligationId);
+        if (m == ObligationRegistry.Status.Accepted) {
+            return creditHistory.boostedRate(registry.getObligation(obligationId).exporter, ACCEPTED_RATE_BPS);
+        }
+        if (m == ObligationRegistry.Status.Shipped) return SHIPPED_RATE_BPS;
+        return 0;
+    }
+
     /// @notice Advance cap of one obligation (0 unless eligible).
     function capOf(uint256 obligationId) public view returns (uint256) {
         if (registry.statusOf(obligationId) != ObligationRegistry.Status.Financed) return 0;
         OfferBook.Accepted memory a = offerBook.accepted(obligationId);
-        uint256 cap = uint256(registry.getObligation(obligationId).amount) * a.rateBps / offerBook.BPS();
+        if (a.offerId == 0) return 0; // financed by a buyer program, not an offer: not collateral here
+        uint256 rate = milestoneRateOf(obligationId);
+        if (a.rateBps < rate) rate = a.rateBps;
+        uint256 cap = uint256(registry.getObligation(obligationId).amount) * rate / offerBook.BPS();
         return cap < a.maxAmount ? cap : a.maxAmount;
     }
 
@@ -103,7 +140,7 @@ contract CollateralController is PQAuth {
         bytes32 structHash = keccak256(abi.encode(DRAW_TYPEHASH, exporter, amount, to, nonce, deadline));
         _authorize(exporter, DRAW_TYPEHASH, structHash, nonce, deadline, sig);
 
-        // Fill each eligible obligation's headroom in order, debiting the backing financier's pool.
+        // Fill each eligible obligation's headroom in order, from the backing financier (or the pool).
         uint256 remaining = amount;
         uint256[] memory ids = registry.obligationsOf(exporter);
         for (uint256 i; i < ids.length && remaining > 0; ++i) {
@@ -113,9 +150,13 @@ contract CollateralController is PQAuth {
             if (cap <= d) continue;
             uint256 take = cap - d < remaining ? cap - d : remaining;
             address fin = offerBook.accepted(id).financier;
-            uint256 l = liquidity[fin];
-            if (l < take) revert InsufficientLiquidity(fin, take, l);
-            liquidity[fin] = l - take;
+            if (fin == pool) {
+                IPoolLender(pool).lend(id, exporter, registry.getObligation(id).buyer, take, address(this));
+            } else {
+                uint256 l = liquidity[fin];
+                if (l < take) revert InsufficientLiquidity(fin, take, l);
+                liquidity[fin] = l - take;
+            }
             drawnOf[id] = d + take;
             remaining -= take;
             emit Advanced(id, fin, take);

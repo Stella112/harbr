@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {HarbrTestBase} from "./utils/HarbrTestBase.sol";
 import {PQAuth} from "../src/PQAuth.sol";
+import {KeyBinding} from "../src/KeyBinding.sol";
 import {ObligationRegistry} from "../src/ObligationRegistry.sol";
 
 contract ObligationRegistryTest is HarbrTestBase {
@@ -29,18 +30,20 @@ contract ObligationRegistryTest is HarbrTestBase {
     function test_unbound_party_refused() public {
         address stranger = makeAddr("stranger");
         keyStatus.set(stranger, true, 1, pk(stranger), true); // has a PQ key but no KEM binding
-        expectNext(abi.encodeWithSelector(ObligationRegistry.PartyNotBound.selector, stranger));
+        expectNext(abi.encodeWithSelector(KeyBinding.NotBound.selector, stranger));
         registerSignedAs(stranger, stranger, keccak256("fp2"), 1 * U);
     }
 
     function test_wrong_buyer_cannot_confirm() public {
         uint256 id = register(100 * U);
+        shipOnly(id);
         expectNext(abi.encodeWithSelector(PQAuth.BadSignature.selector));
         confirmBuyerSigned(id, outsider);
     }
 
     function test_forged_buyer_confirmation_by_exporter_reverts() public {
         uint256 id = register(100 * U);
+        shipOnly(id);
         expectNext(abi.encodeWithSelector(PQAuth.BadSignature.selector));
         confirmBuyerSigned(id, exporter); // demo scenario 7
     }
@@ -51,35 +54,85 @@ contract ObligationRegistryTest is HarbrTestBase {
         confirmShipmentSigned(id, buyer);
     }
 
-    function test_confirmed_only_after_both() public {
+    // ---------------------------------------------------------------- 9.1 milestones
+
+    function test_milestones_draft_shipped_accepted() public {
         uint256 id = register(100 * U);
-        confirmBuyerSigned(id, buyer);
-        assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Draft));
-        confirmShipmentSigned(id, carrier);
-        assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Confirmed));
+        assertEq(uint8(reg.milestoneOf(id)), uint8(ObligationRegistry.Status.None));
+        shipOnly(id);
+        assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Shipped));
+        assertEq(uint8(reg.milestoneOf(id)), uint8(ObligationRegistry.Status.Shipped));
         assertEq(reg.getObligation(id).blHash, BL);
+        confirmBuyerSigned(id, buyer);
+        assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Accepted));
+        assertEq(uint8(reg.milestoneOf(id)), uint8(ObligationRegistry.Status.Accepted));
+    }
+
+    function test_buyer_cannot_accept_before_shipment() public {
+        uint256 id = register(100 * U);
+        expectNext(abi.encodeWithSelector(ObligationRegistry.NotShipped.selector, id));
+        confirmBuyerSigned(id, buyer);
+    }
+
+    function test_carrier_cannot_confirm_twice() public {
+        uint256 id = register(100 * U);
+        shipOnly(id);
+        expectNext(abi.encodeWithSelector(ObligationRegistry.AlreadyConfirmed.selector, id));
+        shipOnly(id);
+        confirmBuyerSigned(id, buyer);
+        expectNext(abi.encodeWithSelector(ObligationRegistry.AlreadyConfirmed.selector, id));
+        shipOnly(id);
+    }
+
+    function test_buyer_cannot_accept_twice() public {
+        uint256 id = register(100 * U);
+        confirmBoth(id);
+        expectNext(abi.encodeWithSelector(ObligationRegistry.AlreadyConfirmed.selector, id));
+        confirmBuyerSigned(id, buyer);
+    }
+
+    function test_buyer_can_accept_a_financed_obligation_status_stays_Financed() public {
+        uint256 id = register(100 * U);
+        shipOnly(id);
+        uint256 o = postOffer(id, finA, 80 * U, 8000, 200, bytes32("s"));
+        acceptSigned(exporter, id, o, finA, 80 * U, 8000, 200, bytes32("s"));
+        assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Financed));
+        assertEq(uint8(reg.milestoneOf(id)), uint8(ObligationRegistry.Status.Shipped));
+        confirmBuyerSigned(id, buyer);
+        assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Financed));
+        assertEq(uint8(reg.milestoneOf(id)), uint8(ObligationRegistry.Status.Accepted));
     }
 
     function test_status_cannot_go_backwards() public {
         uint256 id = register(100 * U);
         confirmBoth(id);
-        // confirming again after Confirmed
-        expectNext(
-            abi.encodeWithSelector(
-                ObligationRegistry.InvalidTransition.selector, id, ObligationRegistry.Status.Confirmed, ObligationRegistry.Status.Confirmed
-            )
-        );
-        confirmBuyerSigned(id, buyer);
         // only modules can move it further
         vm.expectRevert(abi.encodeWithSelector(ObligationRegistry.NotAuthorized.selector, address(this)));
         reg.markFinanced(id);
         vm.expectRevert(abi.encodeWithSelector(ObligationRegistry.NotAuthorized.selector, address(this)));
         reg.markPaid(id);
-        // lockbox cannot mark an unfinanced obligation paid
+        // a Draft obligation cannot be financed or paid
+        uint256 id2 = registerSigned(exporter, keccak256("fp draft"), 1 * U);
+        vm.prank(address(ob));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ObligationRegistry.InvalidTransition.selector, id2, ObligationRegistry.Status.Draft, ObligationRegistry.Status.Financed
+            )
+        );
+        reg.markFinanced(id2);
         vm.prank(address(lb));
         vm.expectRevert(
             abi.encodeWithSelector(
-                ObligationRegistry.InvalidTransition.selector, id, ObligationRegistry.Status.Confirmed, ObligationRegistry.Status.Paid
+                ObligationRegistry.InvalidTransition.selector, id2, ObligationRegistry.Status.Draft, ObligationRegistry.Status.Paid
+            )
+        );
+        reg.markPaid(id2);
+        // Paid is final
+        payAs(buyer, id, 100 * U);
+        vm.prank(address(lb));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ObligationRegistry.InvalidTransition.selector, id, ObligationRegistry.Status.Paid, ObligationRegistry.Status.Paid
             )
         );
         reg.markPaid(id);
@@ -100,6 +153,8 @@ contract ObligationRegistryTest is HarbrTestBase {
         confirmBoth(id);
         _dispute(id, buyer, buyer);
         assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Disputed));
+        assertEq(ch.getRecord(exporter).disputed, 1);
+        assertEq(ch.getRecord(buyer).disputed, 1);
         vm.prank(address(ob));
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -117,12 +172,53 @@ contract ObligationRegistryTest is HarbrTestBase {
         _dispute(id, buyer, exporter);
     }
 
+    // ---------------------------------------------------------------- overdue and default
+
+    function test_overdue_only_after_due_plus_grace_and_leaves_status_flow() public {
+        uint256 id = register(100 * U); // due in 90 days
+        confirmBoth(id);
+        uint64 at = reg.getObligation(id).dueDate + GRACE;
+        vm.warp(at);
+        vm.expectRevert(abi.encodeWithSelector(ObligationRegistry.NotYetOverdue.selector, id, at));
+        reg.markOverdue(id);
+        vm.warp(at + 1);
+        reg.markOverdue(id); // anyone
+        assertEq(uint8(reg.statusOf(id)), uint8(ObligationRegistry.Status.Overdue));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ObligationRegistry.InvalidTransition.selector, id, ObligationRegistry.Status.Overdue, ObligationRegistry.Status.Overdue
+            )
+        );
+        reg.markOverdue(id);
+    }
+
+    function test_default_after_default_window_once() public {
+        uint256 id = register(100 * U);
+        confirmBoth(id);
+        uint64 due = reg.getObligation(id).dueDate;
+        vm.warp(due + GRACE + 1);
+        reg.markOverdue(id);
+        uint64 at = due + GRACE + DEFAULT_AFTER;
+        vm.expectRevert(abi.encodeWithSelector(ObligationRegistry.NotYetDefaulted.selector, id, at));
+        reg.markDefault(id);
+        vm.warp(at + 1);
+        reg.markDefault(id);
+        assertEq(ch.getRecord(exporter).defaulted, 1);
+        assertEq(ch.getRecord(buyer).defaulted, 1);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ObligationRegistry.InvalidTransition.selector, id, ObligationRegistry.Status.Overdue, ObligationRegistry.Status.Overdue
+            )
+        );
+        reg.markDefault(id);
+    }
+
     function test_wire_is_one_time_and_deployer_only() public {
         vm.expectRevert(ObligationRegistry.AlreadyWired.selector);
-        reg.wire(address(1), address(2));
-        ObligationRegistry r2 = new ObligationRegistry(kb);
+        reg.wire(address(1), address(2), address(3));
+        ObligationRegistry r2 = new ObligationRegistry(kb, ch, DEFAULT_AFTER);
         vm.prank(outsider);
         vm.expectRevert(abi.encodeWithSelector(ObligationRegistry.NotAuthorized.selector, outsider));
-        r2.wire(address(1), address(2));
+        r2.wire(address(1), address(2), address(3));
     }
 }

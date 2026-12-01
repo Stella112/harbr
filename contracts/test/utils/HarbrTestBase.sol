@@ -9,14 +9,27 @@ import {ObligationRegistry} from "../../src/ObligationRegistry.sol";
 import {OfferBook} from "../../src/OfferBook.sol";
 import {CollateralController} from "../../src/CollateralController.sol";
 import {Lockbox} from "../../src/Lockbox.sol";
+import {CreditHistory} from "../../src/CreditHistory.sol";
+import {BuyerProgram} from "../../src/BuyerProgram.sol";
+import {DisclosureLog} from "../../src/DisclosureLog.sol";
+import {NaiveInvoiceRegistry} from "../../src/NaiveInvoiceRegistry.sol";
+import {HarbrPoolVault, IRegistryMilestone} from "../../src/HarbrPoolVault.sol";
+import {PqHolderEligibility} from "../../src/PqHolderEligibility.sol";
 import {IERC20Min} from "../../src/lib/SafeToken.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
-/// @notice Deploys and wires HARBR with mocked PQC precompiles and the labelled HarbrTestUSD (6 decimals).
+/// @notice Deploys and wires HARBR v2 with mocked PQC precompiles and the labelled HarbrTestUSD (6 decimals).
 ///         Exact worked-example amounts: U = $1,000 = 1e9 base units, so 100 * U = $100,000 (OPEN_QUESTIONS Q7).
 abstract contract HarbrTestBase is Test {
     address internal constant PQC_VERIFY = 0x0000000000000000000000000000000000000a01;
     address internal constant PQC_KEY_STATUS = 0x0000000000000000000000000000000000000a02;
     uint256 internal constant U = 1_000e6; // $1,000 in hUSD base units (6 decimals)
+    uint256 internal constant CENT = 1e4;
+
+    uint64 internal constant GRACE = 3 days;
+    uint64 internal constant DEFAULT_AFTER = 7 days;
+    uint16 internal constant SHIPPED_BPS = 6000;
+    uint16 internal constant ACCEPTED_BPS = 8000;
 
     address internal exporter = makeAddr("exporter");
     address internal buyer = makeAddr("buyer");
@@ -26,6 +39,7 @@ abstract contract HarbrTestBase is Test {
     address internal auditor = makeAddr("auditor");
     address internal outsider = makeAddr("outsider");
     address internal relayer = makeAddr("relayer");
+    address internal supplierB = makeAddr("supplierB");
 
     MockPQCKeyStatus internal keyStatus = MockPQCKeyStatus(PQC_KEY_STATUS);
     HarbrTestUSD internal usd;
@@ -34,6 +48,11 @@ abstract contract HarbrTestBase is Test {
     OfferBook internal ob;
     CollateralController internal cc;
     Lockbox internal lb;
+    CreditHistory internal ch;
+    BuyerProgram internal prog;
+    DisclosureLog internal dlog;
+    NaiveInvoiceRegistry internal naive;
+    HarbrPoolVault internal pool;
 
     bytes32 internal constant FP_INV001 = keccak256("fingerprint:INV-001 (fictional cocoa invoice)");
     bytes32 internal constant DOC = keccak256("sha256 id of sealed invoice container");
@@ -58,19 +77,38 @@ abstract contract HarbrTestBase is Test {
         vm.warp(1_798_675_200); // 2026-12-31, any fixed time
         vm.etch(PQC_VERIFY, address(new MockPQCVerify()).code);
         vm.etch(PQC_KEY_STATUS, address(new MockPQCKeyStatus()).code);
-        address[8] memory all = [exporter, buyer, carrier, finA, finB, auditor, outsider, relayer];
+        address[9] memory all = [exporter, buyer, carrier, finA, finB, auditor, outsider, relayer, supplierB];
         for (uint256 i; i < all.length; ++i) {
             keyStatus.set(all[i], true, 1, pk(all[i]), true);
         }
 
         usd = new HarbrTestUSD(); // this test contract is the minter
         kb = new KeyBinding();
-        reg = new ObligationRegistry(kb);
+        ch = new CreditHistory(GRACE);
+        reg = new ObligationRegistry(kb, ch, DEFAULT_AFTER);
         ob = new OfferBook(reg);
-        cc = new CollateralController(IERC20Min(address(usd)), reg, ob);
-        lb = new Lockbox(IERC20Min(address(usd)), reg, ob, cc);
-        reg.wire(address(ob), address(lb));
+        address[] memory allowed = new address[](1);
+        allowed[0] = buyer;
+        pool = new HarbrPoolVault(
+            IERC20(address(usd)),
+            new PqHolderEligibility(),
+            IRegistryMilestone(address(reg)),
+            finA, // pool manager key (demo: Financier A's desk)
+            [auditor, finA, finB], // 2-of-3 risk committee (demo keys)
+            HarbrPoolVault.Limits(100 * U, 150 * U, 100 * U),
+            allowed
+        );
+        cc = new CollateralController(IERC20Min(address(usd)), reg, ob, ch, address(pool), SHIPPED_BPS, ACCEPTED_BPS);
+        prog = new BuyerProgram(IERC20Min(address(usd)), reg, address(pool));
+        lb = new Lockbox(IERC20Min(address(usd)), reg, ob, cc, prog, ch, address(pool));
+        dlog = new DisclosureLog(reg);
+        naive = new NaiveInvoiceRegistry();
+        reg.wire(address(ob), address(lb), address(prog));
+        ob.wire(address(pool));
         cc.wire(address(lb));
+        ch.wire(address(lb), address(reg));
+        prog.wire(address(lb));
+        pool.wire(address(cc), address(prog), address(lb));
     }
 
     // ------------------------------------------------------------ mock ML-DSA
@@ -91,13 +129,17 @@ abstract contract HarbrTestBase is Test {
     // ------------------------------------------------------------ flows (all signed calls submitted by the relayer)
 
     function bindAs(address who) internal {
+        bindAsUntil(who, uint64(block.timestamp + 365 days));
+    }
+
+    function bindAsUntil(address who, uint64 validUntil) internal {
         bytes32 kem = keccak256(abi.encodePacked("kem:", who));
         uint256 n = kb.nonces(who);
         uint64 dl = deadline();
-        bytes32 sh = keccak256(abi.encode(kb.BIND_KEY_TYPEHASH(), who, kem, keccak256(pk(who)), n, dl));
+        bytes32 sh = keccak256(abi.encode(kb.BIND_KEY_TYPEHASH(), who, kem, keccak256(pk(who)), validUntil, n, dl));
         _arm();
         vm.prank(relayer);
-        kb.bind(who, kem, n, dl, sign(who, kb.intentDigest(kb.BIND_KEY_TYPEHASH(), sh)));
+        kb.bind(who, kem, validUntil, n, dl, sign(who, kb.intentDigest(kb.BIND_KEY_TYPEHASH(), sh)));
     }
 
     function bindAll() internal {
@@ -107,6 +149,7 @@ abstract contract HarbrTestBase is Test {
         bindAs(finA);
         bindAs(finB);
         bindAs(auditor);
+        bindAs(supplierB);
     }
 
     function registerSigned(address signer, bytes32 fp, uint256 amount) internal returns (uint256) {
@@ -114,9 +157,12 @@ abstract contract HarbrTestBase is Test {
     }
 
     function registerSignedAs(address signer, address exp, bytes32 fp, uint256 amount) internal returns (uint256) {
+        return registerDue(signer, exp, fp, amount, uint64(block.timestamp + 90 days));
+    }
+
+    function registerDue(address signer, address exp, bytes32 fp, uint256 amount, uint64 due) internal returns (uint256) {
         uint256 n = reg.nonces(exp);
         uint64 dl = deadline();
-        uint64 due = uint64(block.timestamp + 90 days);
         bytes32 sh = keccak256(abi.encode(reg.REGISTER_TYPEHASH(), fp, exp, buyer, carrier, amount, due, DOC, n, dl));
         bytes memory s = sign(signer, reg.intentDigest(reg.REGISTER_TYPEHASH(), sh));
         _arm();
@@ -148,8 +194,13 @@ abstract contract HarbrTestBase is Test {
         reg.confirmShipment(id, BL, n, dl, s);
     }
 
+    /// @dev v2 order: carrier ships (Shipped, 60%), then buyer accepts (Accepted, 80%).
     function confirmBoth(uint256 id) internal {
+        confirmShipmentSigned(id, carrier);
         confirmBuyerSigned(id, buyer);
+    }
+
+    function shipOnly(uint256 id) internal {
         confirmShipmentSigned(id, carrier);
     }
 
@@ -159,11 +210,12 @@ abstract contract HarbrTestBase is Test {
 
     function postOffer(uint256 id, address fin, uint256 maxAmount, uint16 rate, uint16 fee, bytes32 salt) internal returns (uint256) {
         bytes32 th = terms(id, fin, maxAmount, rate, fee, salt);
-        bytes32 sealedHash = keccak256(abi.encodePacked("sealed offer container:", fin));
-        uint256 n = ob.nonces(fin);
+        bytes32 sealedHash = keccak256(abi.encodePacked("sealed offer container:", fin, id));
+        address signer = ob.signerFor(fin);
+        uint256 n = ob.nonces(signer);
         uint64 dl = deadline();
         bytes32 sh = keccak256(abi.encode(ob.POST_OFFER_TYPEHASH(), id, sealedHash, th, fin, n, dl));
-        bytes memory s = sign(fin, ob.intentDigest(ob.POST_OFFER_TYPEHASH(), sh));
+        bytes memory s = sign(signer, ob.intentDigest(ob.POST_OFFER_TYPEHASH(), sh));
         _arm();
         vm.prank(relayer);
         return ob.postOffer(id, sealedHash, th, fin, n, dl, s);
@@ -180,9 +232,10 @@ abstract contract HarbrTestBase is Test {
         bytes32 salt
     ) internal {
         bytes32 th = ob.getOffer(offerId).termsHash;
-        uint256 n = ob.nonces(exporter);
+        address exp = reg.getObligation(id).exporter;
+        uint256 n = ob.nonces(exp);
         uint64 dl = deadline();
-        bytes32 sh = keccak256(abi.encode(ob.ACCEPT_OFFER_TYPEHASH(), id, offerId, th, rate, fee, exporter, n, dl));
+        bytes32 sh = keccak256(abi.encode(ob.ACCEPT_OFFER_TYPEHASH(), id, offerId, th, rate, fee, exp, n, dl));
         bytes memory s = sign(signer, ob.intentDigest(ob.ACCEPT_OFFER_TYPEHASH(), sh));
         fin; // financier is implied by the offer
         _arm();
@@ -199,13 +252,17 @@ abstract contract HarbrTestBase is Test {
     }
 
     function drawSigned(address signer, uint256 amount) internal {
-        uint256 n = cc.nonces(exporter);
+        drawFor(signer, exporter, amount);
+    }
+
+    function drawFor(address signer, address exp, uint256 amount) internal {
+        uint256 n = cc.nonces(exp);
         uint64 dl = deadline();
-        bytes32 sh = keccak256(abi.encode(cc.DRAW_TYPEHASH(), exporter, amount, exporter, n, dl));
+        bytes32 sh = keccak256(abi.encode(cc.DRAW_TYPEHASH(), exp, amount, exp, n, dl));
         bytes memory s = sign(signer, cc.intentDigest(cc.DRAW_TYPEHASH(), sh));
         _arm();
         vm.prank(relayer);
-        cc.draw(exporter, amount, exporter, n, dl, s);
+        cc.draw(exp, amount, exp, n, dl, s);
     }
 
     function payAs(address payer, uint256 id, uint256 amount) internal {
@@ -217,7 +274,7 @@ abstract contract HarbrTestBase is Test {
         vm.stopPrank();
     }
 
-    /// @dev Bound parties, $100k obligation confirmed, financier A's 80% / 2% offer accepted, A funded 80.
+    /// @dev Bound parties, $100k obligation shipped and accepted, financier A's 80% / 2% offer accepted, A funded 80.
     function financedObligation() internal returns (uint256 id) {
         bindAll();
         id = register(100 * U);
@@ -225,5 +282,35 @@ abstract contract HarbrTestBase is Test {
         uint256 offerId = postOffer(id, finA, 80 * U, 8000, 200, bytes32("saltA"));
         acceptSigned(exporter, id, offerId, finA, 80 * U, 8000, 200, bytes32("saltA"));
         fundAs(finA, 80 * U);
+    }
+
+    // ------------------------------------------------------------ v2 helpers
+
+    function depositAs(address who, uint256 amount) internal {
+        usd.mint(who, amount);
+        vm.startPrank(who);
+        usd.approve(address(pool), amount);
+        pool.deposit(amount, who);
+        vm.stopPrank();
+    }
+
+    function fundProgramAs(address fin, uint256 amount) internal {
+        usd.mint(fin, amount);
+        vm.startPrank(fin);
+        usd.approve(address(prog), amount);
+        prog.fund(amount);
+        vm.stopPrank();
+    }
+
+    /// @dev Register (due in `dueIn`), ship and accept an obligation for `exp`.
+    function acceptedObligation(address exp, bytes32 fp, uint256 amount, uint64 dueIn) internal returns (uint256 id) {
+        id = registerDue(exp, exp, fp, amount, uint64(block.timestamp) + dueIn);
+        confirmBoth(id);
+    }
+
+    /// @dev Pays an Accepted (unfinanced) obligation in full, on time: builds credit history.
+    function paidHistoryObligation(address exp, bytes32 fp) internal returns (uint256 id) {
+        id = acceptedObligation(exp, fp, 1 * U, 30 days);
+        payAs(buyer, id, 1 * U);
     }
 }

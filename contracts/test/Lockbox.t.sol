@@ -42,7 +42,7 @@ contract LockboxTest is HarbrTestBase {
 
     function test_paid_set_once() public {
         payAs(buyer, id, 100 * U);
-        expectNext(abi.encodeWithSelector(Lockbox.NotFinanced.selector, id, ObligationRegistry.Status.Paid));
+        expectNext(abi.encodeWithSelector(Lockbox.NotPayable.selector, id, ObligationRegistry.Status.Paid));
         payAs(buyer, id, 1);
     }
 
@@ -64,7 +64,7 @@ contract LockboxTest is HarbrTestBase {
         usd.mint(buyer, 1 * U);
         vm.startPrank(buyer);
         usd.approve(address(lb), 1 * U);
-        vm.expectRevert(abi.encodeWithSelector(Lockbox.NotFinanced.selector, id, ObligationRegistry.Status.Disputed));
+        vm.expectRevert(abi.encodeWithSelector(Lockbox.NotPayable.selector, id, ObligationRegistry.Status.Disputed));
         lb.pay(id, 1 * U);
         vm.stopPrank();
     }

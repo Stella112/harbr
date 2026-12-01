@@ -57,7 +57,7 @@ contract OfferBookTest is HarbrTestBase {
 
     function test_offer_on_unconfirmed_obligation_reverts() public {
         uint256 id2 = registerSigned(exporter, keccak256("fp INV-002"), 10 * U);
-        expectNext(abi.encodeWithSelector(OfferBook.ObligationNotConfirmed.selector, id2));
+        expectNext(abi.encodeWithSelector(OfferBook.NotOfferable.selector, id2, ObligationRegistry.Status.Draft));
         postOffer(id2, finA, 8 * U, 8000, 200, bytes32("s"));
     }
 

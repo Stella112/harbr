@@ -22,7 +22,7 @@ contract AuditStage1Test is HarbrTestBase {
         vm.expectRevert(CollateralController.AlreadyWired.selector);
         cc.wire(address(0xBEEF));
 
-        CollateralController c2 = new CollateralController(cc.token(), reg, ob);
+        CollateralController c2 = new CollateralController(cc.token(), reg, ob, ch, address(pool), SHIPPED_BPS, ACCEPTED_BPS);
         vm.prank(outsider);
         vm.expectRevert(abi.encodeWithSelector(CollateralController.NotAuthorized.selector, outsider));
         c2.wire(address(0xBEEF));
@@ -33,13 +33,13 @@ contract AuditStage1Test is HarbrTestBase {
     }
 
     function test_S1_1_registry_wire_is_deployer_only_and_one_time() public {
-        ObligationRegistry r2 = new ObligationRegistry(kb);
+        ObligationRegistry r2 = new ObligationRegistry(kb, ch, DEFAULT_AFTER);
         vm.prank(outsider);
         vm.expectRevert(abi.encodeWithSelector(ObligationRegistry.NotAuthorized.selector, outsider));
-        r2.wire(address(1), address(2));
-        r2.wire(address(1), address(2));
+        r2.wire(address(1), address(2), address(5));
+        r2.wire(address(1), address(2), address(5));
         vm.expectRevert(ObligationRegistry.AlreadyWired.selector);
-        r2.wire(address(3), address(4));
+        r2.wire(address(3), address(4), address(6));
     }
 
     function test_S1_1_markFinanced_markPaid_repay_are_contract_only() public {
@@ -77,7 +77,7 @@ contract AuditStage1Test is HarbrTestBase {
         uint256 o = postOffer(id, finA, type(uint128).max, rate, 0, bytes32("s"));
         acceptSigned(exporter, id, o, finA, type(uint128).max, rate, 0, bytes32("s"));
         uint256 cap = cc.capOf(id);
-        assertEq(cap, uint256(amount) * rate / 10_000);
+        assertEq(cap, uint256(amount) * (rate < ACCEPTED_BPS ? rate : ACCEPTED_BPS) / 10_000); // min(milestone 80%, offer rate)
         assertLe(cap, amount);
     }
 
