@@ -49,7 +49,7 @@ describe("intents", () => {
     // CreateProgram: both signers' nonces are inside the message; SetRisk: the pool's riskNonce (2-of-3 committee).
     const multi: Record<string, string[]> = {
       CreateProgram: ["financierNonce", "deadline"], SetRisk: ["riskNonce", "deadline"],
-      IssueCreditNote: ["buyerNonce", "deadline"], ResolveDispute: ["buyerNonce", "deadline"],
+      IssueCreditNote: ["buyerNonce", "deadline"], ResolveDispute: ["buyerNonce", "deadline"], AgentCall: ["agentNonce", "deadline"],
     };
     for (const n of INTENT_NAMES) {
       const f = intentFields(n).map((x) => x.name);

@@ -49,6 +49,8 @@ export const INTENT_TYPES = {
     "ResolveDispute(uint256 obligationId,uint8 outcome,uint256 amountAdjust,bytes32 resolutionHash,uint256 sellerNonce,uint256 buyerNonce,uint64 deadline)",
   // revealsHash = keccak256(abi.encode(Reveal[] {offerId, rateBps, feeBps, maxAmount, salt, shareBps}))
   AcceptSyndicate: "AcceptSyndicate(uint256 obligationId,bytes32 revealsHash,address exporter,uint256 nonce,uint64 deadline)",
+  // erc3643/src/MultisigAgent.sol: 2 of 3 committee members sign the same exact agent call; dataHash = keccak256(calldata)
+  AgentCall: "AgentCall(address target,bytes32 dataHash,uint256 agentNonce,uint64 deadline)",
 } as const;
 
 export type IntentName = keyof typeof INTENT_TYPES;

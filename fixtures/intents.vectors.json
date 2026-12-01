@@ -273,6 +273,18 @@
       },
       "structHash": "0x900dcf5f7398de54110d17c93737f8eceedbb4284e2309ce4c2f1cef2cae5244",
       "digest": "0xfdd7d09601198c4d2ebd71ab23028faaea2529c40d8f5034081c28a35577b799"
+    },
+    "AgentCall": {
+      "typeString": "AgentCall(address target,bytes32 dataHash,uint256 agentNonce,uint64 deadline)",
+      "typehash": "0x7fc3b26dc301fe31629b956ad8c3c72f7f75820b6a7b1797d301aad36419d4f8",
+      "values": {
+        "target": "0x0000000000000000000000000000000000001000",
+        "dataHash": "0xad14fc58362bb92df8d64cd1b4b2d19214817855c151f894722da8c38566f117",
+        "agentNonce": "100000000002",
+        "deadline": "1798675203"
+      },
+      "structHash": "0x9a3ae855676c5024e55ba317e08b325f4f02cf6d1cd54a0398474f99ca4b548a",
+      "digest": "0xeec0ec8a211330a431d1be3a3ec525fb9afa593dceccb91d8a7d2d6334fdcc66"
     }
   },
   "fingerprints": {

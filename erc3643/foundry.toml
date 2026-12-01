@@ -1,0 +1,33 @@
+# HARBR ERC-3643 participation token (description 5.9 / CLAUDE.md §8.5).
+# A separate Foundry project because the ERC-3643 reference implementation (T-REX v4.1.6) and ONCHAINID are GPL-3.0.
+# They are used UNMODIFIED through the QoreChain Asset Kit submodule (lib/qorechain-asset-kit, pinned 7b12e4d).
+#   src/MultisigAgent.sol  — MIT, HARBR's own 2-of-3 ML-DSA agent; talks to T-REX only through calls (no T-REX import)
+#   src/AssetKitBuild.sol  — Apache-2.0 Asset Kit guard + module pulled into the build so their artifacts exist
+#   test/, script/         — GPL-3.0-or-later (they compile together with T-REX); see LICENSE-NOTICE.md
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = ["lib"]
+auto_detect_solc = true
+optimizer = true
+optimizer_runs = 200
+evm_version = "cancun"
+allow_paths = ["../contracts"]
+remappings = [
+  "lib/qorechain-asset-kit/contracts/lib/T-REX/:@openzeppelin/contracts/=lib/qorechain-asset-kit/contracts/lib/openzeppelin-contracts-v4/contracts/",
+  "lib/qorechain-asset-kit/contracts/lib/T-REX/:@openzeppelin/contracts-upgradeable/=lib/qorechain-asset-kit/contracts/lib/openzeppelin-contracts-upgradeable-v4/contracts/",
+  "lib/qorechain-asset-kit/contracts/lib/onchain-id/:@openzeppelin/contracts/=lib/qorechain-asset-kit/contracts/lib/openzeppelin-contracts-v4/contracts/",
+  "lib/qorechain-asset-kit/contracts/lib/openzeppelin-contracts-upgradeable-v4/:@openzeppelin/contracts/=lib/qorechain-asset-kit/contracts/lib/openzeppelin-contracts-v4/contracts/",
+  "forge-std/=lib/qorechain-asset-kit/contracts/lib/forge-std/src/",
+  "@openzeppelin/contracts/=lib/qorechain-asset-kit/contracts/lib/openzeppelin-contracts/contracts/",
+  "T-REX/=lib/qorechain-asset-kit/contracts/lib/T-REX/contracts/",
+  "@onchain-id/solidity/=lib/qorechain-asset-kit/contracts/lib/onchain-id/",
+  "asset-kit/=lib/qorechain-asset-kit/contracts/src/",
+  "harbr/=../contracts/src/",
+  "harbr-test/=../contracts/test/",
+]
+
+[rpc_endpoints]
+diana = "https://evm-testnet.qore.host"
