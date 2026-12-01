@@ -453,3 +453,21 @@ Plan approved by Maris ("try everything", host on Maris's VPS). Change orders ad
 - **Plaintext check (DoD 3):** 53 files in vault-store and all service logs grepped for 9 plaintext markers (invoice parties, cocoa lines, IRN, BL PDF header, offer fields): **0 hits**.
 - **Stage 2 audit source:** docs/audit/HARBR-v2-audit.sol (108 KB paste) and HARBR-v2-flattened.sol (242 KB; compiles stand-alone, "Compiler run successful!").
 - **Tests:** forge 131/131; pq 19, chain 21, seal 16, vault 11, relayer 21; all packages and apps typecheck.
+
+## 8.3 VPS deploy (2026-12-01)
+- **Host:** Maris's "Firstbell" VPS, 56.125.248.192 (AWS, Ubuntu 24.04). The deploy key `harbr-deploy` was added by Maris for user `ubuntu`. The host is shared: nginx already serves keepflow.site and kittora.xyz, and a container holds port 8788.
+- **HARBR added beside them:**
+  - Node 22.23.5 and pnpm 10.34.6; user `harbr`; `/opt/harbr` copied from `git ls-files`; `.env` over SSH (mode 600);
+  - vault on :8797 and relayer on :8798 (8788 was taken);
+  - nginx site `harbr` for 56.125.248.192.sslip.io only (`nginx -t` passed before reload);
+  - Let's Encrypt cert `harbr` via the existing webroot, using the existing account and renew timer;
+  - basic auth `judge`, with the password only in `.env`.
+- **Fix:** `next build` on the server failed ("Could not find the Next.js package") until `turbopack.root` was set to the repo root in apps/web/next.config.ts.
+- **Checked:**
+  - relayer/vault health, `/evidence` and `evidence.json` return 200; `/` and `/api/demo-keys` return 401 without login;
+  - keepflow.site and kittora.xyz still return 200;
+  - the demo mnemonics appear in **0** public static files (all 8 roles);
+  - the relayer window renewed by the timer (live, 100 txs, 17,274 blocks) after adding curl retries;
+  - **`npm run judge` against the hosted vault: 16/16 PASS**;
+  - `/evidence` at 375 px phone width: no horizontal scroll, and the visitor decrypt fails NOT_A_RECIPIENT.
+- **Local relayer stopped:** only one relayer may use the RELAYER key.

@@ -10,7 +10,7 @@ WorkingDirectory=/opt/harbr/apps/web
 Environment=NODE_ENV=production
 Environment=PORT=3210
 Environment=HARBR_DEMO_KEYS=on
-ExecStart=/opt/harbr/node_modules/.bin/next start -p 3210 -H 127.0.0.1
+ExecStart=/usr/bin/node /opt/harbr/apps/web/node_modules/next/dist/bin/next start -p 3210 -H 127.0.0.1
 Restart=always
 RestartSec=3
 NoNewPrivileges=true

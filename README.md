@@ -26,16 +26,16 @@ Built for the QoreChain Developer Fest "Build Before Q-Day" (Encrypted Apps). **
 ```bash
 git clone --recurse-submodules https://github.com/Stella112/harbr && cd harbr
 pnpm install && pnpm --filter "./packages/*" build
-VAULT_URL=https://<demo-host>/vault npm run judge   # 16 checks → "16/16 PASS"
+VAULT_URL=https://56.125.248.192.sslip.io/vault npm run judge   # 16 checks → "16/16 PASS"
 ```
 
 It re-proves each on-chain refusal by replaying the recorded transaction with `eth_call` at the block before it was mined. It also shows that a freshly generated key cannot open the sealed packs in the vault.
 
-**2. Open the public evidence page:** `https://<demo-host>/evidence`.
+**2. Open the public evidence page:** `https://56.125.248.192.sslip.io/evidence`.
 - Every scenario links to its transaction on the explorer.
 - Press **"Try to open it in this browser"**: your browser makes its own ML-KEM key and fails to decrypt a sealed pack.
 
-**3. Run the interactive demo** at `https://<demo-host>/` (judge login in the submission notes). Pick a role, which signs you in with QoreSign, then press the step buttons 1 → 13. Each click signs in *your* browser and lands on Diana.
+**3. Run the interactive demo** at `https://56.125.248.192.sslip.io/` (judge login in the submission notes). Pick a role, which signs you in with QoreSign, then press the step buttons 1 → 13. Each click signs in *your* browser and lands on Diana.
 
 **Run it locally instead:**
 

@@ -24,5 +24,10 @@ for (const r of ROLES) {
 }
 const out = resolve(ROOT, "apps/web/.env.local");
 writeFileSync(out, lines.join("\n") + "\n");
-const ignored = execSync(`git check-ignore -v "${out}"`, { cwd: ROOT }).toString().trim();
-console.log(`wrote apps/web/.env.local (${ROLES.length} roles, server-only); git-ignored: ${ignored ? "yes" : "NO!"}`);
+let ignored = "no git here (deployed copy)";
+try {
+  ignored = execSync(`git check-ignore -v "${out}"`, { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"] }).toString().trim() ? "yes" : "NO!";
+} catch {
+  /* not a git checkout (VPS copy from git ls-files): nothing to check */
+}
+console.log(`wrote apps/web/.env.local (${ROLES.length} roles, server-only); git-ignored: ${ignored}`);

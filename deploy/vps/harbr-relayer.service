@@ -7,9 +7,9 @@ Wants=network-online.target
 [Service]
 User=harbr
 WorkingDirectory=/opt/harbr/apps/relayer
-Environment=RELAYER_PORT=8788
+Environment=RELAYER_PORT=8798
 Environment=RELAYER_CORS_ORIGIN=*
-ExecStart=/opt/harbr/node_modules/.bin/tsx src/main.ts
+ExecStart=/usr/bin/node --import tsx src/main.ts
 Restart=always
 RestartSec=3
 NoNewPrivileges=true

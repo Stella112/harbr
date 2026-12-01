@@ -7,8 +7,9 @@ Wants=network-online.target
 [Service]
 User=harbr
 WorkingDirectory=/opt/harbr/apps/vault
-Environment=VAULT_PORT=8787
-ExecStart=/opt/harbr/node_modules/.bin/tsx src/main.ts
+Environment=VAULT_PORT=8797
+Environment=VAULT_STORE=/opt/harbr/vault-store
+ExecStart=/usr/bin/node --import tsx src/main.ts
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
