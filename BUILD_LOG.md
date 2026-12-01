@@ -471,3 +471,8 @@ Plan approved by Maris ("try everything", host on Maris's VPS). Change orders ad
   - **`npm run judge` against the hosted vault: 16/16 PASS**;
   - `/evidence` at 375 px phone width: no horizontal scroll, and the visitor decrypt fails NOT_A_RECIPIENT.
 - **Local relayer stopped:** only one relayer may use the RELAYER key.
+
+## Hosted demo opened to everyone (2026-12-01)
+- Maris asked to remove the login ("everyone should access"). Basic auth was removed from the nginx site (`nginx -t` passed before reload), `/etc/nginx/harbr.htpasswd` deleted, and the now-unused password removed from both `.env` files.
+- Checked: `/`, `/evidence` and `/api/siwq` return 200; keepflow.site and kittora.xyz still return 200.
+- Trade-off, documented in LIMITS.md and THREAT_MODEL.md: any visitor can act as a demo role and read demo documents, bounded by the relayer rate limit and testnet-only funds.

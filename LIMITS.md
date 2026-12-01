@@ -37,5 +37,5 @@
 - **Pool redemption amounts are exact on a fresh pool.** After earlier runs, up to one cent of rounding dust remains in the vault, so later runs can differ by ±$0.01. This is checked and reported.
 - **Foundry cannot execute QoreChain precompiles**, so unit tests mock them (`vm.etch`). The real precompile path is proven by the live tests and demo runs on Diana.
 - **The relayer window** lasts at most 17,280 blocks (about 6 h) and 100 transactions. A timer renews it every 5 h on the VPS.
-- **The hosted demo needs the testnet demo keys in the browser** for client-side signing and decryption. They are served by `/api/demo-keys` behind HTTP basic auth, never in the static bundle or in git, and can be rotated after judging.
+- **The hosted demo is open to everyone and serves the testnet demo keys to the browser** (`/api/demo-keys`) so that signing and decryption stay client-side. They are never in the static bundle or in git. Anyone can act as any demo role and read every demo document; the relayer's rate limit and testnet-only, valueless funds bound the impact. The keys can be rotated after judging.
 - **The Contract Auditor is an AI tool.** Its two reports are an aid, not a formal audit.

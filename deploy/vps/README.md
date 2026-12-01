@@ -9,7 +9,7 @@
 | Web | `harbr-web.service`: Next.js production server on 127.0.0.1:3210. Demo keys are server-only (`apps/web/.env.local`, mode 600) |
 | Window | `harbr-window.timer` runs every 5 h, calling `POST /v1/window/renew` on the relayer, which opens the window inside its own queue |
 | TLS + routing | `/etc/nginx/sites-enabled/harbr` from `nginx-harbr.conf`. Let's Encrypt cert `harbr` via the existing webroot `/var/www/firstbell-acme`, renewed by the existing `firstbell-cert-renew.timer` |
-| Access | **Public:** `/evidence`, `/evidence.json`, `/_next/static/*`, `/vault/*`, `/relayer/*`. **Basic auth** (user `judge`): the demo and `/api/demo-keys`. The password lives only in the git-ignored `.env` (`HARBR_DEMO_BASIC_PASS`). |
+| Access | **Everything is public** (Maris's decision, 1 Dec 2026): the demo, `/api/demo-keys` (testnet demo keys), `/evidence`, `/vault/*`, `/relayer/*`. The relayer's rate limit and testnet-only funds bound abuse. |
 
 All services use `Restart=always`. Port 8788 was already taken by another app's container on this host, hence 8797/8798.
 

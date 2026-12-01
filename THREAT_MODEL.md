@@ -30,6 +30,6 @@
 **Residual risks (accepted for a testnet demo):**
 - Metadata is visible (LIMITS.md).
 - EVM transaction signatures are classical.
-- The hosted demo hands testnet demo keys to authenticated browsers.
+- The hosted demo is open: it hands the testnet demo keys to any visitor's browser, so anyone can act as a demo role (bounded by the relayer rate limit and valueless testnet funds).
 - Single relayer instance.
 - AI-generated audit, not a formal one.

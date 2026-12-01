@@ -35,7 +35,7 @@ It re-proves each on-chain refusal by replaying the recorded transaction with `e
 - Every scenario links to its transaction on the explorer.
 - Press **"Try to open it in this browser"**: your browser makes its own ML-KEM key and fails to decrypt a sealed pack.
 
-**3. Run the interactive demo** at `https://56.125.248.192.sslip.io/` (judge login in the submission notes). Pick a role, which signs you in with QoreSign, then press the step buttons 1 → 13. Each click signs in *your* browser and lands on Diana.
+**3. Run the interactive demo** at `https://56.125.248.192.sslip.io/` (open to everyone, no login). Pick a role, which signs you in with QoreSign, then press the step buttons 1 → 13. Each click signs in *your* browser and lands on Diana.
 
 **Run it locally instead:**
 
