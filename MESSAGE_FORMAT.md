@@ -44,6 +44,18 @@ Replay protection:
 | SetRisk | HarbrPoolVault | `SetRisk(uint256 maxPerExporter,uint256 maxPerBuyer,uint256 maxSingle,bytes32 buyersHash,uint256 riskNonce,uint64 deadline)` |
 | Disclose | DisclosureLog | `Disclose(uint256 obligationId,address from,address to,bytes32 envelopeHash,uint8 kind,uint256 requestId,uint256 nonce,uint64 deadline)` |
 | RequestFullPack | DisclosureLog | `RequestFullPack(uint256 obligationId,address requester,bytes32 reasonHash,uint256 nonce,uint64 deadline)` |
+| ConfirmDelivery (v3) | ObligationRegistry | `ConfirmDelivery(uint256 obligationId,bytes32 fingerprint,bytes32 podHash,address carrier,uint256 nonce,uint64 deadline)` |
+| IssueCreditNote (v3, seller + buyer) | ObligationRegistry | `IssueCreditNote(uint256 obligationId,uint256 amount,bytes32 reasonHash,uint256 sellerNonce,uint256 buyerNonce,uint64 deadline)` |
+| ResolveDispute (v3, seller + buyer) | ObligationRegistry | `ResolveDispute(uint256 obligationId,uint8 outcome,uint256 amountAdjust,bytes32 resolutionHash,uint256 sellerNonce,uint256 buyerNonce,uint64 deadline)` |
+| AcceptSyndicate (v3) | OfferBook | `AcceptSyndicate(uint256 obligationId,bytes32 revealsHash,address exporter,uint256 nonce,uint64 deadline)` |
+| SetRisk (v3: verified by PoolCommittee) | PoolCommittee | as above |
+| AgentCall (v3, 2 of 3) | MultisigAgent (`erc3643/`) | `AgentCall(address target,bytes32 dataHash,uint256 agentNonce,uint64 deadline)` |
+
+v3 derived fields:
+- `revealsHash = keccak256(abi.encode(Reveal[]))`, where `Reveal = (uint256 offerId, uint16 rateBps, uint16 feeBps, uint256 maxAmount, bytes32 salt, uint16 shareBps)`. Shares sum to 10000.
+- ResolveDispute `outcome`: 1 = resume (back to the pre-dispute state, face − `amountAdjust`), 2 = cancel (final).
+- AgentCall `dataHash = keccak256(calldata)` of the exact token or identity-registry call. The two signers must be distinct committee members.
+- `reasonHash`, `podHash`, `resolutionHash` and the dispute `reasonHash` are the ids (`sha256`) of the sealed credit-note, proof-of-delivery, resolution and evidence containers.
 
 Derived fields:
 - `termsHash = keccak256(abi.encode(obligationId, financier, maxAmount, rateBps, feeBps, salt))`. This is the offer commitment. The terms themselves travel sealed to the exporter only.
@@ -94,3 +106,8 @@ QoreSeal envelopes are not signed, so HARBR wraps each one. The binary layout us
   - `harbr/offer`, `harbr/program-terms` and `harbr/history-pack`.
 
 The vault (`apps/vault`) stores only containers that parse, whose envelope parses and whose signature verifies against the sender's registered key. It refuses everything else.
+
+**v3 epoch batches** (auditor rotating group keys): purpose `harbr/epoch-batch`.
+- The container's payload is a QoreSeal **batch blob** (`sealBatch`), encrypted under a group *epoch key*, instead of a per-recipient envelope. The vault checks it with QoreSeal's `parseBatchHeader` and the same ML-DSA signature.
+- Epoch keys themselves travel in ordinary QoreSeal envelopes (`EpochKeyManager.distribution()`, purpose `harbr/auditor-epoch`) sealed to the current members.
+- A member removed at a rotation cannot open later epochs.

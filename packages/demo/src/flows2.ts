@@ -166,6 +166,8 @@ export async function newObligation(
     txs.push(s.tx);
     if (a.accept !== false) txs.push(await confirmByBuyer(ctx, id));
   }
+  const bad = txs.find((t) => t.status !== "success");
+  if (bad) throw new Error(`setup of obligation ${id} failed: ${bad.decodedError ?? bad.error ?? bad.http}`);
   return { id, doc, bl, txs, dueDate: due };
 }
 

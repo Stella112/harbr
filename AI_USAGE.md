@@ -27,6 +27,12 @@ HARBR is built by Claude Code (Anthropic, model Claude Opus 5.5) acting as sole 
   - deployed v2 on Diana and ran all 13 scenarios headless (52/52);
   - built the judge kit (16/16), the QoreSign login, the public evidence page, the VPS deployment files, the docs, CI and the CBOM.
   Claude found and fixed its own gaps along the way: the vector test did not compare against the contract constants, and the relayer read the wrong field for two-signer intents.
+- 2026-12-01/02 · v3: Maris compared HARBR with the full product description and asked to "build what is left" (keeping hUSD). Claude planned it (approved by Maris), then:
+  - built the pool, program and profile pages, QoreSign message proofs and the Vercel deployment;
+  - wrote the v3 contracts (carrier delivery, credit notes, disputes, 60/40 syndication, PoolCommittee) and the ERC-3643 `MultisigAgent` over unmodified T-REX via the Asset Kit (153 + 7 forge tests);
+  - added auditor epoch keys with QoreSeal's `EpochKeyManager`;
+  - redeployed v3 on Diana and re-ran every scenario; extended the judge kit and the docs.
+  A v3 run failed (Lockbox payments ran out of gas at a 300k cap Claude had set for holder transactions); Claude diagnosed it from the receipts, raised the cap, cleaned up the open obligations and re-ran.
 
 ## What the AI did not do
 - It did not hold or see real funds. Testnet demo keys live only in a git-ignored `.env` and are never printed.

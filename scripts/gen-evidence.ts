@@ -8,9 +8,12 @@ import { ROOT } from "./lib/env.ts";
 const d = JSON.parse(readFileSync(resolve(ROOT, "deployments/diana.json"), "utf8"));
 const dir = resolve(ROOT, "deployments/demo-runs");
 const file = process.env.RUN ? `${process.env.RUN}.json` : readdirSync(dir)
-  .filter((f) => f.endsWith(".json")).map((f) => ({ f, t: statSync(resolve(dir, f)).mtimeMs, v: JSON.parse(readFileSync(resolve(dir, f), "utf8")).version }))
-  .filter((x) => x.v === "v2").sort((a, b) => b.t - a.t)[0]!.f;
+  .filter((f) => f.endsWith(".json")).map((f) => ({ f, t: statSync(resolve(dir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(dir, f), "utf8")) }))
+  .filter((x) => x.j.version === "v2" && x.j.pay && x.j.scenario16 && x.j.scenario18).sort((a, b) => b.t - a.t)[0]!.f;
 const r = JSON.parse(readFileSync(resolve(dir, file), "utf8"));
+// scenario 17 may come from its own run (demo.ts --only=17)
+const er = r.scenario17 ? r : readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => ({ t: statSync(resolve(dir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(dir, f), "utf8")) }))
+  .filter((x) => x.j.scenario17).sort((a, b) => b.t - a.t)[0]?.j;
 
 type Tx = { label: string; hash?: string; status?: string; error?: string };
 const t = (label: string, x: any): Tx => ({ label, hash: x?.txHash, status: x?.status, error: x?.decodedError });
@@ -32,6 +35,11 @@ const scenarios = [
   { n: "11", title: "Buyer program: early payment on the $50k invoice", expected: "Supplier receives $49,260.28", txs: [t("create program (buyer + financier)", r.scenario11?.create), t("approve 3 payables (one tx)", r.scenario11?.approve), t("early payment", r.scenario11?.early)] },
   { n: "12", title: "Pool funds a draw and is repaid with a fee", expected: "Share value up; A and B redeem exact amounts", txs: [...many("deposit A", r.scenario12?.depA?.txs), ...many("deposit B", r.scenario12?.depB?.txs), t("pool-funded draw", r.scenario12?.draw), ...many("buyer pays", r.scenario12?.pay?.txs), ...many("redeem A", r.scenario12?.redeemA?.txs), ...many("redeem B", r.scenario12?.redeemB?.txs)] },
   { n: "13", title: "Pool pull above the buyer exposure limit", expected: "Reverts ExposureLimit", txs: [t("committee lowers buyer limit (2 of 3)", r.scenario13?.setLow), t("pool-backed draw", r.scenario13?.refused), t("committee restores limit", r.scenario13?.restore)] },
+  { n: "14", title: "Carrier confirms delivery; $10k credit note (seller + buyer) on a $100k invoice with $80k drawn", expected: "Face $90k; MarginShortfall $8k; new draws refused", txs: [t("confirm delivery (carrier)", r.scenario14?.delivered), t("credit note (seller + buyer)", r.scenario14?.credit), t("draw while short", r.scenario14?.blocked)] },
+  { n: "15", title: "Buyer opens a dispute with sealed evidence; seller + buyer resolve it", expected: "Leaves the limit; resumes with a $5k adjustment", txs: [t("open dispute (buyer)", r.scenario15?.opened), t("resolve (seller + buyer)", r.scenario15?.resolved)] },
+  { n: "16", title: "$60k draw split 60/40 between A and B, repaid at 2%", expected: "A $36,720, B $24,480", txs: [t("accept syndicate", r.scenario16?.accept), ...many("fund", r.scenario16?.fund), t("draw $60,000", r.scenario16?.draw), ...many("buyer pays", r.scenario16?.pay?.tx?.txs)] },
+  { n: "17", title: "Auditor group (epoch) keys: AUDITOR_B removed at rotation", expected: "Client-side: B reads epoch 1, fails on epoch 2", txs: [], note: er ? `Client-side, no tx. Vault ids: epoch-1 key ${er.scenario17.ids.key1Id}, epoch-2 key ${er.scenario17.ids.key2Id}, epoch-2 totals ${er.scenario17.ids.totals2Id}. AUDITOR_B on epoch 2: ${er.scenario17.AUDITOR_B["epoch-2 totals"]}` : "not run yet" },
+  { n: "18", title: "ERC-3643 participation token for the financed receivable, 2-of-3 ML-DSA agent", expected: "Mint and forced transfer with 2 signatures; forged signature and non-eligible holder refused", txs: [...(r.scenario18?.steps ?? []).map((s: any) => t(s.label, s))] },
 ];
 
 const out = {

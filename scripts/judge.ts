@@ -18,9 +18,13 @@ const runsDir = resolve(ROOT, "deployments/demo-runs");
 const runFile = process.env.RUN
   ? `${process.env.RUN}.json`
   : readdirSync(runsDir).filter((f) => f.endsWith(".json") && !f.includes("-ui")).map((f) => ({ f, t: statSync(resolve(runsDir, f)).mtimeMs }))
-      .filter(({ f }) => JSON.parse(readFileSync(resolve(runsDir, f), "utf8")).version === "v2").sort((a, b) => b.t - a.t)[0]?.f;
-if (!runFile) throw new Error("no v2 demo run in deployments/demo-runs");
+      .filter(({ f }) => { const j = JSON.parse(readFileSync(resolve(runsDir, f), "utf8")); return j.version === "v2" && j.pay && j.scenario16 && j.scenario18; })
+      .sort((a, b) => b.t - a.t)[0]?.f;
+if (!runFile) throw new Error("no complete v3 demo run (scenarios 1-16 and 18) in deployments/demo-runs");
 const run = JSON.parse(readFileSync(resolve(runsDir, runFile), "utf8"));
+// scenario 17 (auditor epoch keys) may come from its own run (demo.ts --only=17)
+const epochRun = run.scenario17 ? run : readdirSync(runsDir).filter((f) => f.endsWith(".json")).map((f) => ({ f, t: statSync(resolve(runsDir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(runsDir, f), "utf8")) }))
+  .filter(({ j }) => j.scenario17).sort((a, b) => b.t - a.t)[0]?.j;
 const USD = 1_000_000n;
 
 let pass = 0, fail = 0;
@@ -75,7 +79,8 @@ await safe("wiring", async () => {
 });
 await safe("typehashes", async () => {
   const th = (s: string) => keccak256(toHex(s));
-  const pairs: [string, string, string][] = [["KeyBinding", "BIND_KEY_TYPEHASH", "BindKey"], ["ObligationRegistry", "REGISTER_TYPEHASH", "RegisterObligation"], ["CollateralController", "DRAW_TYPEHASH", "Draw"], ["BuyerProgram", "CREATE_PROGRAM_TYPEHASH", "CreateProgram"], ["HarbrPoolVault", "SET_RISK_TYPEHASH", "SetRisk"], ["DisclosureLog", "DISCLOSE_TYPEHASH", "Disclose"]];
+  const pairs: [string, string, string][] = [["KeyBinding", "BIND_KEY_TYPEHASH", "BindKey"], ["ObligationRegistry", "REGISTER_TYPEHASH", "RegisterObligation"], ["CollateralController", "DRAW_TYPEHASH", "Draw"], ["BuyerProgram", "CREATE_PROGRAM_TYPEHASH", "CreateProgram"], ["PoolCommittee", "SET_RISK_TYPEHASH", "SetRisk"], ["DisclosureLog", "DISCLOSE_TYPEHASH", "Disclose"],
+    ["ObligationRegistry", "CONFIRM_DELIVERY_TYPEHASH", "ConfirmDelivery"], ["ObligationRegistry", "CREDIT_NOTE_TYPEHASH", "IssueCreditNote"], ["ObligationRegistry", "RESOLVE_DISPUTE_TYPEHASH", "ResolveDispute"], ["OfferBook", "ACCEPT_SYNDICATE_TYPEHASH", "AcceptSyndicate"]];
   const bad = [];
   for (const [c, fn, name] of pairs) if ((await rd<Hex>(c, fn)) !== th(INTENT_TYPES[name as keyof typeof INTENT_TYPES])) bad.push(name);
   check("on-chain intent typehashes equal packages/pq (byte-identical signing)", bad.length === 0, bad.join(","));
@@ -100,6 +105,10 @@ await revertProof("forged buyer acceptance refused: BadSignature", run.forged?.f
 await revertProof("Shipped milestone: $65,000 refused, OverLimit($65,000 > $60,000)", run.scenario9?.over?.txHash, (e) => e === "OverLimit(65000000000, 60000000000)");
 await revertProof("pool pull above the buyer exposure limit refused: ExposureLimit(buyer)", run.scenario13?.refused?.txHash, (e) => e.startsWith(`ExposureLimit(0x${Buffer.from("buyer").toString("hex")}`));
 
+await revertProof("credit-note margin shortfall blocks new draws: OverLimit($0.000001 > $0)", run.scenario14?.blocked?.txHash, (e) => e === "OverLimit(1, 0)");
+await revertProof("ERC-3643 agent: forged second ML-DSA signature refused: BadSignature", run.scenario18?.forged?.txHash, (e) => e === "BadSignature()");
+await revertProof("ERC-3643 compliance: transfer to a holder with no PQ key or identity refused", run.scenario18?.refused?.txHash, () => true);
+
 // 4 ─ money results from receipts
 await safe("waterfall", async () => {
   const pays = (await Promise.all((run.pay?.txs ?? []).map((t: any) => events(t.txHash)))).flat().filter((e) => e.event === "Payment");
@@ -123,6 +132,32 @@ await safe("credit", async () => {
   check("portable credit history: exporter is Tier 1 (≥3 on time, no defaults) — includes labelled demo history", tier === 1 && Number(r.defaulted) === 0, `paidOnTime ${r.paidOnTime} · defaulted ${r.defaulted}`);
 });
 
+await safe("credit note", async () => {
+  const ev = await events(run.scenario14.credit.txHash);
+  const cn = ev.find((e) => e.event === "CreditNoteIssued"), ms = ev.find((e) => e.event === "MarginShortfall");
+  check("credit note (seller + buyer ML-DSA): $10,000 off → face $90,000, MarginShortfall $8,000", !!cn && !!ms && BigInt(cn.args.amount!) === 10_000n * USD && BigInt(cn.args.newFace!) === 90_000n * USD && BigInt(ms.args.amount!) === 8_000n * USD,
+    `${run.scenario14.credit.txHash}`);
+});
+await safe("dispute", async () => {
+  const opened = (await events(run.scenario15.opened.txHash)).find((e) => e.event === "Disputed");
+  const res = (await events(run.scenario15.resolved.txHash)).find((e) => e.event === "DisputeResolved");
+  check("dispute: buyer opens with a sealed-evidence hash; seller + buyer resolve (resume, $5,000 adjustment → face $95,000)",
+    !!opened && opened.args.reasonHash === run.scenario15.evidence.id && !!res && res.args.outcome === "1" && BigInt(res.args.newFace!) === 95_000n * USD, `${run.scenario15.opened.txHash} · ${run.scenario15.resolved.txHash}`);
+});
+await safe("syndicate", async () => {
+  const ev = (await Promise.all(run.scenario16.pay.tx.txs.map((t: any) => events(t.txHash)))).flat().filter((e) => e.event === "MemberPaid");
+  const amounts = ev.map((e) => BigInt(e.args.amount!)).sort((a, b) => (a < b ? 1 : -1));
+  check("60/40 split lending: lockbox pays A $36,720 and B $24,480 pro rata (MemberPaid events)", amounts.length === 2 && amounts[0] === 36_720n * USD && amounts[1] === 24_480n * USD, amounts.map(String).join(", "));
+});
+await safe("participation token", async () => {
+  const p = run.scenario18;
+  const erc20 = [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] }] as const;
+  const bal = (a: Hex) => pub.readContract({ address: p.token, abi: erc20, functionName: "balanceOf", args: [a] });
+  const [a, b] = await Promise.all([bal(getAddress(d.roles.FIN_A.evm)), bal(getAddress(d.roles.FIN_B.evm))]);
+  const agent = await pub.getCode({ address: p.agent });
+  check("ERC-3643 participation token live: A holds 50,000, B 30,000 after 2-of-3 ML-DSA agent actions", a === 50_000n && b === 30_000n && !!agent && agent !== "0x", `token ${p.token} · agent ${p.agent}`);
+});
+
 // 5 ─ confidentiality: envelopes are signed; a non-recipient key cannot open them
 await safe("vault", async () => {
   const ids: [string, Hex][] = [["full pack (to Financier A)", run.fullPack?.pack?.id], ["invoice (to buyer)", run.invoiceDoc?.id]];
@@ -142,6 +177,16 @@ await safe("vault", async () => {
     }
     check(`${label}: ML-DSA-signed envelope in the vault is ciphertext only; a fresh non-recipient key fails to open it`, !opened && v.id === id, `${bytes.length} B · ${v.mode} · ${v.recipients} recipient(s) · ${err}`);
   }
+});
+
+await safe("epoch keys", async () => {
+  if (!epochRun) throw new Error("no scenario 17 record");
+  const ids = epochRun.scenario17.ids;
+  const get = async (id: Hex) => { const r = await fetch(`${VAULT}/v1/blob/${id}`); if (!r.ok) throw new Error(`vault ${r.status} for ${id}`); return new Uint8Array(await r.arrayBuffer()); };
+  const [k1, k2, t2] = await Promise.all([get(ids.key1Id), get(ids.key2Id), get(ids.totals2Id)]);
+  const [v1, v2, vt] = await Promise.all([verifyEnvelope(k1), verifyEnvelope(k2), verifyEnvelope(t2)]);
+  check("auditor epoch keys: epoch-1 key sealed to 2 auditors, epoch-2 key to 1 after rotation; epoch-2 totals are a signed QoreSeal batch",
+    v1.recipients === 2 && v2.recipients === 1 && vt.mode === "epoch-batch", `epoch 1: ${v1.recipients} · epoch 2: ${v2.recipients} · batch ${vt.mode}`);
 });
 
 console.log(`\n${pass}/${pass + fail} PASS${fail ? ` · ${fail} FAIL` : ""}`);

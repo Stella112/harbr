@@ -13,7 +13,7 @@ import {
 import { evmToQor } from "@qorechain/sdk";
 import { INVOICE_TEMPLATE, BL_PDF_BASE64 } from "./fixtures.js";
 
-export type Role = "EXPORTER" | "BUYER" | "CARRIER" | "FIN_A" | "FIN_B" | "AUDITOR" | "OUTSIDER" | "SUPPLIER_B";
+export type Role = "EXPORTER" | "BUYER" | "CARRIER" | "FIN_A" | "FIN_B" | "AUDITOR" | "OUTSIDER" | "SUPPLIER_B" | "AUDITOR_B";
 export const USD = 1_000_000n; // hUSD base units per $1
 
 export const DEMO = {
@@ -159,12 +159,25 @@ export async function relay(
   const { sig } = signIntent(intent, fields, k.dsa.secretKey);
   // two-signer intents (CreateProgram, SetRisk): the second party signs the same digest in its own client
   const sig2 = opts.signer2 ? signIntent(intent, fields, (await ctx.keys(opts.signer2)).dsa.secretKey).sig : undefined;
-  const r = await fetch(`${ctx.relayer}/v1/intents`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ intent, fields, extra: opts.extra, sig, sig2, submitOnRevert: opts.submitOnRevert }),
-  });
-  const body = await r.json();
+  // Transient testnet RPC errors (e.g. eth_gasPrice "failed to get rpc block") surface as HTTP 500 / fetch failures
+  // before anything is sent. Retrying is safe: the intent's nonce makes a duplicate revert WrongNonce in simulation.
+  let r: Response | undefined;
+  let body: any;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      r = await fetch(`${ctx.relayer}/v1/intents`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ intent, fields, extra: opts.extra, sig, sig2, submitOnRevert: opts.submitOnRevert }),
+      });
+      body = await r.json();
+      if (r.status !== 500 || attempt >= 3) break;
+    } catch (e) {
+      if (attempt >= 3) throw e;
+    }
+    await new Promise((res) => setTimeout(res, 3_000 * attempt));
+  }
+  r = r!;
   const out: TxResult = { http: r.status, ...body };
   if (body.txHash && body.status === "success") {
     const rc = await (await fetch(`${ctx.relayer}/v1/tx/${body.txHash}`)).json();

@@ -3,7 +3,7 @@
 // @harbr/demo flows the web app uses, the live relayer and the vault.
 // Needs: relayer (pnpm --filter @harbr/relayer start) and vault (pnpm --filter @harbr/vault start) running.
 // Writes deployments/demo-runs/<run>.json with every tx hash. Exits non-zero on any unexpected result.
-//   --only=1-8 | --only=9-13 | --only=18   run a subset (clean-up payments keep later runs exact); 9-13 also runs v3 14-16
+//   --only=1-8 | --only=9-13 | --only=17 | --only=18   run a subset (clean-up payments keep later runs exact); 9-13 also runs v3 14-16
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import * as D from "@harbr/demo";
@@ -247,6 +247,17 @@ try {
     check("16b $60,000 draw: A funds $36,000, B $24,000", ok(s16.draw) && s16.drawnA === 36_000n * USD && s16.drawnB === 24_000n * USD, tx(s16.draw));
     check("16c buyer pays $100,000: A $36,720, B $24,480 (2% fee, pro rata), exporter $38,800",
       s16.toA === 36_720n * USD && s16.toB === 24_480n * USD && s16.toExporter === 38_800n * USD, hashes(s16.pay.tx.txs));
+  }
+
+  // 17 ─ auditor rotating group (epoch) keys
+  if (!only || only === "17") {
+    const s17 = await D.scenario17(ctx);
+    rec.scenario17 = s17;
+    check("17a epoch 1 = {AUDITOR, AUDITOR_B}: both open the epoch-1 key and read epoch-1 totals (client-side)",
+      s17.AUDITOR["epoch-1 totals"]!.startsWith("read") && s17.AUDITOR_B["epoch-1 totals"]!.startsWith("read"), `key ${s17.ids.key1Id} · totals ${s17.ids.totals1Id}`);
+    check("17b AUDITOR_B removed → epoch 2: it cannot open the new key nor read epoch-2 totals; AUDITOR can",
+      s17.AUDITOR_B["epoch-2 key"]!.startsWith("✗") && s17.AUDITOR_B["epoch-2 totals"]!.startsWith("✗") && s17.AUDITOR["epoch-2 totals"]!.startsWith("read"),
+      `AUDITOR_B: ${s17.AUDITOR_B["epoch-2 key"]} · ${s17.AUDITOR_B["epoch-2 totals"]}`);
   }
 
   // 18 ─ ERC-3643 participation token for the main financed receivable (operator-run; T-REX via the Asset Kit)

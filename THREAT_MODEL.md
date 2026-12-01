@@ -25,6 +25,11 @@
 | T13 | Pool over-concentration or a single key changing risk limits | Exposure limits per exporter, per buyer, single pull, allowed buyers; changes need 2 distinct ML-DSA committee signatures | Scenario 13; pool tests |
 | T14 | Pool run (withdrawals beyond cash) | Withdrawals capped at idle liquidity (`InsufficientLiquidity`) | pool tests |
 | T15 | Admin takeover after deploy | `wire()` deployer-only and one-time; no upgradeability, no owner | audit S1-1 tests |
+| T17 | Face value cut after funding (damaged goods) leaves a lender under-collateralised | Credit note needs seller **and** buyer ML-DSA; limit recalculates at once; `MarginShortfall` event and new draws blocked until cured | Scenario 14; V3Features tests |
+| T18 | One party unilaterally ends a dispute | Disputes open with sealed evidence (exporter, financier, auditor); resolution needs both seller and buyer signatures | Scenario 15; V3Features tests |
+| T19 | Syndicate member short-changed on repayment | Shares sum to 10000; pro-rata waterfall with dust to the largest share; per-member paid amounts on chain | Scenario 16 ($36,720 / $24,480); V3Features tests |
+| T20 | Removed auditor keeps reading new totals | QoreSeal epoch keys: rotation seals a fresh key to remaining members only | Scenario 17 (client-side) |
+| T21 | Participation token minted or moved by one key | Token agent is a 2-of-3 ML-DSA `MultisigAgent`; distinct signers, nonce, deadline; holders must pass the Asset Kit hybrid-holder module | Scenario 18; erc3643 tests |
 | T16 | Plaintext or key leak via server or logs | Plaintext never leaves the client; logs hold intent names and tx hashes only; keys in git-ignored `.env` and server-only env | final plaintext grep of the vault store and logs (BUILD_LOG) |
 
 **Residual risks (accepted for a testnet demo):**

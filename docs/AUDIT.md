@@ -65,6 +65,18 @@ Regression tests: `contracts/test/AuditStage2.t.sol` (6 tests, including a 256-r
 - The v2 contracts on Diana are the audited code (DEPLOYMENTS.md), so nothing was redeployed.
 - The one real nuance, programId squatting, is denial of service only and is documented above and in LIMITS.md.
 
+## v3 (2 Dec) — contracts changed after both stages
+
+Maris asked for the remaining description features, which changed audited code: carrier delivery, credit notes with
+margin shortfall, sealed-evidence disputes with two-party resolution, 60/40 syndication, a separate `PoolCommittee`
+contract, and the ERC-3643 `MultisigAgent`. **Stages 1 and 2 therefore cover v2, not the live v3 contracts.**
+
+- Every Stage 1 and Stage 2 regression test still passes on v3 (`forge test` 153/153, plus 7 erc3643 tests).
+- The `limitOf` worst case at 32 obligations is 849,638 gas on v3 (1,428,657 on v2).
+- Flattened v3 source for a third run: `docs/audit/HARBR-v3-audit.sol` (HARBR contracts plus `MultisigAgent`; T-REX and
+  ONCHAINID are unmodified upstream code and out of scope) and `docs/audit/HARBR-v3-flattened.sol` (compiles stand-alone).
+- Third run: **pending** (Maris runs the Contract Auditor on 2 Dec). Its triage will be added here.
+
 ## Known design points a reviewer should know
 
 - **Authorisation is by ML-DSA-87, not msg.sender.** Signed intents are submitted by a relayer. `PQAuth` reads the signer's key from the chain's `pqcKeyStatus` precompile (requires `registered`, `algorithmId == 1`, `possessionProven`) and verifies with `pqcVerify` over `keccak256(abi.encode(keccak256("HARBR"), chainid, address(this), TYPEHASH, structHash))`. Nonces are sequential per signer per contract; deadlines are checked.

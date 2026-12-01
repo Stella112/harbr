@@ -153,6 +153,13 @@
       "kemKeyHash": "0xa314b12b053a3abebb0042a91846d82d14040c8103f670763898036e5c3c8e84",
       "bindTx": "0xc35895759b95cc7d9fb5129dc80be9c09e782940b399de0608790234dd7f8d82",
       "bindGasUsed": "288352"
+    },
+    "AUDITOR_B": {
+      "qor1": "qor1atf4gj73qmwm29aczuw5ldq3rmflcw29zrkrpu",
+      "evm": "0xEad3544Bd106ddB517b8171D4fb4111eD3fC3945",
+      "kemKeyHash": "0x4f2cb65b1aa33def386502908271d60f0d94d8802ab3434de1a2eb0777542105",
+      "bindTx": "0x2749e7daa942f220b1248790214d557a909c6839721fa5415657c923c70d2267",
+      "bindGasUsed": "288256"
     }
   },
   "superseded": [
