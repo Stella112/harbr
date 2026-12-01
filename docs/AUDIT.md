@@ -37,7 +37,18 @@ Decision values: **Fixed** (code change + forge regression test), **Test added**
 
 ## Stage 2 — re-run after fixes
 
-Report: `docs/audit/<date>-stage2.pdf` (pending)
+**What changed between the stages.**
+- No Stage 1 finding needed a code change.
+- Change orders 8 and 9 (CLAUDE.md) then added features, so Stage 2 audits the **v2** contracts deployed on Diana on 1 Dec 2026 (DEPLOYMENTS.md). Stage 1's regression tests still pass on v2.
+- **New in v2:**
+  - CreditHistory, BuyerProgram, HarbrPoolVault (subclass of the Asset Kit `QoreChainRwaVault` ERC-4626), PqHolderEligibility, DisclosureLog, NaiveInvoiceRegistry (a deliberate weak control);
+  - milestones and Overdue/default in ObligationRegistry;
+  - `validUntil` expiry in KeyBinding;
+  - pool and program paths in CollateralController and Lockbox.
+
+**Source to paste:** `docs/audit/HARBR-v2-audit.sol` (108 KB). It holds every HARBR source, the vendored Asset Kit vault and OpenZeppelin ERC4626. The other unchanged OpenZeppelin v5.5.0 library files are marked as omitted for size. The complete file that compiles on its own (242 KB, checked with `forge build --force`: "Compiler run successful!") is `docs/audit/HARBR-v2-flattened.sol`.
+
+Report: `docs/audit/2026-12-02-stage2.pdf` (pending; this is the 2 Dec UTC free run).
 
 Summary: _to be filled after Stage 2._
 

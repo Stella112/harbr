@@ -33,7 +33,10 @@ function useHealth() {
   return h;
 }
 
-export function Header(p: { role: Role; setRole: (r: Role) => void; mode: Mode; setMode: (m: Mode) => void; run: string; onReset: () => void }) {
+export function Header(p: {
+  role: Role; setRole: (r: Role) => void; mode: Mode; setMode: (m: Mode) => void; run: string; onReset: () => void;
+  session: { role: Role; address: string } | { role: Role; error: string } | null;
+}) {
   const h = useHealth();
   const [addr, setAddr] = useState<{ cosmos: string; evm: string } | null>(null);
   useEffect(() => {
@@ -65,6 +68,10 @@ export function Header(p: { role: Role; setRole: (r: Role) => void; mode: Mode; 
         </div>
         <div className="me">
           Acting as <b>{ROLE_LABEL[p.role]}</b> <span className="mono">{addr ? `${addr.cosmos.slice(0, 12)}… · ${short(addr.evm, 8)}` : "deriving keys…"}</span>
+          {" "}
+          {!p.session ? <span className="badge">QoreSign: signing in…</span>
+            : "address" in p.session ? <span className="badge up" title="Sign-In-With-QoreChain: secp256k1 + ML-DSA-87, verified by the server against the key registered on chain">✓ QoreSign session</span>
+            : <span className="badge down" title={p.session.error}>QoreSign refused</span>}
         </div>
         <button className="ghost" onClick={p.onReset}>New run</button>
       </div>

@@ -1,9 +1,10 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as D from "@harbr/demo";
 import { ADDRESSES, NET } from "@harbr/chain";
 import { keysOf, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../lib/keys";
 import { useRun, addStep, type RunState, type StepResult } from "../lib/run";
+import { signIn } from "../lib/siwq";
 import { Header, LocalOnlyGuard, StepCard, Verifiable, Confidential, type Mode } from "./components";
 
 const ctxFor = (run: string): D.Ctx => ({ keys: (r) => keysOf(r as Role), relayer: RELAYER_URL, vault: VAULT_URL, run });
@@ -19,6 +20,15 @@ export default function Home() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0); // refresh chain reads after each action
+  // Sign-In-With-QoreChain (8.2.6): switching role signs that role in (secp256k1 + ML-DSA-87, verified by the server
+  // against the key registered on chain). Actions are enabled only for the signed-in role.
+  const [session, setSession] = useState<{ role: Role; address: string } | { role: Role; error: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    setSession(null);
+    signIn(role).then((s) => live && setSession({ role, address: s.address })).catch((e) => live && setSession({ role, error: (e as Error).message }));
+    return () => { live = false; };
+  }, [role]);
 
   const ctx = useMemo(() => (state ? ctxFor(state.run) : null), [state?.run]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -41,7 +51,8 @@ export default function Home() {
   const s = state;
   const id = s.obligationId;
   const v2 = s.v2 ?? {};
-  const can = (r: Role) => role === r && !busy;
+  const signedIn = !!session && session.role === role && "address" in session;
+  const can = (r: Role) => role === r && signedIn && !busy;
   const patchV2 = (k: string, v: unknown) => (st: RunState) => ({ ...st, v2: { ...(st.v2 ?? {}), [k]: v } });
 
   const steps = [
@@ -228,7 +239,7 @@ export default function Home() {
 
   return (
     <LocalOnlyGuard>
-      <Header role={role} setRole={setRole} mode={mode} setMode={setMode} run={s.run} onReset={() => { if (confirm("Start a new demo run? (new invoice number; the on-chain history of this run stays)")) reset(); }} />
+      <Header role={role} setRole={setRole} mode={mode} setMode={setMode} run={s.run} session={session} onReset={() => { if (confirm("Start a new demo run? (new invoice number; the on-chain history of this run stays)")) reset(); }} />
       {busy && <div className="busy">⏳ {busy} <span>(signing in this browser · relayer → QoreChain Diana)</span></div>}
       {error && <div className="error-bar" onClick={() => setError(null)}>⚠ {error}</div>}
       <main className="layout">

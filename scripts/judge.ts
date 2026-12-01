@@ -145,4 +145,4 @@ await safe("vault", async () => {
 });
 
 console.log(`\n${pass}/${pass + fail} PASS${fail ? ` · ${fail} FAIL` : ""}`);
-process.exit(fail ? 1 : 0);
+process.exitCode = fail ? 1 : 0; // not process.exit(): avoids a libuv exit assertion on Windows

@@ -436,3 +436,20 @@ Plan approved by Maris ("try everything", host on Maris's VPS). Change orders ad
   - ExposureLimit("buyer", 70k, 60k).
 - Sizes: the largest runtime is HarbrPoolVault at 12,085 B (limit 24,576). Gas report in `contracts/gas-report.txt`.
 - Found: `IntentVectors.t.sol` checks JSON typehashes against the JSON type strings only, not against the contract constants. Fixed in phase C.
+
+## Change orders — phases C–E (2026-12-01)
+- **Deploy v2 on Diana** (`scripts/deploy-v2.ts`): 12 contracts, 6 one-time wirings and 3 hUSD mints. All 29 read-back checks pass, including the 15 intent typehashes against packages/pq. Addresses and txs are in DEPLOYMENTS.md (v1 is kept under History).
+- **Roles:**
+  - new SUPPLIER_B (fictional Nigerian supplier): mnemonic only in .env, 8 QOR from RELAYER, ML-DSA-87 and ML-KEM-1024 registered (Cosmos txs in DEPLOYMENTS.md);
+  - all 7 parties bound in the v2 KeyBinding with validUntil about 90 days out; recipient cards republished.
+- **Demo run 6C7ZE (`scripts/demo.ts`): 52/52 checks PASS on Diana**, covering scenarios 1–13, the disclosure tiers (T1–T3), the key-binding client guard (K1) and the naive-registry control (3b).
+- **`npm run judge`: 16/16 PASS** against the live chain and vault. Every refusal is replayed with a historical eth_call (DuplicateFingerprint, OverLimit ×2, BadSignature, ExposureLimit), and a fresh non-recipient key fails to open the vault envelopes.
+- **QoreSign (8.2.6):** `/api/siwq` uses `verifySiwq` against the ML-DSA-87 key registered on chain. In the browser the Exporter is signed in ("✓ QoreSign session") and OUTSIDER is refused ("no ML-DSA-87 key registered on chain for this account").
+- **Hosting:**
+  - demo keys moved out of the JS bundle into a server-only `/api/demo-keys`, behind basic auth on the VPS;
+  - public `/evidence` page; checked in the browser: a visitor's fresh key fails with NOT_A_RECIPIENT on the 12,643 B full pack;
+  - VPS files in `deploy/vps` (systemd, 5 h window timer through the relayer's queue, Caddy). Not deployed yet: waiting on VPS access.
+- **Docs and tooling:** MESSAGE_FORMAT.md, LIMITS.md, THREAT_MODEL.md, EVIDENCE.md, CI workflow, `cbom.json` (QoreScan 0.1.0, CycloneDX 1.6, 27 components) + docs/CBOM.md.
+- **Plaintext check (DoD 3):** 53 files in vault-store and all service logs grepped for 9 plaintext markers (invoice parties, cocoa lines, IRN, BL PDF header, offer fields): **0 hits**.
+- **Stage 2 audit source:** docs/audit/HARBR-v2-audit.sol (108 KB paste) and HARBR-v2-flattened.sol (242 KB; compiles stand-alone, "Compiler run successful!").
+- **Tests:** forge 131/131; pq 19, chain 21, seal 16, vault 11, relayer 21; all packages and apps typecheck.

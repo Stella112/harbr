@@ -1,0 +1,41 @@
+# HARBR: limits, stated honestly
+
+## What is real
+- **QoreChain Diana testnet only** (chain 9800 / `qorechain-diana`). There is no mainnet deployment; QoreSeal reaches mainnet only from v3.2.5.
+- **Live on chain** with transaction hashes in `DEPLOYMENTS.md` and `deployments/demo-runs/`:
+  - every ML-DSA-87 signature check (the `pqcVerify` precompile);
+  - every ML-KEM-1024 key registration (MsgRegisterKEMKey);
+  - every refusal (on-chain revert);
+  - every payment.
+- **Encryption and decryption happen in the client** (browser or CLI). The vault, relayer, chain and logs see only ciphertext and hashes. The final check greps the vault store and logs for plaintext.
+
+## Labelled simulations (never presented as live)
+| Item | Status |
+|---|---|
+| hUSD (`HarbrTestUSD`) | **Simulated test token**, 6 decimals, 1 hUSD = $1. Faucet fUSD could not be converted to an ERC-20 on Diana (`MsgConvertCoin` fails, OPEN_QUESTIONS Q7). |
+| Parties, invoices, cocoa, vessel | **Fictional.** |
+| Bill of lading PDF | **Simulated** (no eBL network). |
+| Nigerian e-invoice IRN | **Format placeholder.** No government API is called and the IRN is not validated. |
+| KYC, banks, fiat rails | Out of scope. Not simulated, not present. |
+| Demo credit history | **Labelled demo history**: three small invoices paid on testnet to reach Tier 1. |
+| Pool committee, pool manager | **Demo keys**: AUDITOR, FIN_A and FIN_B as the committee, FIN_A as manager. |
+| Asset Kit native modules | **Proposals only.** HARBR uses the Asset Kit's **EVM** ERC-4626 vault adapter (`QoreChainRwaVault`), which works today. |
+
+## QoreSeal limits
+- **It hides contents, not metadata.** Who sent to whom, envelope sizes and timing are visible. In HARBR, recipient lists and disclosure hand-overs (DisclosureLog) are public by design.
+- **No computing on encrypted data.** Limits and waterfalls run on public amounts. The *documents* and *offer terms* are sealed; the face amount registered on chain is public.
+- **Envelopes are not signed by QoreSeal**, so HARBR signs every envelope with ML-DSA-87 (`MESSAGE_FORMAT.md` §3).
+- **Recipients are fixed at seal time.** Disclosing to a new party means sealing a new envelope, as the full pack after acceptance does.
+
+## Post-quantum coverage
+- **App-level authorisation is post-quantum** (ML-DSA-87). EVM transactions themselves are classically signed (secp256k1), as on every EVM lane today. HARBR never uses `msg.sender` to authorise intents.
+- **Token holder transactions use `msg.sender`** because the token must move from the holder's account: fund, pay, deposit, redeem. On QoreChain each one still needs a window opened by the holder's hybrid ML-DSA-signed Cosmos transaction.
+- The relayer is a liveness dependency, not a trust dependency. It cannot forge or alter an intent; tampered intents revert on chain.
+
+## Engineering limits
+- `MAX_OBLIGATIONS_PER_EXPORTER = 32` bounds the limit loop (worst case ≈ 1.15M gas; audit S1-4). Clean-up payments in the demo keep later runs exact.
+- **Pool redemption amounts are exact on a fresh pool.** After earlier runs, up to one cent of rounding dust remains in the vault, so later runs can differ by ±$0.01. This is checked and reported.
+- **Foundry cannot execute QoreChain precompiles**, so unit tests mock them (`vm.etch`). The real precompile path is proven by the live tests and demo runs on Diana.
+- **The relayer window** lasts at most 17,280 blocks (about 6 h) and 100 transactions. A timer renews it every 5 h on the VPS.
+- **The hosted demo needs the testnet demo keys in the browser** for client-side signing and decryption. They are served by `/api/demo-keys` behind HTTP basic auth, never in the static bundle or in git, and can be rotated after judging.
+- **The Contract Auditor is an AI tool.** Its two reports are an aid, not a formal audit.

@@ -2,102 +2,150 @@
   "network": "qorechain-diana",
   "chainId": 9800,
   "deployer": "0xdad74F947a76C30dEa4aAB69c95BF56E2fd9Fd6B",
-  "gitCommit": "ce43c59077d6ce1cad755b301ccf717e671bf827",
-  "deployedAt": "2026-11-30T19:26:30.962Z",
+  "gitCommit": "fb1aec194bc665a66b8615c36fede13659273c2c",
+  "deployedAt": "2026-12-01T09:05:08.707Z",
   "token": {
     "symbol": "hUSD",
-    "address": "0x4f7a537c203d7f7E141821F29C296cb11299DC40",
+    "address": "0x59649FA502a70AFE1f4FF9a921f52606fd876779",
     "decimals": 6,
     "demoScale": "1 hUSD = $1 (labelled simulated test token, OPEN_QUESTIONS Q7)",
     "simulated": true
   },
   "contracts": {
     "HarbrTestUSD": {
-      "address": "0x4f7a537c203d7f7E141821F29C296cb11299DC40",
-      "txHash": "0xf02aa3058421bc3004c889938df37a9f11b09d9f3db8f5cf75fb19b210218a7a",
-      "gasUsed": "384318",
-      "block": "11045309"
+      "address": "0x59649FA502a70AFE1f4FF9a921f52606fd876779",
+      "txHash": "0x0d59d05a3122a9648783d893c652d1fa0fc942252797bb3c17273ce52ac01669",
+      "gasUsed": "383666",
+      "block": "11078949"
     },
     "KeyBinding": {
-      "address": "0xE27e7CFbeA76Ca8007F8c2227e3869942cE1745c",
-      "txHash": "0x2123148c7ccd662470e29a5d3745cefaf973502a903cef1b8e05ff90d4360fc2",
-      "gasUsed": "638610",
-      "block": "11025973"
+      "address": "0x382cEB3548f20579Ae2925fb8Aef6Ff7300974A8",
+      "txHash": "0x46dbf173e15f5fc390e6b268eaff1a53ef588ba426d9ee36e2ef17d0fdd02554",
+      "gasUsed": "729639",
+      "block": "11078951"
+    },
+    "CreditHistory": {
+      "address": "0x026aC309Ab60d240027cCe681dF2CD577C52eE86",
+      "txHash": "0xa7ba7d3695d353a9a2045354128170cb8e26a9101afbbe976aa4a7f27b084bd0",
+      "gasUsed": "984850",
+      "block": "11078953"
     },
     "ObligationRegistry": {
-      "address": "0x016278299a7c5c510a577EAdbde368cBe73568b4",
-      "txHash": "0xe9d625fbea647fd8132ee4f30b2aa58e8106ed06e5a070096c49371292700143",
-      "gasUsed": "1967322",
-      "block": "11045311"
+      "address": "0xAAe54af1B10884416355906781c5cd3EAF050b63",
+      "txHash": "0xaab154af02c3521c4f9f6d41fd8a2474a2e230da247b3463c57c63152eb10b27",
+      "gasUsed": "2272203",
+      "block": "11078955"
     },
     "OfferBook": {
-      "address": "0x8f5767E8b5B69564fd504d15C4a6826a52D91711",
-      "txHash": "0x6ee77b843761c2b2e3158e36daac7be346e78a5c5302a74fada70ed61ed0a05f",
-      "gasUsed": "1457747",
-      "block": "11045313"
+      "address": "0x852973179390409eacE6676272330fDbf3522f12",
+      "txHash": "0xb61c33516fbb0b6993616da7db324745f32e711e9e3d2f393d0583981c83fb48",
+      "gasUsed": "1440959",
+      "block": "11078957"
+    },
+    "PqHolderEligibility": {
+      "address": "0x9Ffb3ae397a553d7F63B9e7826c4d6d5C93aa82b",
+      "txHash": "0xb7bb2407869a1cbcd8971d82e5e7e309772683a9ba9c18615caa018d9628add3",
+      "gasUsed": "175347",
+      "block": "11078959"
+    },
+    "HarbrPoolVault": {
+      "address": "0xb77D42B1D830A2151e6324Fc4700eD625AB7fBa3",
+      "txHash": "0x4c1afaee79b848aa8d629c0b69884f5c044cb693733f371d88d2540f3ebf0a4c",
+      "gasUsed": "2485987",
+      "block": "11078961"
     },
     "CollateralController": {
-      "address": "0xe51980eaA7129469b40aaea9f0bB3D870361C52c",
-      "txHash": "0x386687a770881fdbf7241d7175bb547902d874c9e359fd3773fe784b8fb14fd8",
-      "gasUsed": "1392429",
-      "block": "11045315"
+      "address": "0xD7Adc2dd3272EaB8c840021C718E688fdE1d320B",
+      "txHash": "0xbd0f7b300ca1f62a4b7c36e655d104f7b0c7ccad4b8be03912af89bb1b04cc5d",
+      "gasUsed": "1557396",
+      "block": "11078963"
+    },
+    "BuyerProgram": {
+      "address": "0x8c65973d9A6C18b00cd2A0e4804b5Eb68Fcd91d5",
+      "txHash": "0x74c676d0e7cf9136e96717ce85d2c3397c472660500c5393185423190563ffd8",
+      "gasUsed": "1942384",
+      "block": "11078965"
     },
     "Lockbox": {
-      "address": "0xfD9930D692364ebdfD2fD9ee38C658f560Dda411",
-      "txHash": "0x2c3c26af98511fbe9ef619bef78a49540f02c47c7b6ffc73e1cce36cd8309a79",
-      "gasUsed": "761262",
-      "block": "11045317"
+      "address": "0x96e92C51cfD99f70dA9F4773Ab29a980b5De1CB3",
+      "txHash": "0x8d7adfa3e167e2e4d44591d3be4e63154802c31c9db62d9f04f81333dd55ca69",
+      "gasUsed": "1007306",
+      "block": "11078967"
+    },
+    "DisclosureLog": {
+      "address": "0xdaE7Eb82f6b7D3Ed5845335C878B16950d828590",
+      "txHash": "0x2dd097ace68b592628799f2609f0bedb5dca34a4e9aba806b39ce2a705c40727",
+      "gasUsed": "1024793",
+      "block": "11078969"
+    },
+    "NaiveInvoiceRegistry": {
+      "address": "0x3D7Dd0E64c3E602aa2aC211AeF82C40Cbb882D9c",
+      "txHash": "0x7b0f5c409c5c20ae6da8ba6e6b424f65b6f9e439bdc9444e7ed7ba496ef2bfe5",
+      "gasUsed": "454314",
+      "block": "11078971"
     }
   },
   "wiring": {
-    "deployWindowTx": "5522611AE40650A9AAADCFF00199A5DF1D470B150D887CCDC4EA10A5DCF3670B",
-    "registryWireTx": "0x366167eb3df8f3b1cbe5545f6fd56011bae034e1448a591ab2b15e8591d052ab",
-    "controllerWireTx": "0xf4b4af187bb50526a14e756f4c8f4e4c4849a3b2639b687935ee155f8278a4fa",
-    "mintFinATx": "0xe005fd2cec768d49cd340bb02005d3fa27d8a583db80289be91e58ecbd560965",
-    "mintBuyerTx": "0x9c5a3aabf0ab8ece8f53b629aa625436c365872fc2a78bf53e53eabbaab88f30"
+    "deployWindowTx": "35CE6DB1567AB1D2BA28831578FE15A5DE1C47509E51E9D58BA68F9CBD5F7CE1",
+    "reg.wire": "0x265792d2074a663cdab8f1809c5370cd675ab498e5a2058c638d8d2c5418d93b",
+    "ob.wire": "0x40222fbd60d067afc562d899202ea4be4b18a9261ab790cd4afe213577a04a70",
+    "cc.wire": "0x17c4dca938802b3364ee624f047cd455f0fe4269a7b039c5f31cee90e17df94d",
+    "ch.wire": "0xf0898f6bd452fc548536533f25a23cd64ca94d693ae92f02850ff486f8dc39d8",
+    "prog.wire": "0xc7ebe3f02712eb647f44ff5dfb3236a8d0dde551cd3d0b476258daa1fd1afd33",
+    "pool.wire": "0xb721d18f69d0bda2e86a9618af9f5109d09f2bb7f02bd706e2bcb4d2516cdb34",
+    "mintFIN_ATx": "0x177e70f64a08b1f848138bd1a035f3bdb212b693def29a46287ea4fd6b002682",
+    "mintFIN_BTx": "0xb78a2fe10932c678e2e363fd58d009d93daab9b143ceaab3056b898dcec6e5f8",
+    "mintBUYERTx": "0xb1964262e3ee1991f3526dd3574564656194286dbd422c043223331a8d3968bd"
   },
   "roles": {
     "EXPORTER": {
       "qor1": "qor1he3e8ka2676fs5rfv40nxv5rxpryraa8wapfku",
       "evm": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
       "kemKeyHash": "0xa80bb4a709cc90d286ea9a8025795e1f6562efbcbb8911a5c2dbbfa5accf009e",
-      "bindTx": "0xb213732d6b484adb69f9a6a7b62e77ad0039376ff31fe4d5f38d97e484974b63",
-      "bindGasUsed": "297484"
+      "bindTx": "0x22403f5289fcbe762ca8158160bf696c0cdd89126cb9e39b411e07f0a4f59aee",
+      "bindGasUsed": "288304"
     },
     "BUYER": {
       "qor1": "qor14yqk09nvx07q5ftz9q5g78t37hmhscjtsyqrfv",
       "evm": "0xA90167966c33fc0a256228288f1D71f5F778624b",
       "kemKeyHash": "0xc35e1d45f032b516e0cfa3b1745c43c7d7b95c7e258b0c04140642312ea43002",
-      "bindTx": "0xdee63e59b85b4be1750112946a3a6935dcb6438c0f2beaae6e76cd6c87ccccac",
-      "bindGasUsed": "297580"
+      "bindTx": "0x92c58ef07e755eb9ce6977f3b76927bd144cc3b0726faf8eb70dd2a5d815289f",
+      "bindGasUsed": "288172"
     },
     "CARRIER": {
       "qor1": "qor16l52a7ezkus9qhnnxms5fq555k2rua5fkyu49w",
       "evm": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
       "kemKeyHash": "0x4653e09cfc1af2ecb7a4033fbd9bd1a28313d2e3340b681fcc714454221719f0",
-      "bindTx": "0x37969aa7ba103202019d1e5b3b1bcc996781f6cdf4001fb59a90efd5e269607b",
-      "bindGasUsed": "297412"
+      "bindTx": "0x0e2fe74588d435dfba6609276fa04c14ea69cc9a80ff3f04606a7247f860d2a0",
+      "bindGasUsed": "288208"
     },
     "FIN_A": {
       "qor1": "qor140vq6vzsfk0j9gqksjrck5kxre397299svvahr",
       "evm": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
       "kemKeyHash": "0xd178cc96e8efda681afd1cd50f1daa98ff537a8cff3ac521d551e179b162bf87",
-      "bindTx": "0x6ae53d9b2ce5291f35f014606af248654027ba944fc9817c59b5817775aca506",
-      "bindGasUsed": "297460"
+      "bindTx": "0x2944126e8c8d47ff98bfe88efcc59b07f272a908cbcfd9fea85759d80584506b",
+      "bindGasUsed": "288088"
     },
     "FIN_B": {
       "qor1": "qor12ddr8e94k7pkxqd5wc5j6nepnhuzytf4sudvuj",
       "evm": "0x535a33E4B5b7836301B476292d4F219df8222d35",
       "kemKeyHash": "0xb5262eea31bc73d183d789a7099195527adb2c072c6b337466699c9028374b67",
-      "bindTx": "0x43c381209a59688df6fed2fe4807c67c23760db5f19bec92ed92a8173b9c553e",
-      "bindGasUsed": "297568"
+      "bindTx": "0xcc21d4ee57cd54c406f2aa06e85dea09b3fd9e6d04c0e06adfb2d4e100f80b82",
+      "bindGasUsed": "288112"
     },
     "AUDITOR": {
       "qor1": "qor1532a6pxcujklujsmv0whnm95z906wp7st0c9u0",
       "evm": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
       "kemKeyHash": "0xd3a292acd4cd1fb370c2b732919f7beb54da612e7c47315b06e7a03c890aeb55",
-      "bindTx": "0x623b13420629bd9f32004d907920412be5ae1a89e035cf64daa8872c135b2013",
-      "bindGasUsed": "297412"
+      "bindTx": "0xa37906dfdbdd5628aa74789097eeb4e2cc8ec7945a05ff3009f1d83b49d6e7d7",
+      "bindGasUsed": "288136"
+    },
+    "SUPPLIER_B": {
+      "qor1": "qor1s5ec7n9vur37v4gfr9fvy3tetk4l6skqh5pxs7",
+      "evm": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+      "kemKeyHash": "0xa314b12b053a3abebb0042a91846d82d14040c8103f670763898036e5c3c8e84",
+      "bindTx": "0xc35895759b95cc7d9fb5129dc80be9c09e782940b399de0608790234dd7f8d82",
+      "bindGasUsed": "288352"
     }
   },
   "superseded": [
@@ -147,6 +195,83 @@
         "controllerWireTx": "0x157633aed6d81a0b8bc4254648c93c9f67bd8ca0d2b91f2547ccde3769d0a657"
       },
       "deployedAt": "2026-11-30T11:35:00.899Z"
+    },
+    {
+      "reason": "v1 (P3–P5): replaced by v2 for change orders 8 and 9 (BindKey gained validUntil; milestones, credit history, buyer program, pool)",
+      "token": {
+        "symbol": "hUSD",
+        "address": "0x4f7a537c203d7f7E141821F29C296cb11299DC40",
+        "decimals": 6,
+        "demoScale": "1 hUSD = $1 (labelled simulated test token, OPEN_QUESTIONS Q7)",
+        "simulated": true
+      },
+      "contracts": {
+        "HarbrTestUSD": {
+          "address": "0x4f7a537c203d7f7E141821F29C296cb11299DC40",
+          "txHash": "0xf02aa3058421bc3004c889938df37a9f11b09d9f3db8f5cf75fb19b210218a7a",
+          "gasUsed": "384318",
+          "block": "11045309"
+        },
+        "KeyBinding": {
+          "address": "0xE27e7CFbeA76Ca8007F8c2227e3869942cE1745c",
+          "txHash": "0x2123148c7ccd662470e29a5d3745cefaf973502a903cef1b8e05ff90d4360fc2",
+          "gasUsed": "638610",
+          "block": "11025973"
+        },
+        "ObligationRegistry": {
+          "address": "0x016278299a7c5c510a577EAdbde368cBe73568b4",
+          "txHash": "0xe9d625fbea647fd8132ee4f30b2aa58e8106ed06e5a070096c49371292700143",
+          "gasUsed": "1967322",
+          "block": "11045311"
+        },
+        "OfferBook": {
+          "address": "0x8f5767E8b5B69564fd504d15C4a6826a52D91711",
+          "txHash": "0x6ee77b843761c2b2e3158e36daac7be346e78a5c5302a74fada70ed61ed0a05f",
+          "gasUsed": "1457747",
+          "block": "11045313"
+        },
+        "CollateralController": {
+          "address": "0xe51980eaA7129469b40aaea9f0bB3D870361C52c",
+          "txHash": "0x386687a770881fdbf7241d7175bb547902d874c9e359fd3773fe784b8fb14fd8",
+          "gasUsed": "1392429",
+          "block": "11045315"
+        },
+        "Lockbox": {
+          "address": "0xfD9930D692364ebdfD2fD9ee38C658f560Dda411",
+          "txHash": "0x2c3c26af98511fbe9ef619bef78a49540f02c47c7b6ffc73e1cce36cd8309a79",
+          "gasUsed": "761262",
+          "block": "11045317"
+        }
+      },
+      "wiring": {
+        "deployWindowTx": "5522611AE40650A9AAADCFF00199A5DF1D470B150D887CCDC4EA10A5DCF3670B",
+        "registryWireTx": "0x366167eb3df8f3b1cbe5545f6fd56011bae034e1448a591ab2b15e8591d052ab",
+        "controllerWireTx": "0xf4b4af187bb50526a14e756f4c8f4e4c4849a3b2639b687935ee155f8278a4fa",
+        "mintFinATx": "0xe005fd2cec768d49cd340bb02005d3fa27d8a583db80289be91e58ecbd560965",
+        "mintBuyerTx": "0x9c5a3aabf0ab8ece8f53b629aa625436c365872fc2a78bf53e53eabbaab88f30"
+      },
+      "deployedAt": "2026-11-30T19:26:30.962Z",
+      "gitCommit": "ce43c59077d6ce1cad755b301ccf717e671bf827"
     }
-  ]
+  ],
+  "params": {
+    "graceSeconds": "86400",
+    "defaultAfterSeconds": "172800",
+    "shippedRateBps": 6000,
+    "acceptedRateBps": 8000,
+    "poolLimits": {
+      "maxPerExporter": "100000000000",
+      "maxPerBuyer": "150000000000",
+      "maxSingle": "100000000000"
+    },
+    "poolManager": "FIN_A",
+    "poolCommittee": [
+      "AUDITOR",
+      "FIN_A",
+      "FIN_B"
+    ],
+    "allowedBuyers": [
+      "BUYER"
+    ]
+  }
 }
