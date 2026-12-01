@@ -1,7 +1,9 @@
 // sealDoc / openDoc / signEnvelope / verifyEnvelope (names from prompt §4 packages/seal).
 // Everything here runs in the client (browser or CLI); only the resulting container leaves it.
 // QoreSeal API source: @qorechain/qoreseal 0.1.0 dist/*.d.ts (spike S5, Node + browser + by address).
-import { seal, open, parseEnvelope, isQoreSealError, type SealKeyPair, type SealRecipient, type SealMode } from "@qorechain/qoreseal";
+import {
+  seal, open, parseEnvelope, isQoreSealError, parseBatchHeader, openBatch, type SealKeyPair, type SealRecipient, type SealMode, type EpochKeySource,
+} from "@qorechain/qoreseal";
 import { sealToAddresses } from "@qorechain/qoreseal/network";
 import type { RecipientCard } from "@qorechain/qoreseal";
 import { bytesToHex, hexToBytes, type Hex } from "viem";
@@ -71,9 +73,10 @@ export async function sealDoc(a: SealDocArgs): Promise<SealedDoc> {
 /** Wrap a QoreSeal envelope in a HARBR container signed with the sender's ML-DSA-87 key. */
 export function signEnvelope(envelope: Uint8Array, a: { purpose: string; sender: Hex; dsa: DsaKeyPair }): Uint8Array {
   try {
-    parseEnvelope(envelope);
+    if (a.purpose === EPOCH_BATCH_PURPOSE) parseBatchHeader(envelope);
+    else parseEnvelope(envelope);
   } catch {
-    throw new HarbrSealError("NOT_QORESEAL_ENVELOPE", "refusing to sign bytes that are not a QoreSeal envelope");
+    throw new HarbrSealError("NOT_QORESEAL_ENVELOPE", "refusing to sign bytes that are not a QoreSeal envelope or epoch batch");
   }
   const msg = envelopeMessage({ sender: a.sender, purpose: a.purpose, envelope });
   const sig = signDigest(a.dsa.secretKey, msg);
@@ -92,18 +95,45 @@ export interface VerifyOptions {
 
 export interface VerifiedContainer extends Container {
   id: Hex;
-  mode: SealMode;
+  mode: SealMode | "epoch-batch";
   recipients: number;
+}
+
+/** v3 (description 5.9, auditor rotating group keys): a signed HRBR container whose payload is a QoreSeal batch blob
+ *  encrypted under a group epoch key (sealBatch), not a per-recipient envelope. */
+export const EPOCH_BATCH_PURPOSE = "harbr/epoch-batch";
+
+/** Sign a QoreSeal epoch batch blob into an HRBR container (the vault stores it like any envelope). */
+export function signEpochBatch(blob: Uint8Array, a: { sender: Hex; dsa: DsaKeyPair }): Uint8Array {
+  return signEnvelope(blob, { purpose: EPOCH_BATCH_PURPOSE, sender: a.sender, dsa: a.dsa });
+}
+
+/** Verify the container's ML-DSA signature, then decrypt the batch with the epoch keys the reader holds. */
+export async function openEpochBatch(bytes: Uint8Array, keys: EpochKeySource, opts: VerifyOptions = {}): Promise<{ plaintext: Uint8Array; epoch: bigint; meta: VerifiedContainer }> {
+  const meta = await verifyEnvelope(bytes, { ...opts, expectedPurpose: EPOCH_BATCH_PURPOSE });
+  try {
+    const b = openBatch({ blob: meta.envelope, keys });
+    return { plaintext: b.data, epoch: b.epoch, meta };
+  } catch (e) {
+    if (isQoreSealError(e)) throw new HarbrSealError("OPEN_FAILED", e.message, e.code);
+    throw new HarbrSealError("OPEN_FAILED", (e as Error).message);
+  }
 }
 
 /** Full check: structure, QoreSeal envelope parse, ML-DSA signature, optional sender/purpose/on-chain key binding. Throws coded errors. */
 export async function verifyEnvelope(bytes: Uint8Array, opts: VerifyOptions = {}): Promise<VerifiedContainer> {
   const c = parseContainer(bytes);
-  let parsed;
+  let parsed: { mode: VerifiedContainer["mode"]; entries: unknown[] };
   try {
-    parsed = parseEnvelope(c.envelope);
+    if (c.purpose === EPOCH_BATCH_PURPOSE) {
+      // v3: data encrypted under a QoreSeal group EPOCH key (sealBatch); readable by the epoch's members only
+      parseBatchHeader(c.envelope);
+      parsed = { mode: "epoch-batch", entries: [] };
+    } else {
+      parsed = parseEnvelope(c.envelope);
+    }
   } catch (e) {
-    throw new HarbrSealError("NOT_QORESEAL_ENVELOPE", "inner bytes are not a QoreSeal envelope", isQoreSealError(e) ? e.code : undefined);
+    throw new HarbrSealError("NOT_QORESEAL_ENVELOPE", "inner bytes are not a QoreSeal envelope or epoch batch", isQoreSealError(e) ? e.code : undefined);
   }
   if (opts.expectedSender && opts.expectedSender.toLowerCase() !== c.sender.toLowerCase())
     throw new HarbrSealError("WRONG_SENDER", `sender ${c.sender} is not ${opts.expectedSender}`);

@@ -16,7 +16,8 @@ type Call = { to: Hex; data: Hex };
 /** Opens a window scoped to exactly these targets, sized for these calls, then sends them in order. */
 export async function holderTx(k: RoleKeys, calls: Call[], opts: { gas?: bigint[] } = {}): Promise<{ windowTx: string; txs: (SentTx & { decodedError?: string })[] }> {
   const gas = await Promise.all(
-    calls.map(async (c, i) => opts.gas?.[i] ?? 300_000n),
+    // v3 Lockbox.pay settles more (credit history, program release, syndicate): 300k ran out of gas (run 4TGJE)
+    calls.map(async (c, i) => opts.gas?.[i] ?? 1_200_000n),
   );
   const { maxFeePerGas } = await fees();
   const targets = [...new Set(calls.map((c) => getAddress(c.to)))];

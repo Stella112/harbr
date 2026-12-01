@@ -4,6 +4,7 @@ import * as D from "@harbr/demo";
 import { NET, ADDRESSES } from "@harbr/chain";
 import { keysOf, ROLES, ROLE_LABEL, RELAYER_URL, VAULT_URL, ALLOWED_HOSTS, type Role } from "../lib/keys";
 import type { RunState, StepResult } from "../lib/run";
+import { Nav } from "./shell";
 
 export type Mode = "verifiable" | "confidential";
 const short = (h?: string, n = 10) => (h ? `${h.slice(0, n)}…${h.slice(-6)}` : "—");
@@ -14,7 +15,7 @@ const TxLink = ({ hash }: { hash?: string }) =>
 
 export function LocalOnlyGuard({ children }: { children: ReactNode }) {
   const [ok, setOk] = useState<boolean | null>(null);
-  useEffect(() => setOk(ALLOWED_HOSTS.includes(location.hostname)), []);
+  useEffect(() => setOk(ALLOWED_HOSTS.includes("*") || ALLOWED_HOSTS.includes(location.hostname)), []); // "*": open demo (Maris, 1 Dec)
   if (ok === false) return <main className="blocked">HARBR uses testnet demo keys and only runs on localhost or the demo host.</main>;
   return <>{children}</>;
 }
@@ -56,6 +57,7 @@ export function Header(p: {
         <span className={`badge ${h.vault ? "up" : "down"}`}>vault {h.vault ? "up" : "down"}</span>
         <span className="badge keys">testnet demo keys</span>
       </div>
+      <Nav here="/" />
       <nav className="roles">
         {ROLES.map((r) => (
           <button key={r} className={r === p.role ? "on" : ""} onClick={() => p.setRole(r)}>{ROLE_LABEL[r]}</button>

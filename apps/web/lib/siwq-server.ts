@@ -7,21 +7,26 @@ const REST = process.env.REST_API ?? "https://api-testnet.qore.host";
 export const CHAIN_ID = "qorechain-diana";
 export const COOKIE = "harbr_siwq";
 const SECRET = process.env.HARBR_SESSION_SECRET ?? randomBytes(32).toString("hex"); // per process if unset
-const nonces = new Map<string, number>(); // nonce -> expiry ms
+// Stateless nonces (serverless-safe, e.g. Vercel): nonce = <issued-at ms, base36><HMAC prefix>. Valid for 10 minutes;
+// a best-effort in-memory set stops reuse within one instance. Set HARBR_SESSION_SECRET in production.
+const used = new Set<string>();
+const NONCE_TTL_MS = 10 * 60_000;
+const mac = (v: string) => createHmac("sha256", SECRET).update(`siwq-nonce|${v}`).digest("hex").slice(0, 24);
 
 export function issueNonce(): string {
-  const now = Date.now();
-  for (const [n, exp] of nonces) if (exp < now) nonces.delete(n);
-  const n = randomBytes(12).toString("hex");
-  nonces.set(n, now + 10 * 60_000);
-  return n;
+  const ts = Date.now().toString(36);
+  return `${ts}x${mac(ts)}`; // alphanumeric, as SIWQ requires
 }
 
-/** One-time: a nonce can be consumed once, before it expires. */
+/** One-time within an instance; always bound to this server's secret and a 10-minute window. */
 export function consumeNonce(n: string): boolean {
-  const exp = nonces.get(n);
-  nonces.delete(n);
-  return !!exp && exp >= Date.now();
+  const m = /^([0-9a-z]+)x([0-9a-f]{24})$/.exec(n);
+  if (!m || mac(m[1]!) !== m[2]) return false;
+  const age = Date.now() - parseInt(m[1]!, 36);
+  if (!(age >= 0 && age <= NONCE_TTL_MS) || used.has(n)) return false;
+  used.add(n);
+  if (used.size > 10_000) used.clear();
+  return true;
 }
 
 export async function registeredPqKey(qor1: string): Promise<Uint8Array> {

@@ -235,6 +235,32 @@ export default function Home() {
         return { result: { ok: good, expectedRevert: true, txs: flat([r.setLow, ...r.setup, r.refused, r.restore, ...r.settle.tx.txs]), note: `per-buyer limit → $40,000 · $50,000 pull → ExposureLimit("buyer", 50000, 40000) · limit restored · invoice paid (clean-up)` }, patch: patchV2("s13", true) };
       }) }],
     },
+    {
+      n: 14, title: "Delivery, credit note, margin shortfall", expect: "Face $90k; MarginShortfall $8k; further draws revert",
+      hint: "Carrier confirms delivery (sealed proof of delivery); seller AND buyer sign a $10,000 credit note for damaged bags.",
+      actions: [{ who: "SUPPLIER_B" as Role, label: "Run scenario 14", enabled: can("SUPPLIER_B") && !v2.s14, run: () => act("14", "Delivery → credit note → shortfall", "SUPPLIER_B", async () => {
+        const r = await D.scenario14(ctx);
+        const good = r.shortfall === 8_000n * D.USD && r.blocked.status === "reverted";
+        const pay = await D.scenario14Settle(ctx, r.obligationId);
+        return { result: { ok: good, expectedRevert: true, txs: flat([...r.setup, r.credit, r.blocked, ...pay.tx.txs]), note: `face → ${D.fmtUsd(r.faceAfter)} · MarginShortfall ${D.fmtUsd(r.shortfall)} · $1 draw → ${r.blocked.decodedError} · buyer paid the reduced face` }, patch: patchV2("s14", true) };
+      }) }],
+    },
+    {
+      n: 15, title: "Dispute with sealed evidence; both sides resolve", expect: "Leaves the limit; resumes at $95k after a $5k adjustment",
+      hint: "Evidence is sealed to the supplier, Financier A and the auditor; resolution needs the seller's AND the buyer's ML-DSA signatures.",
+      actions: [{ who: "BUYER" as Role, label: "Run scenario 15", enabled: can("BUYER") && !v2.s15, run: () => act("15", "Dispute → two-party resolution", "BUYER", async () => {
+        const r = await D.scenario15(ctx);
+        const pay = await D.scenario15Settle(ctx, r.obligationId);
+        return { result: { ok: r.limitDisputed === 0n && r.statusAfter === "Financed", txs: flat([...r.setup, r.opened, r.resolved, ...pay.tx.txs]), note: `limit ${D.fmtUsd(r.limitBefore)} → ${D.fmtUsd(r.limitDisputed)} while disputed → ${D.fmtUsd(r.limitAfter)} after resolution · face ${D.fmtUsd(r.faceAfter)} · evidence ${r.evidence.id.slice(0, 14)}…` }, patch: patchV2("s15", true) };
+      }) }],
+    },
+    {
+      n: 16, title: "Two lenders split one invoice (60/40)", expect: "A funds $36k, B $24k; repaid $36,720 and $24,480",
+      actions: [{ who: "EXPORTER" as Role, label: "Run scenario 16", enabled: can("EXPORTER") && !v2.s16, run: () => act("16", "Syndicate 60/40", "EXPORTER", async () => {
+        const r = await D.scenario16(ctx);
+        return { result: { ok: r.toA === 36_720n * D.USD && r.toB === 24_480n * D.USD, txs: flat([...r.setup, r.accept, ...r.fund, r.draw, ...r.pay.tx.txs]), note: `drawn A ${D.fmtUsd(r.drawnA)} · B ${D.fmtUsd(r.drawnB)} → repaid A ${D.fmtUsd(r.toA)} · B ${D.fmtUsd(r.toB)} · exporter ${D.fmtUsd(r.toExporter)}` }, patch: patchV2("s16", true) };
+      }) }],
+    },
   ];
 
   return (

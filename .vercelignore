@@ -1,0 +1,15 @@
+# Never upload secrets or bulky non-web parts to Vercel (apps/web is the project root; the workspace is needed to build it)
+.env
+.env.*
+**/.env
+**/.env.*
+vault-store/
+contracts/
+erc3643/
+spikes/
+docs/
+deployments/demo-runs/
+**/node_modules/
+**/.next/
+**/dist/
+cbom.json
