@@ -18,11 +18,20 @@ auditor (OPEN_QUESTIONS Q2). Reports go in `docs/audit/` as dated PDFs, per http
 
 ## Stage 1 — findings and decisions
 
-Report: `docs/audit/<date>-stage1.pdf` (pending, Maris runs it)
+Report: [`docs/audit/2026-12-01-stage1.pdf`](audit/2026-12-01-stage1.pdf), run 01 Dec 2026 09:19. Score 72/100, risk MEDIUM, 5 findings.
+Regression tests: `contracts/test/AuditStage1.t.sol` (8 tests, including a 256-run fuzz). Full suite: 76/76 green.
+
+The auditor's line numbers refer to its own view of the pasted file. Each finding was mapped to the code by its function name.
 
 | ID | Severity | Finding (auditor's words, shortened) | Decision | Fix / regression test / reason | Commit |
 |---|---|---|---|---|---|
-| | | | | | |
+| S1-1 | HIGH | Missing access control on critical setup functions (`ObligationRegistry.wire`, `CollateralController.wire`); restrict to deployer and prevent re-entry after setup | **Test added** (already correct) | Both `wire()` functions already start with `if (msg.sender != deployer) revert NotAuthorized` (`deployer` is `immutable`, set in the constructor) and `if (… != address(0)) revert AlreadyWired`, so the deployer can call each once and nobody else can call it at all. On Diana both were wired in the deploy run (DEPLOYMENTS.md), so they are now permanently closed. The privileged callbacks (`markFinanced`, `markPaid`, `repay`) are contract-only. Tests: `test_S1_1_controller_wire_is_deployer_only_and_one_time`, `test_S1_1_registry_wire_is_deployer_only_and_one_time`, `test_S1_1_markFinanced_markPaid_repay_are_contract_only` | this commit |
+| S1-2 | MEDIUM | Potential overflow in `capOf` (`amount * rateBps`); validate inputs | **Test added** (already correct) | Inputs are bounded: `amount` ≤ `type(uint128).max` (registry reverts `InvalidAmount`), `rateBps` is `uint16` and ≤ 10,000 (OfferBook reverts `InvalidTerms`). Worst case 2¹²⁸ × 10⁴ < 2¹⁴², far below 2²⁵⁶, and Solidity 0.8 checked arithmetic would revert anyway. Tests: `test_S1_2_inputs_are_bounded`, `testFuzz_S1_2_capOf_never_overflows` (256 runs up to uint128 max at 100%) | this commit |
+| S1-3 | MEDIUM | Front-running in offer acceptance; use a commitment scheme or delay | **False positive** (the commitment scheme exists) | Offers are a commit-reveal: `postOffer` stores only `termsHash = keccak256(obligationId, financier, maxAmount, rateBps, feeBps, salt)` (terms stay sealed to the exporter with QoreSeal), and `acceptOffer` reveals and checks them (`TermsMismatch`). The exporter's ML-DSA signature covers `obligationId, offerId, termsHash, rateBps, feeBps, nonce, deadline`, so whoever submits the transaction can only carry out exactly the exporter's choice, once. Redirecting it to another offer gives `BadSignature`, and replaying it gives `AlreadyAccepted` or a nonce error. A time delay adds nothing. Test: `test_S1_3_signed_accept_cannot_be_redirected_or_replayed` | this commit |
+| S1-4 | LOW | Unbounded loop in `limitOf`; cap obligations per exporter | **Test added** (already capped) | `MAX_OBLIGATIONS_PER_EXPORTER = 32` is enforced at registration (`TooManyObligations`). Measured worst case: `limitOf` with 32 financed obligations costs **1,153,571 gas**, well inside a block. Tests: `test_S1_4_obligations_per_exporter_are_capped`, `test_S1_4_limitOf_gas_at_the_cap_is_bounded` | this commit |
+| S1-5 | INFO | HarbrTestUSD lacks ERC-20 extensions such as `permit()` | **Accepted** (out of scope) | hUSD is a labelled **simulated** test token (`SIMULATED = true`) standing in for fUSD (OPEN_QUESTIONS Q7). HARBR's flows use exact `approve` + `transferFrom`, which hUSD implements and tests. `permit` would add an ECDSA (secp256k1) signature path, which is not quantum-safe and runs against the project's ML-DSA-only authorisation. Not added | — |
+
+**Outcome:** no contract code changed, so nothing was redeployed. The Diana addresses in DEPLOYMENTS.md and the P5 demo runs stay valid. Stage 2 runs on the same flattened source.
 
 Decision values: **Fixed** (code change + forge regression test), **Test added** (behaviour already correct, test proves it), **False positive** (reason given), **Accepted risk** (testnet-only reason given).
 

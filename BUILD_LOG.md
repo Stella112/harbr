@@ -403,3 +403,9 @@ pq 18, seal 16, chain 13, vault 11, relayer 21 (79 TS) + forge 68 → all passed
 - Per-contract flattened copies in `docs/audit/source/` in case the auditor limits paste size (KeyBinding 8,067 B … Lockbox 36,878 B).
 - `docs/AUDIT.md` (scope, Stage 1 table, Stage 2 section, design notes) and `audits/README.md` (points to docs/audit, per the FAQ).
 - Waiting on Maris: Stage 1 run in the Contract Auditor.
+
+### P6 — Stage 1 audit triage (2026-12-01)
+- Stage 1 report saved as `docs/audit/2026-12-01-stage1.pdf` (Contract Auditor, 72/100, MEDIUM, 5 findings).
+- All five triaged in `docs/AUDIT.md`. S1-1 (HIGH, wire access control), S1-2 (overflow) and S1-4 (loop) were already handled in code, and regression tests now prove it. S1-3 (front-running accept) is a false positive: the terms are committed when the offer is posted, and the exporter's ML-DSA signature binds offerId and termsHash. S1-5 (permit on hUSD) is accepted as out of scope: hUSD is a simulated token, and permit would add a non-PQ ECDSA path.
+- New `contracts/test/AuditStage1.t.sol`: 8 tests, including a 256-run fuzz. limitOf worst case at 32 obligations = 1,153,571 gas. `forge test`: 76/76 green.
+- No contract code changed, so nothing was redeployed; Diana addresses and the demo runs stay valid. Stage 2 runs on the same flattened file.
