@@ -1,7 +1,9 @@
-// End-to-end run of all 8 demo scenarios on Diana (CLAUDE.md §6 "End-to-end scenario test for all 8 demo
-// scenarios"), through the same @harbr/demo flows the web app uses, the live relayer and the vault.
+// End-to-end run of all demo scenarios on Diana — §3 (1–8) and §9.7 (9–13), plus the v2 disclosure tiers (8.2.1),
+// the client-side key-binding guard (8.2.2) and the naive-registry control (8.2.4) — through the same
+// @harbr/demo flows the web app uses, the live relayer and the vault.
 // Needs: relayer (pnpm --filter @harbr/relayer start) and vault (pnpm --filter @harbr/vault start) running.
 // Writes deployments/demo-runs/<run>.json with every tx hash. Exits non-zero on any unexpected result.
+//   --only=1-8 | --only=9-13   run a subset (the clean-up payments keep later runs exact)
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import * as D from "@harbr/demo";
@@ -13,93 +15,213 @@ const ctx: D.Ctx = {
   vault: process.env.VAULT_URL ?? "http://localhost:8787",
   run: process.env.DEMO_RUN ?? D.newRunId(),
 };
-const rec: Record<string, unknown> = { run: ctx.run, startedAt: new Date().toISOString() };
+const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
+const part1 = !only || only === "1-8";
+const part2 = !only || only === "9-13";
+const rec: Record<string, unknown> = { run: ctx.run, startedAt: new Date().toISOString(), version: "v2" };
 const checks: [string, boolean, string][] = [];
 const check = (name: string, ok: boolean, detail = "") => {
   checks.push([name, ok, detail]);
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  — ${detail}` : ""}`);
 };
 const tx = (t: D.TxResult) => `${t.status ?? `http ${t.http}`} ${t.txHash ?? ""} ${t.decodedError ?? t.error ?? ""}`.trim();
+const ok = (t: D.TxResult) => t.status === "success";
+const hashes = (ts: { txHash?: string }[]) => ts.map((t) => t.txHash).join(" ");
+const $ = D.fmtUsd;
+const USD = D.USD;
+const save = () => {
+  rec.checks = checks;
+  rec.finishedAt = new Date().toISOString();
+  mkdirSync(resolve(ROOT, "deployments/demo-runs"), { recursive: true });
+  writeFileSync(resolve(ROOT, `deployments/demo-runs/${ctx.run}.json`), JSON.stringify(rec, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2) + "\n");
+};
 
-console.log(`HARBR demo run ${ctx.run} — invoice INV-2026-${ctx.run}`);
+console.log(`HARBR v2 demo run ${ctx.run} — invoice INV-2026-${ctx.run}`);
+const ex = await keysOf("EXPORTER");
 
-// 1 ─ register + confirm
-const inv = await D.exporterSealsInvoice(ctx);
-rec.invoiceDoc = inv;
-check("1a exporter seals invoice in client (hybrid ML-KEM-1024+X25519) and uploads ciphertext", inv.mode === "hybrid", `${inv.id} ${inv.containerBytes} B to ${inv.recipients.join(",")}`);
-const reg = await D.registerObligation(ctx, inv.id);
-rec.register = reg;
-check("1b RegisterObligation (exporter ML-DSA) lands", reg.tx.status === "success" && !!reg.obligationId, `${tx(reg.tx)} id=${reg.obligationId}`);
-const id = reg.obligationId!;
-const bl = await D.carrierSealsBlAndConfirms(ctx, id);
-rec.bl = bl;
-check("1c carrier seals BL and confirms shipment (blHash = BL container id)", bl.tx.status === "success", `${bl.doc.id} · ${tx(bl.tx)}`);
-const buyerOpen = await D.openFromVault(ctx, "BUYER", inv.id);
-check("1d buyer opens the invoice client-side (signature checked against exporter's on-chain key)", buyerOpen.ok);
-const conf = await D.confirmByBuyer(ctx, id);
-rec.confirmBuyer = conf;
-const o1 = await D.getObligation(id);
-check("1e buyer confirms → status Confirmed", conf.status === "success" && o1.statusName === "Confirmed", `${tx(conf)} status=${o1.statusName}`);
+try {
+  if (part1) {
+    // 1 ─ register; carrier ships; buyer opens and accepts
+    const inv = await D.exporterSealsInvoice(ctx);
+    rec.invoiceDoc = inv;
+    check("1a exporter seals the full invoice in this client (hybrid ML-KEM-1024+X25519) to the buyer; ciphertext to the vault", inv.mode === "hybrid", `${inv.id} ${inv.containerBytes} B → ${inv.recipients.join(",")}`);
+    const reg = await D.registerObligation(ctx, inv.id);
+    rec.register = reg;
+    check("1b RegisterObligation (exporter ML-DSA) lands", ok(reg.tx) && !!reg.obligationId, `${tx(reg.tx)} id=${reg.obligationId}`);
+    const id = reg.obligationId!;
+    const bl = await D.carrierSealsBlAndConfirms(ctx, id);
+    rec.bl = bl;
+    check("1c carrier seals the BL and confirms shipment → Shipped (60% milestone)", ok(bl.tx) && (await D.getObligation(id)).statusName === "Shipped", `${bl.doc.id} · ${tx(bl.tx)}`);
+    const buyerOpen = await D.openFromVault(ctx, "BUYER", inv.id);
+    check("1d buyer opens the invoice client-side (signature checked against the exporter's on-chain key)", buyerOpen.ok);
+    const conf = await D.confirmByBuyer(ctx, id);
+    rec.confirmBuyer = conf;
+    check("1e buyer accepts (goods received) → Accepted (80% milestone)", ok(conf) && (await D.getObligation(id)).statusName === "Accepted", tx(conf));
 
-// 2 ─ who can read
-for (const [role, docId, want] of [["FIN_A", inv.id, true], ["FIN_A", bl.doc.id, true], ["OUTSIDER", inv.id, false], ["FIN_B", inv.id, false], ["OUTSIDER", bl.doc.id, false]] as const) {
-  const r = await D.openFromVault(ctx, role, docId);
-  check(`2 ${role} opens ${docId === inv.id ? "invoice" : "BL"} → ${want ? "reads it" : "fails"}`, r.ok === want, r.ok ? `${r.ms.toFixed(0)} ms` : r.error);
+    // 8.2.1 disclosure tiers
+    const tiers = await D.sealDisclosureTiers(ctx, id, inv.id);
+    rec.disclosure = tiers;
+    check("T1 disclosure tiers logged on chain: FULL→buyer, SUMMARY→A and B, TOTALS→auditor", tiers.txs.every(ok), hashes(tiers.txs));
+
+    // 2a ─ who can read what, before an offer is accepted
+    for (const [role, docId, label, want] of [
+      ["FIN_A", tiers.summary.id, "summary", true], ["FIN_B", tiers.summary.id, "summary", true], ["FIN_A", inv.id, "full invoice", false],
+      ["AUDITOR", tiers.totals.id, "totals", true], ["AUDITOR", inv.id, "full invoice", false], ["OUTSIDER", inv.id, "full invoice", false],
+      ["OUTSIDER", tiers.summary.id, "summary", false],
+    ] as const) {
+      const r = await D.openFromVault(ctx, role, docId);
+      check(`2a ${role} opens the ${label} → ${want ? "reads it" : "fails"}`, r.ok === want, r.ok ? `${r.ms.toFixed(0)} ms` : r.error);
+    }
+
+    // 8.2.2 client guard: sealing to an unbound party is refused before anything is uploaded
+    let guard = "";
+    try {
+      await D.sealAndUpload(ctx, { sender: "EXPORTER", recipients: ["OUTSIDER"], purpose: "harbr/test", plaintext: new Uint8Array([1]) });
+    } catch (e) {
+      guard = (e as Error).message;
+    }
+    check("K1 the client refuses to seal to a party with no valid key binding (and says why)", guard.includes("refusing to seal to OUTSIDER"), guard);
+
+    // 3 ─ double financing: refused by HARBR; the naive control is fooled
+    const dup = await D.duplicateRegistration(ctx, inv.id);
+    rec.duplicate = dup;
+    check("3 financier B registers the same invoice → on-chain revert DuplicateFingerprint", dup.status === "reverted" && !!dup.decodedError?.startsWith("DuplicateFingerprint"), tx(dup));
+    const naive = await D.naiveDoubleFinance(ctx);
+    rec.naive = naive;
+    check("3b WEAK CONTROL NaiveInvoiceRegistry: same invoice registered twice and financed by A AND B (all succeed)",
+      naive.registerTxs.every((t) => t.status === "success") && naive.ids.length === 2 && naive.financeA.status === "success" && naive.financeB.status === "success",
+      `ids ${naive.ids.join(",")} · ${hashes([...naive.registerTxs, naive.financeA, naive.financeB])}`);
+
+    // 4 ─ sealed offers, accept A, fund
+    const offA = await D.postSealedOffer(ctx, "FIN_A", id);
+    const offB = await D.postSealedOffer(ctx, "FIN_B", id);
+    rec.offers = { A: offA, B: offB };
+    check("4a financiers A and B post sealed offers (terms committed, sealed to the exporter only)", ok(offA.tx) && ok(offB.tx), `A ${offA.tx.txHash} · B ${offB.tx.txHash}`);
+    const seeA = await D.exporterOpensOffer(ctx, offA.doc.id, offA.termsHash);
+    const seeB = await D.exporterOpensOffer(ctx, offB.doc.id, offB.termsHash);
+    check("4b exporter opens both offers client-side; terms match the commitments", seeA.ok && seeB.ok && seeA.matchesCommitment && seeB.matchesCommitment);
+    const bPeek = await D.openFromVault(ctx, "FIN_B", offA.doc.id);
+    check("4c financier B cannot read A's sealed offer", !bPeek.ok, bPeek.ok ? "" : bPeek.error);
+    const acc = await D.acceptOffer(ctx, offA.offerId!, (seeA as { terms: D.OfferTerms }).terms);
+    const accepted = await D.getAccepted(id);
+    rec.accept = acc;
+    check("4d exporter accepts A (ML-DSA) → terms hash on chain, status Financed", ok(acc) && accepted.termsHash === offA.termsHash && (await D.getObligation(id)).statusName === "Financed", `${tx(acc)} termsHash=${accepted.termsHash}`);
+    const fund = await D.financierFunds(ctx);
+    rec.fund = fund;
+    check("4e financier A funds $80,000 from its own account (approve exact + fund)", fund.txs.every((t) => t.status === "success"), hashes(fund.txs));
+
+    // 2b ─ full pack to the accepted financier; auditor's logged request
+    const full = await D.sealFullPack(ctx, id, bl.doc.id, "FIN_A");
+    rec.fullPack = full;
+    check("T2 exporter seals the FULL pack (invoice + BL) to accepted financier A; logged FULL", ok(full.tx), `${full.pack.id} · ${tx(full.tx)}`);
+    for (const [role, want] of [["FIN_A", true], ["FIN_B", false], ["OUTSIDER", false]] as const) {
+      const r = await D.openFromVault(ctx, role, full.pack.id);
+      check(`2b ${role} opens the full pack → ${want ? "reads it" : "fails"}`, r.ok === want, r.ok ? `${r.ms.toFixed(0)} ms` : r.error);
+    }
+    const req = await D.auditorRequestsFullPack(ctx, id);
+    const fulfil = await D.sealFullPack(ctx, id, bl.doc.id, "AUDITOR", req.requestId);
+    const audOpen = await D.openFromVault(ctx, "AUDITOR", fulfil.pack.id);
+    rec.auditRequest = { req, fulfil };
+    check("T3 auditor requests the full pack (logged), exporter fulfils it once (FULL_ON_REQUEST), auditor opens it",
+      ok(req.tx) && ok(fulfil.tx) && audOpen.ok, `request ${req.tx.txHash} id=${req.requestId} · fulfil ${fulfil.tx.txHash}`);
+
+    // 5, 6 ─ collateral limit
+    check("5a limit at Accepted = $80,000", (await D.limitOf(ex.evm)).limit === 80_000n * USD);
+    const d30 = await D.draw(ctx, D.DEMO.draws.ok1);
+    check("5b draw $30,000 → success", ok(d30), tx(d30));
+    const d60 = await D.draw(ctx, D.DEMO.draws.over);
+    check("5c draw $60,000 → on-chain revert OverLimit($60,000 > $50,000)", d60.status === "reverted" && d60.decodedError === "OverLimit(60000000000, 50000000000)", tx(d60));
+    const d50 = await D.draw(ctx, D.DEMO.draws.ok2);
+    const lim = await D.limitOf(ex.evm);
+    check("6 draw $50,000 → success; limit now $0", ok(d50) && lim.limit === 0n, `${tx(d50)} outstanding=${$(lim.outstanding)}`);
+    rec.draws = { d30, d60, d50 };
+
+    // 7 ─ forged acceptance
+    const forged = await D.forgedConfirmation(ctx);
+    rec.forged = forged;
+    check("7 forged buyer acceptance (signed by the exporter) on a shipped invoice → on-chain revert BadSignature", forged.forged.status === "reverted" && forged.forged.decodedError === "BadSignature()", `${tx(forged.forged)} (obligation ${forged.obligationId})`);
+
+    // 8 ─ payment waterfall + credit history
+    const before = await D.creditRecord(ex.evm);
+    const pay = await D.buyerPays(ctx, id);
+    rec.pay = { txs: pay.tx.txs, windowTx: pay.tx.windowTx, toFinancier: pay.toFinancier, toExporter: pay.toExporter };
+    const o8 = await D.getObligation(id);
+    const after = await D.creditRecord(ex.evm);
+    check("8 buyer pays $100,000 → financier $81,600 first, exporter $18,400, status Paid; on-time payment recorded",
+      pay.tx.txs.every((t) => t.status === "success") && pay.toFinancier === 81_600n * USD && pay.toExporter === 18_400n * USD && o8.statusName === "Paid" && after.paidOnTime === before.paidOnTime + 1,
+      `${hashes(pay.tx.txs)} → A +${$(pay.toFinancier)}, exporter +${$(pay.toExporter)}, ${o8.statusName}, paidOnTime ${after.paidOnTime}`);
+  }
+
+  if (part2) {
+    // 9 ─ milestone limit at Shipped (SUPPLIER_B)
+    const s9 = await D.scenario9(ctx);
+    rec.scenario9 = s9;
+    check("9a SUPPLIER_B's $100k invoice at Shipped with A's 80% offer → limit $60,000", s9.limitShipped === 60_000n * USD && s9.setup.every(ok), `limit ${$(s9.limitShipped)}`);
+    check("9b draw $65,000 at Shipped → on-chain revert OverLimit($65,000 > $60,000)", s9.over.status === "reverted" && s9.over.decodedError === "OverLimit(65000000000, 60000000000)", tx(s9.over));
+    check("9c draw $60,000 → success", ok(s9.ok), tx(s9.ok));
+    check("9d buyer accepts → milestone 80%: $20,000 more headroom", ok(s9.accept) && s9.limitAccepted === 20_000n * USD, `${tx(s9.accept)} limit ${$(s9.limitAccepted)}`);
+    const s9pay = await D.scenario9Settle(ctx, s9.obligationId);
+    rec.scenario9Settle = { txs: s9pay.tx.txs, toFinancier: s9pay.toFinancier, toExporter: s9pay.toExporter };
+    check("9e buyer pays $100,000 → A $61,200 first (60k + 2%), SUPPLIER_B $38,800", s9pay.toFinancier === 61_200n * USD && s9pay.toExporter === 38_800n * USD, hashes(s9pay.tx.txs));
+
+    // 10 ─ Tier 1 → $85k
+    let rec10 = await D.creditRecord(ex.evm);
+    if (rec10.tier !== 1) {
+      const seeded = await D.seedHistory(ctx, "EXPORTER", 3);
+      rec.seededHistory = seeded;
+      rec10 = await D.creditRecord(ex.evm);
+      check("10a demo history seeded: 3 small invoices paid on time (labelled demo history)", rec10.tier === 1, seeded.map((s) => s.id).join(","));
+    }
+    const s10 = await D.scenario10(ctx);
+    rec.scenario10 = s10;
+    check("10b exporter is Tier 1 (≥3 on time, no defaults): Accepted $100k with a 90% offer → limit +$85,000 (80% + 5%, capped at 85%)",
+      s10.record.tier === 1 && s10.limitAdded === 85_000n * USD && s10.rate === 8500 && s10.txs.every(ok),
+      `record ${s10.record.paidOnTime} on time / ${s10.record.defaulted} defaults · rate ${s10.rate} · +${$(s10.limitAdded)}`);
+    const share = await D.shareHistory(ctx, "FIN_B");
+    rec.shareHistory = share;
+    check("10c exporter seals its history pack to Financier B and logs consent (HistoryShared)", ok(share.tx) && (await D.openFromVault(ctx, "FIN_B", share.pack.id)).ok, tx(share.tx));
+    const s10pay = await D.scenario10Settle(ctx, s10.obligationId);
+    check("10d buyer pays the Tier-1 invoice (nothing drawn → all to the exporter)", s10pay.tx.txs.every((t) => t.status === "success") && s10pay.toExporter === 100_000n * USD, hashes(s10pay.tx.txs));
+
+    // 11 ─ buyer program
+    const s11 = await D.scenario11(ctx);
+    rec.scenario11 = s11;
+    check("11a buyer + financier A create the program (both ML-DSA signatures, terms sealed)", ok(s11.create) && s11.fund.txs.every((t) => t.status === "success"), `${tx(s11.create)} terms ${s11.terms.id}`);
+    check("11b buyer approves 3 invoices from 2 suppliers in ONE signed transaction", ok(s11.approve) && s11.setup.every(ok), `${tx(s11.approve)} ids ${s11.obligations.join(",")}`);
+    check("11c supplier A takes early payment on $50,000 due in 60 days at 9% → receives $49,260.28 (discount $739.72)",
+      ok(s11.early) && s11.days === 60 && s11.discount === 739_720_000n && s11.received === 49_260_280_000n,
+      `${tx(s11.early)} days ${s11.days} · received ${$(s11.received)} · vs standalone 18% discount ${$(s11.standaloneDiscount)}`);
+    const s11pay = await D.scenario11Settle(ctx, s11.obligations);
+    rec.scenario11Settle = s11pay.map((p) => ({ txs: p.tx.txs, toFinancier: p.toFinancier, toExporter: p.toExporter }));
+    check("11d buyer pays at maturity: Financier A repaid the full $50,000 face; other payables go to their suppliers",
+      s11pay[0]!.toFinancier === 50_000n * USD && s11pay.every((p) => p.tx.txs.every((t) => t.status === "success")), s11pay.map((p) => hashes(p.tx.txs)).join(" | "));
+
+    // 12 ─ pool
+    const s12 = await D.scenario12(ctx);
+    rec.scenario12 = s12;
+    const grew = s12.afterRepay.totalAssets - s12.afterDeposits.totalAssets;
+    check("12a A deposits $100,000 and B $50,000 into the Asset Kit ERC-4626 pool (shares 2:1)", s12.depA.txs.every((t) => t.status === "success") && s12.depB.txs.every((t) => t.status === "success"), hashes([...s12.depA.txs, ...s12.depB.txs]));
+    check("12b the pool funds SUPPLIER_B's $50,000 draw (pool offer signed by the pool manager)", ok(s12.draw) && s12.afterDraw.lent === 50_000n * USD, tx(s12.draw));
+    check("12c repayment with the $1,000 fee: pool +$1,000 (holds $151,000 from $150,000)", grew === 1_000n * USD && s12.pay.toFinancier === 51_000n * USD, `${hashes(s12.pay.tx.txs)} totalAssets ${$(s12.afterRepay.totalAssets)}`);
+    const exact = s12.redeemable.A === 100_666_660_000n && s12.redeemable.B === 50_333_330_000n;
+    const near = (v: bigint, w: bigint) => (v > w ? v - w : w - v) <= 10_000n; // a previous run's ≤1-cent dust
+    check(`12d A redeems $100,666.66 and B $50,333.33 (rounded down; dust stays)${s12.freshPool ? "" : " — pool not fresh: ±1 cent from earlier dust"}`,
+      (s12.freshPool ? exact : near(s12.redeemable.A, 100_666_660_000n) && near(s12.redeemable.B, 50_333_330_000n)) && s12.redeemA.txs.every((t) => t.status === "success") && s12.redeemB.txs.every((t) => t.status === "success"),
+      `A ${$(s12.redeemable.A)} · B ${$(s12.redeemable.B)} · ${hashes([...s12.redeemA.txs, ...s12.redeemB.txs])}`);
+
+    // 13 ─ exposure limit
+    const s13 = await D.scenario13(ctx);
+    rec.scenario13 = s13;
+    check("13a committee (AUDITOR + FIN_B, 2 of 3 ML-DSA) lowers the per-buyer limit to $40,000", ok(s13.setLow), tx(s13.setLow));
+    check("13b pool-backed $50,000 draw → on-chain revert ExposureLimit(buyer, $50,000, $40,000)",
+      s13.refused.status === "reverted" && s13.refused.decodedError === `ExposureLimit(0x${Buffer.from("buyer").toString("hex").padEnd(64, "0")}, 50000000000, 40000000000)`, tx(s13.refused));
+    check("13c committee restores the limit; the buyer pays the invoice (clean-up)", ok(s13.restore) && s13.settle.tx.txs.every((t) => t.status === "success"), `${tx(s13.restore)} · ${hashes(s13.settle.tx.txs)}`);
+  }
+} catch (e) {
+  check("run completed without an exception", false, (e as Error).stack ?? String(e));
 }
 
-// 3 ─ double financing
-const dup = await D.duplicateRegistration(ctx, inv.id);
-rec.duplicate = dup;
-check("3 financier B registers the same invoice → on-chain revert DuplicateFingerprint", dup.status === "reverted" && !!dup.decodedError?.startsWith("DuplicateFingerprint"), tx(dup));
-
-// 4 ─ sealed offers, accept A, fund
-const offA = await D.postSealedOffer(ctx, "FIN_A", id);
-const offB = await D.postSealedOffer(ctx, "FIN_B", id);
-rec.offers = { A: offA, B: offB };
-check("4a financiers A and B post sealed offers (terms committed, sealed to exporter only)", offA.tx.status === "success" && offB.tx.status === "success", `A ${offA.tx.txHash} · B ${offB.tx.txHash}`);
-const seeA = await D.exporterOpensOffer(ctx, offA.doc.id, offA.termsHash);
-const seeB = await D.exporterOpensOffer(ctx, offB.doc.id, offB.termsHash);
-check("4b exporter opens both offers client-side; terms match commitments", seeA.ok && seeB.ok && seeA.matchesCommitment && seeB.matchesCommitment,
-  seeA.ok && seeB.ok ? `A ${seeA.terms.rateBps / 100}%/${seeA.terms.feeBps / 100}% · B ${seeB.terms.rateBps / 100}%/${seeB.terms.feeBps / 100}%` : "");
-const bPeek = await D.openFromVault(ctx, "FIN_B", offA.doc.id);
-check("4c financier B cannot read A's sealed offer", !bPeek.ok, bPeek.ok ? "" : bPeek.error);
-const acc = await D.acceptOffer(ctx, offA.offerId!, (seeA as { terms: D.OfferTerms }).terms);
-const accepted = await D.getAccepted(id);
-rec.accept = acc;
-check("4d exporter accepts A (ML-DSA) → terms hash on chain, status Financed", acc.status === "success" && accepted.termsHash === offA.termsHash && (await D.getObligation(id)).statusName === "Financed", `${tx(acc)} termsHash=${accepted.termsHash}`);
-const fund = await D.financierFunds(ctx);
-rec.fund = fund;
-check("4e financier A funds $80,000 from its own account (approve exact + fund)", fund.txs.every((t) => t.status === "success"), fund.txs.map((t) => t.txHash).join(" "));
-
-// 5, 6 ─ collateral limit
-const ex = await keysOf("EXPORTER");
-check("5a limit before draws = $80,000", (await D.limitOf(ex.evm)).limit === 80_000n * D.USD);
-const d30 = await D.draw(ctx, D.DEMO.draws.ok1);
-check("5b draw $30,000 → success", d30.status === "success", tx(d30));
-const d60 = await D.draw(ctx, D.DEMO.draws.over);
-check("5c draw $60,000 → on-chain revert OverLimit($60,000 > $50,000)", d60.status === "reverted" && d60.decodedError === "OverLimit(60000000000, 50000000000)", tx(d60));
-const d50 = await D.draw(ctx, D.DEMO.draws.ok2);
-const lim = await D.limitOf(ex.evm);
-check("6 draw $50,000 → success; limit now $0", d50.status === "success" && lim.limit === 0n, `${tx(d50)} outstanding=${D.fmtUsd(lim.outstanding)}`);
-rec.draws = { d30, d60, d50 };
-
-// 7 ─ forged confirmation
-const forged = await D.forgedConfirmation(ctx);
-rec.forged = forged;
-check("7 forged buyer confirmation (signed by exporter) → on-chain revert BadSignature", forged.forged.status === "reverted" && forged.forged.decodedError === "BadSignature()", `${tx(forged.forged)} (obligation ${forged.obligationId})`);
-
-// 8 ─ payment waterfall
-const pay = await D.buyerPays(ctx, id);
-rec.pay = { txs: pay.tx.txs, windowTx: pay.tx.windowTx, toFinancier: pay.toFinancier.toString(), toExporter: pay.toExporter.toString() };
-const o8 = await D.getObligation(id);
-check("8 buyer pays $100,000 → financier $81,600 first, exporter $18,400, status Paid",
-  pay.tx.txs.every((t) => t.status === "success") && pay.toFinancier === 81_600n * D.USD && pay.toExporter === 18_400n * D.USD && o8.statusName === "Paid",
-  `${pay.tx.txs.map((t) => t.txHash).join(" ")} → A +${D.fmtUsd(pay.toFinancier)}, exporter +${D.fmtUsd(pay.toExporter)}, ${o8.statusName}`);
-
-rec.checks = checks;
-rec.finishedAt = new Date().toISOString();
-mkdirSync(resolve(ROOT, "deployments/demo-runs"), { recursive: true });
-writeFileSync(resolve(ROOT, `deployments/demo-runs/${ctx.run}.json`), JSON.stringify(rec, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2) + "\n");
+save();
 const failed = checks.filter(([, ok]) => !ok).length;
 console.log(`\n${checks.length - failed}/${checks.length} checks passed — record: deployments/demo-runs/${ctx.run}.json`);
 process.exit(failed ? 1 : 0);

@@ -23,14 +23,16 @@ export async function kbNonce(party: Hex): Promise<bigint> {
 }
 
 /** Signed KeyBinding.bind calldata for `k`. Overrides let the live test build tampered variants. */
-export async function bindCalldata(k: RoleKeys, o: { nonce?: bigint; kemHash?: Hex; deadline?: bigint } = {}) {
+// v2 (8.2.2): bindings carry validUntil; default 90 days from the chain clock (covers the judging window).
+export async function bindCalldata(k: RoleKeys, o: { nonce?: bigint; kemHash?: Hex; deadline?: bigint; validUntil?: bigint } = {}) {
   const kb = deployed().contracts.KeyBinding!.address;
   const nonce = o.nonce ?? (await kbNonce(k.evm));
   const deadline = o.deadline ?? (await chainDeadline());
   const kem = o.kemHash ?? kemKeyHash(k.seal.mlkemPublicKey);
+  const validUntil = o.validUntil ?? (await chainDeadline(90 * 86_400));
   const digest = intentDigest(
     "BindKey",
-    { party: k.evm, kemKeyHash: kem, dsaPubkeyHash: dsaPubkeyHash(k.dsa.publicKey), nonce, deadline },
+    { party: k.evm, kemKeyHash: kem, dsaPubkeyHash: dsaPubkeyHash(k.dsa.publicKey), validUntil, nonce, deadline },
     { chainId: NET.chainId, verifyingContract: kb },
   );
   const sig = signDigest(k.dsa.secretKey, digest); // client-side ML-DSA-87
@@ -38,6 +40,6 @@ export async function bindCalldata(k: RoleKeys, o: { nonce?: bigint; kemHash?: H
     to: kb,
     digest,
     sig,
-    data: (sig2: Hex = sig) => encodeFunctionData({ abi: KB_ABI, functionName: "bind", args: [k.evm, kem, nonce, Number(deadline), sig2] }),
+    data: (sig2: Hex = sig) => encodeFunctionData({ abi: KB_ABI, functionName: "bind", args: [k.evm, kem, Number(validUntil), nonce, Number(deadline), sig2] }),
   };
 }

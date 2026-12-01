@@ -1,4 +1,4 @@
-// HARBR cocoa demo flows (CLAUDE.md §3 demo scenarios 1–8). Browser-safe; used by the web app (one step per
+// HARBR cocoa demo flows (CLAUDE.md §3 demo scenarios 1–8; v2 scenarios 9–13 and disclosure tiers in flows2.ts). Browser-safe; used by the web app (one step per
 // button, in the acting role's browser) and by scripts/demo.ts (headless end-to-end run on Diana).
 // Every refusal is a MINED on-chain revert (relayer submitOnRevert / holderTx); every decryption is local.
 // Amounts: labelled HarbrTestUSD, 6 decimals, 1 hUSD = $1 (OPEN_QUESTIONS Q7): exact worked-example numbers.
@@ -8,12 +8,12 @@ import { sealDoc, openDoc, verifyEnvelope, registeredKeyFromChain, isHarbrSealEr
 import type { RecipientCard } from "@qorechain/qoreseal";
 import {
   publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, OfferBookAbi, CollateralControllerAbi, LockboxAbi, HarbrTestUSDAbi,
-  KeyBindingAbi, INTENT_CALLS, holderTx, fundCalls, payCalls, NET,
+  INTENT_CALLS, ABIS, holderTx, fundCalls, payCalls, NET,
 } from "@harbr/chain";
 import { evmToQor } from "@qorechain/sdk";
 import { INVOICE_TEMPLATE, BL_PDF_BASE64 } from "./fixtures.js";
 
-export type Role = "EXPORTER" | "BUYER" | "CARRIER" | "FIN_A" | "FIN_B" | "AUDITOR" | "OUTSIDER";
+export type Role = "EXPORTER" | "BUYER" | "CARRIER" | "FIN_A" | "FIN_B" | "AUDITOR" | "OUTSIDER" | "SUPPLIER_B";
 export const USD = 1_000_000n; // hUSD base units per $1
 
 export const DEMO = {
@@ -25,10 +25,15 @@ export const DEMO = {
   forgedInvoice: 10_000n * USD,
 } as const;
 
-/** Who can open what (QoreSeal hides payloads, not metadata: these lists are public by design). */
+/** Who can open what (QoreSeal hides payloads, not metadata: these lists are public by design).
+ *  v2 disclosure tiers (change order 8.2.1): the FULL pack goes to the buyer now and to the accepted financier
+ *  after acceptance (flows2.sealFullPack); bidders get a SUMMARY; the auditor gets TOTALS, and the full pack only
+ *  on a logged request. */
 export const RECIPIENTS = {
-  invoice: ["BUYER", "CARRIER", "FIN_A", "AUDITOR"] as Role[], // FIN_A = the chosen financier
-  bl: ["EXPORTER", "BUYER", "FIN_A", "AUDITOR"] as Role[],
+  invoice: ["BUYER"] as Role[],
+  bl: ["EXPORTER", "BUYER"] as Role[], // the exporter needs the BL to build the full pack for the financier
+  summary: ["FIN_A", "FIN_B"] as Role[],
+  totals: ["AUDITOR"] as Role[],
   offer: ["EXPORTER"] as Role[], // offers are sealed to the exporter only
 };
 
@@ -77,6 +82,15 @@ export async function sealAndUpload(ctx: Ctx, a: { sender: Role; recipients: Rol
   const s = await ctx.keys(a.sender);
   const recipients = await Promise.all(a.recipients.map(async (r) => {
     const k = await ctx.keys(r);
+    // 8.2.2: refuse to seal to a missing, expired or stale binding, and say why (KeyBinding.stateOf on chain)
+    const [state, b] = await Promise.all([
+      publicClient.readContract({ address: ADDRESSES.KeyBinding, abi: ABIS.KeyBinding, functionName: "stateOf", args: [k.evm] } as never) as Promise<number>,
+      publicClient.readContract({ address: ADDRESSES.KeyBinding, abi: ABIS.KeyBinding, functionName: "bindingOf", args: [k.evm] } as never) as Promise<{ validUntil: bigint }>,
+    ]);
+    if (Number(state) !== 1) {
+      const why = ["no key binding", "valid", "key binding expired", "key binding stale (ML-DSA key rotated)"][Number(state)];
+      throw new Error(`refusing to seal to ${r}: ${why}${Number(state) === 2 ? ` on ${new Date(Number(b.validUntil) * 1000).toISOString()}` : ""}`);
+    }
     return { address: k.cosmos, card: await cardOf(ctx, k.cosmos) };
   }));
   const d = await sealDoc({ plaintext: a.plaintext, purpose: a.purpose, sender: { evm: s.evm, dsa: s.dsa }, recipients, rest: NET.rest });
@@ -126,12 +140,11 @@ export interface TxResult {
   error?: string;
 }
 
-async function nonceOf(contract: keyof typeof ADDRESSES, who: Hex): Promise<bigint> {
-  const abi = { KeyBinding: KeyBindingAbi, ObligationRegistry: ObligationRegistryAbi, OfferBook: OfferBookAbi, CollateralController: CollateralControllerAbi }[contract as "OfferBook"];
-  return (await publicClient.readContract({ address: ADDRESSES[contract], abi, functionName: "nonces", args: [who] } as never)) as bigint;
+export async function nonceOf(contract: keyof typeof ADDRESSES, who: Hex): Promise<bigint> {
+  return (await publicClient.readContract({ address: ADDRESSES[contract], abi: ABIS[contract], functionName: "nonces", args: [who] } as never)) as bigint;
 }
 
-async function deadline(): Promise<bigint> {
+export async function deadline(): Promise<bigint> {
   return (await publicClient.getBlock()).timestamp + 3600n;
 }
 
@@ -140,14 +153,16 @@ export async function relay(
   ctx: Ctx,
   intent: IntentName,
   fields: Record<string, string>,
-  opts: { signer: Role; extra?: Record<string, string>; submitOnRevert?: boolean },
+  opts: { signer: Role; signer2?: Role; extra?: Record<string, unknown>; submitOnRevert?: boolean },
 ): Promise<TxResult> {
   const k = await ctx.keys(opts.signer);
   const { sig } = signIntent(intent, fields, k.dsa.secretKey);
+  // two-signer intents (CreateProgram, SetRisk): the second party signs the same digest in its own client
+  const sig2 = opts.signer2 ? signIntent(intent, fields, (await ctx.keys(opts.signer2)).dsa.secretKey).sig : undefined;
   const r = await fetch(`${ctx.relayer}/v1/intents`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ intent, fields, extra: opts.extra, sig, submitOnRevert: opts.submitOnRevert }),
+    body: JSON.stringify({ intent, fields, extra: opts.extra, sig, sig2, submitOnRevert: opts.submitOnRevert }),
   });
   const body = await r.json();
   const out: TxResult = { http: r.status, ...body };
@@ -158,7 +173,7 @@ export async function relay(
   return out;
 }
 
-const ev = (t: TxResult, name: string, arg: string) => t.events?.find((e) => e.event === name)?.args[arg];
+export const ev = (t: TxResult, name: string, arg: string) => t.events?.find((e) => e.event === name)?.args[arg];
 
 // ------------------------------------------------------------------ scenario 1
 
@@ -166,13 +181,13 @@ export async function exporterSealsInvoice(ctx: Ctx) {
   return sealAndUpload(ctx, { sender: "EXPORTER", recipients: RECIPIENTS.invoice, purpose: "harbr/invoice", plaintext: new TextEncoder().encode(invoiceText(ctx.run)) });
 }
 
-async function registerFields(ctx: Ctx, exporterRole: Role, identity: InvoiceIdentity, amount: bigint, docHash: Hex) {
+export async function registerFields(ctx: Ctx, exporterRole: Role, identity: InvoiceIdentity, amount: bigint, docHash: Hex, dueDate?: bigint) {
   const [e, b, c] = await Promise.all([ctx.keys(exporterRole), ctx.keys("BUYER"), ctx.keys("CARRIER")]);
   return {
     fingerprint: fingerprint(identity),
     exporter: e.evm, buyer: b.evm, carrier: c.evm,
     amount: amount.toString(),
-    dueDate: String(Math.floor(Date.parse("2027-02-28T00:00:00Z") / 1000)),
+    dueDate: (dueDate ?? BigInt(Math.floor(Date.parse("2027-02-28T00:00:00Z") / 1000))).toString(),
     docHash,
     nonce: (await nonceOf("ObligationRegistry", e.evm)).toString(),
     deadline: (await deadline()).toString(),
@@ -185,8 +200,9 @@ export async function registerObligation(ctx: Ctx, docHash: Hex) {
   return { tx, obligationId: ev(tx, "ObligationRegistered", "id"), fingerprint: fields.fingerprint };
 }
 
-export async function carrierSealsBlAndConfirms(ctx: Ctx, obligationId: string) {
-  const doc = await sealAndUpload(ctx, { sender: "CARRIER", recipients: RECIPIENTS.bl, purpose: "harbr/bl", plaintext: blBytes(ctx.run) });
+export async function carrierSealsBlAndConfirms(ctx: Ctx, obligationId: string, exporterRole: Role = "EXPORTER") {
+  const recipients = RECIPIENTS.bl.map((r) => (r === "EXPORTER" ? exporterRole : r));
+  const doc = await sealAndUpload(ctx, { sender: "CARRIER", recipients, purpose: "harbr/bl", plaintext: blBytes(ctx.run) });
   const o = await getObligation(obligationId);
   const c = await ctx.keys("CARRIER");
   const tx = await relay(ctx, "ConfirmShipment", {
@@ -232,57 +248,65 @@ export const termsHash = (t: OfferTerms) =>
     [BigInt(t.obligationId), t.financier, BigInt(t.maxAmount), t.rateBps, t.feeBps, t.salt],
   ));
 
-export async function postSealedOffer(ctx: Ctx, fin: "FIN_A" | "FIN_B", obligationId: string) {
+export async function postSealedOffer(
+  ctx: Ctx,
+  fin: "FIN_A" | "FIN_B",
+  obligationId: string,
+  o: { exporter?: Role; terms?: { maxAmount: bigint; rateBps: number; feeBps: number }; financier?: Hex; label?: string } = {},
+) {
+  // `fin` is the ML-DSA signer; `financier` may be the lender pool, whose offers its manager (FIN_A) signs (9.4).
   const k = await ctx.keys(fin);
-  const p = fin === "FIN_A" ? DEMO.offerA : DEMO.offerB;
+  const financier = o.financier ?? k.evm;
+  const p = o.terms ?? (fin === "FIN_A" ? DEMO.offerA : DEMO.offerB);
+  const label = o.label ?? (fin === "FIN_A" ? "Financier A" : "Financier B");
   const terms: OfferTerms = {
-    obligationId, financier: k.evm, maxAmount: p.maxAmount.toString(), rateBps: p.rateBps, feeBps: p.feeBps,
+    obligationId, financier, maxAmount: p.maxAmount.toString(), rateBps: p.rateBps, feeBps: p.feeBps,
     salt: toHex(crypto.getRandomValues(new Uint8Array(32))),
-    note: `${fin === "FIN_A" ? "Financier A" : "Financier B"} offer (fictional): advance ${p.rateBps / 100}%, fee ${p.feeBps / 100}%, up to $${(p.maxAmount / USD).toLocaleString("en-US")}`,
+    note: `${label} offer (fictional): advance ${p.rateBps / 100}%, fee ${p.feeBps / 100}%, up to $${(p.maxAmount / USD).toLocaleString("en-US")}`,
   };
-  const doc = await sealAndUpload(ctx, { sender: fin, recipients: RECIPIENTS.offer, purpose: "harbr/offer", plaintext: new TextEncoder().encode(JSON.stringify(terms)) });
+  const doc = await sealAndUpload(ctx, { sender: fin, recipients: [o.exporter ?? "EXPORTER"], purpose: "harbr/offer", plaintext: new TextEncoder().encode(JSON.stringify(terms)) });
   const th = termsHash(terms);
   const tx = await relay(ctx, "PostOffer", {
-    obligationId, sealedOfferHash: doc.id, termsHash: th, financier: k.evm,
+    obligationId, sealedOfferHash: doc.id, termsHash: th, financier,
     nonce: (await nonceOf("OfferBook", k.evm)).toString(), deadline: (await deadline()).toString(),
   }, { signer: fin });
-  return { doc, tx, offerId: ev(tx, "OfferPosted", "offerId"), termsHash: th };
+  return { doc, tx, offerId: ev(tx, "OfferPosted", "offerId"), termsHash: th, terms };
 }
 
 /** Exporter opens a sealed offer in its own client and checks it against the posted commitment. */
-export async function exporterOpensOffer(ctx: Ctx, offerDocId: Hex, postedTermsHash: Hex) {
-  const r = await openFromVault(ctx, "EXPORTER", offerDocId);
+export async function exporterOpensOffer(ctx: Ctx, offerDocId: Hex, postedTermsHash: Hex, exporterRole: Role = "EXPORTER") {
+  const r = await openFromVault(ctx, exporterRole, offerDocId);
   if (!r.ok) return { ok: false as const, error: r.error };
   const terms = JSON.parse(new TextDecoder().decode(r.plaintext)) as OfferTerms;
   return { ok: true as const, terms, matchesCommitment: termsHash(terms) === postedTermsHash };
 }
 
-export async function acceptOffer(ctx: Ctx, offerId: string, terms: OfferTerms) {
-  const e = await ctx.keys("EXPORTER");
+export async function acceptOffer(ctx: Ctx, offerId: string, terms: OfferTerms, exporterRole: Role = "EXPORTER") {
+  const e = await ctx.keys(exporterRole);
   return relay(ctx, "AcceptOffer", {
     obligationId: terms.obligationId, offerId, termsHash: termsHash(terms), rateBps: String(terms.rateBps), feeBps: String(terms.feeBps), exporter: e.evm,
     nonce: (await nonceOf("OfferBook", e.evm)).toString(), deadline: (await deadline()).toString(),
-  }, { signer: "EXPORTER", extra: { maxAmount: terms.maxAmount, salt: terms.salt } });
+  }, { signer: exporterRole, extra: { maxAmount: terms.maxAmount, salt: terms.salt } });
 }
 
-/** Financier A pre-funds its pool from its OWN account (approve exact + fund) through its own scoped window. */
-export async function financierFunds(ctx: Ctx, amount: bigint = DEMO.fund) {
-  return holderTx(await ctx.keys("FIN_A"), fundCalls(amount));
+/** A financier pre-funds its balance in the controller from its OWN account (approve exact + fund), own window. */
+export async function financierFunds(ctx: Ctx, amount: bigint = DEMO.fund, fin: Role = "FIN_A") {
+  return holderTx(await ctx.keys(fin), fundCalls(amount));
 }
 
 // ------------------------------------------------------------------ scenarios 5 & 6
 
-export async function draw(ctx: Ctx, amount: bigint) {
-  const e = await ctx.keys("EXPORTER");
+export async function draw(ctx: Ctx, amount: bigint, exporterRole: Role = "EXPORTER") {
+  const e = await ctx.keys(exporterRole);
   return relay(ctx, "Draw", {
     exporter: e.evm, amount: amount.toString(), to: e.evm,
     nonce: (await nonceOf("CollateralController", e.evm)).toString(), deadline: (await deadline()).toString(),
-  }, { signer: "EXPORTER", submitOnRevert: true });
+  }, { signer: exporterRole, submitOnRevert: true });
 }
 
 // ------------------------------------------------------------------ scenario 7
 
-/** A second, unconfirmed invoice; the exporter then forges the buyer's confirmation with its own key. */
+/** A second invoice (shipped, not yet accepted); the exporter then forges the buyer's acceptance with its own key. */
 export async function forgedConfirmation(ctx: Ctx) {
   const doc = await sealAndUpload(ctx, {
     sender: "EXPORTER", recipients: RECIPIENTS.invoice, purpose: "harbr/invoice",
@@ -291,29 +315,32 @@ export async function forgedConfirmation(ctx: Ctx) {
   const fields = await registerFields(ctx, "EXPORTER", { ...invoiceIdentity(ctx.run, "-B"), amount: "10000.00" }, DEMO.forgedInvoice, doc.id);
   const reg = await relay(ctx, "RegisterObligation", fields, { signer: "EXPORTER" });
   const id = ev(reg, "ObligationRegistered", "id")!;
+  const shipped = await carrierSealsBlAndConfirms(ctx, id); // v2: the buyer can only accept after shipment
   const forged = await confirmByBuyer(ctx, id, "EXPORTER");
-  return { doc, register: reg, obligationId: id, forged };
+  return { doc, register: reg, shipped: shipped.tx, obligationId: id, forged };
 }
 
 // ------------------------------------------------------------------ scenario 8
 
-export async function buyerPays(ctx: Ctx, obligationId: string, amount: bigint = DEMO.invoice) {
-  const [fa, ex] = await Promise.all([ctx.keys("FIN_A"), ctx.keys("EXPORTER")]);
-  const before = { financier: await balanceOf(fa.evm), exporter: await balanceOf(ex.evm) };
+export async function buyerPays(ctx: Ctx, obligationId: string, amount: bigint = DEMO.invoice, who: { financier?: Hex; exporter?: Hex } = {}) {
+  const fa = who.financier ?? (await ctx.keys("FIN_A")).evm;
+  const ex = who.exporter ?? (await ctx.keys("EXPORTER")).evm;
+  const before = { financier: await balanceOf(fa), exporter: await balanceOf(ex) };
   const tx = await holderTx(await ctx.keys("BUYER"), payCalls(BigInt(obligationId), amount));
-  const after = { financier: await balanceOf(fa.evm), exporter: await balanceOf(ex.evm) };
+  const after = { financier: await balanceOf(fa), exporter: await balanceOf(ex) };
   return { tx, before, after, toFinancier: after.financier - before.financier, toExporter: after.exporter - before.exporter };
 }
 
 // ------------------------------------------------------------------ reads (public, Verifiable mode)
 
-export const STATUS = ["None", "Draft", "Confirmed", "Financed", "Paid", "Disputed"] as const;
+export const STATUS = ["None", "Draft", "Shipped", "Accepted", "Financed", "Paid", "Disputed", "Overdue"] as const;
 
 export async function getObligation(id: string) {
   const o = (await publicClient.readContract({ address: ADDRESSES.ObligationRegistry, abi: ObligationRegistryAbi, functionName: "getObligation", args: [BigInt(id)] })) as any;
-  return { ...o, statusName: STATUS[Number(o.status)], amount: BigInt(o.amount) } as {
+  return { ...o, statusName: STATUS[Number(o.status)], milestoneName: STATUS[Number(o.milestone)], amount: BigInt(o.amount) } as {
     exporter: Hex; buyer: Hex; carrier: Hex; amount: bigint; dueDate: bigint; status: number; statusName: string;
-    buyerConfirmed: boolean; shipmentConfirmed: boolean; fingerprint: Hex; docHash: Hex; blHash: Hex; disputeReasonHash: Hex;
+    milestone: number; milestoneName: string; financed: boolean; defaulted: boolean;
+    fingerprint: Hex; docHash: Hex; blHash: Hex; disputeReasonHash: Hex;
   };
 }
 

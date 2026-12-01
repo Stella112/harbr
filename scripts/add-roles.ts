@@ -8,7 +8,7 @@ import { ROLES, ROOT, keysOf } from "./lib/env.ts";
 
 const envPath = resolve(ROOT, ".env");
 const have = new Set([...readFileSync(envPath, "utf8").matchAll(/^([A-Z0-9_]+)_MNEMONIC=/gm)].map((m) => m[1]));
-const added: string[] = [];
+const added: (typeof ROLES)[number][] = [];
 for (const r of ROLES) {
   if (!have.has(r)) {
     appendFileSync(envPath, `${r}_MNEMONIC="${generateMnemonic(256)}"\n`);
