@@ -217,6 +217,62 @@
       },
       "structHash": "0x0fc3a95e4f76393d9a9686dbd868b63f17a93ed58ba01608b05692cd3723dc0f",
       "digest": "0x4de67ce6395990c3ff9160f9ad7350ff3964bf86a81efb853811c82a30c62207"
+    },
+    "ConfirmDelivery": {
+      "typeString": "ConfirmDelivery(uint256 obligationId,bytes32 fingerprint,bytes32 podHash,address carrier,uint256 nonce,uint64 deadline)",
+      "typehash": "0x2d5769ab9d069d861db793790ebe6d3f86c77c2fe52b08ab2a3753b8024c21d1",
+      "values": {
+        "obligationId": "100000000000",
+        "fingerprint": "0xad14fc58362bb92df8d64cd1b4b2d19214817855c151f894722da8c38566f117",
+        "podHash": "0x5e38066771e7a0fc09e29073218b48a82279a553bd8ba66ae20496497b08af32",
+        "carrier": "0x0000000000000000000000000000000000001003",
+        "nonce": "100000000004",
+        "deadline": "1798675205"
+      },
+      "structHash": "0x4d0f71fb54b5b45a601a9a2bca8170962962851a387d58bdb44206185b7d13f3",
+      "digest": "0x2a1279ff5dcc0ef6dbc84fd13e40ad290e8590ce32ea30ea74010a21a2614435"
+    },
+    "IssueCreditNote": {
+      "typeString": "IssueCreditNote(uint256 obligationId,uint256 amount,bytes32 reasonHash,uint256 sellerNonce,uint256 buyerNonce,uint64 deadline)",
+      "typehash": "0x71aa8d88f3686a4fb19bd4e74150524043133eacc4ec4bb93430438b7fbe28e1",
+      "values": {
+        "obligationId": "100000000000",
+        "amount": "100000000001",
+        "reasonHash": "0x5e38066771e7a0fc09e29073218b48a82279a553bd8ba66ae20496497b08af32",
+        "sellerNonce": "100000000003",
+        "buyerNonce": "100000000004",
+        "deadline": "1798675205"
+      },
+      "structHash": "0x9c8b9211690e2704e0256e71f3ec820626d8748bd8515490ff06a78cface86d3",
+      "digest": "0x72dc8f267b544b303725f05220bd026552936b8478c1d48f326c7cf76aff7156"
+    },
+    "ResolveDispute": {
+      "typeString": "ResolveDispute(uint256 obligationId,uint8 outcome,uint256 amountAdjust,bytes32 resolutionHash,uint256 sellerNonce,uint256 buyerNonce,uint64 deadline)",
+      "typehash": "0xcb76711f949889537e6c10110ba6cebcf3c540581f77f11c0eb1061f5678cd4c",
+      "values": {
+        "obligationId": "100000000000",
+        "outcome": "2",
+        "amountAdjust": "100000000002",
+        "resolutionHash": "0xe95710583c9bbfec3c7869e99f2c1ac9c0ac728d376f0af217cf6bf400f8a718",
+        "sellerNonce": "100000000004",
+        "buyerNonce": "100000000005",
+        "deadline": "1798675206"
+      },
+      "structHash": "0xfbc12c962b15730548f302bdb3a09b69e3c128957354da96e858421e3e245b4c",
+      "digest": "0xcc0a9076455a62d3c5824b5c18b00be149bc46c659764e9fe8c23bd2075a2d04"
+    },
+    "AcceptSyndicate": {
+      "typeString": "AcceptSyndicate(uint256 obligationId,bytes32 revealsHash,address exporter,uint256 nonce,uint64 deadline)",
+      "typehash": "0x6e6808f0622997bf299e8bc377678f0c669aab992ddbadfdfe3a3ebd640b1676",
+      "values": {
+        "obligationId": "100000000000",
+        "revealsHash": "0xad14fc58362bb92df8d64cd1b4b2d19214817855c151f894722da8c38566f117",
+        "exporter": "0x0000000000000000000000000000000000001002",
+        "nonce": "100000000003",
+        "deadline": "1798675204"
+      },
+      "structHash": "0x900dcf5f7398de54110d17c93737f8eceedbb4284e2309ce4c2f1cef2cae5244",
+      "digest": "0xfdd7d09601198c4d2ebd71ab23028faaea2529c40d8f5034081c28a35577b799"
     }
   },
   "fingerprints": {

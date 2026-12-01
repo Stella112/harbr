@@ -152,6 +152,30 @@ contract IntentVectorsTest is Test {
         _check(n, abi.encode(_uint(n, "obligationId"), _addr(n, "requester"), _b32(n, "reasonHash"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
     }
 
+    // ---- v3 intents ----
+
+    function test_ConfirmDelivery() public view {
+        string memory n = "ConfirmDelivery";
+        _check(n, abi.encode(_uint(n, "obligationId"), _b32(n, "fingerprint"), _b32(n, "podHash"), _addr(n, "carrier"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
+    }
+
+    function test_IssueCreditNote() public view {
+        string memory n = "IssueCreditNote";
+        _check(n, abi.encode(_uint(n, "obligationId"), _uint(n, "amount"), _b32(n, "reasonHash"), _uint(n, "sellerNonce"), _uint(n, "buyerNonce"), uint64(_uint(n, "deadline"))));
+    }
+
+    function test_ResolveDispute() public view {
+        string memory n = "ResolveDispute";
+        bytes memory a = abi.encode(_uint(n, "obligationId"), uint8(_uint(n, "outcome")), _uint(n, "amountAdjust"), _b32(n, "resolutionHash"));
+        bytes memory b = abi.encode(_uint(n, "sellerNonce"), _uint(n, "buyerNonce"), uint64(_uint(n, "deadline")));
+        _check(n, bytes.concat(a, b));
+    }
+
+    function test_AcceptSyndicate() public view {
+        string memory n = "AcceptSyndicate";
+        _check(n, abi.encode(_uint(n, "obligationId"), _b32(n, "revealsHash"), _addr(n, "exporter"), _uint(n, "nonce"), uint64(_uint(n, "deadline"))));
+    }
+
     function test_irn_feeds_the_fingerprint_after_normalisation() public view {
         bytes32 a = vm.parseJsonBytes32(json, ".fingerprints['INV-003 irn']");
         bytes32 b = vm.parseJsonBytes32(json, ".fingerprints['INV-003 IRN']");

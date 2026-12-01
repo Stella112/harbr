@@ -187,10 +187,10 @@ contract ScenariosTest is HarbrTestBase {
         bool[] memory allowed = new bool[](0);
         uint64 dl = deadline();
         bytes32 sh = keccak256(
-            abi.encode(pool.SET_RISK_TYPEHASH(), l.maxPerExporter, l.maxPerBuyer, l.maxSingle, keccak256(abi.encode(buyers, allowed)), pool.riskNonce(), dl)
+            abi.encode(committee.SET_RISK_TYPEHASH(), l.maxPerExporter, l.maxPerBuyer, l.maxSingle, keccak256(abi.encode(buyers, allowed)), committee.riskNonce(), dl)
         );
-        bytes32 dg = pool.intentDigest(pool.SET_RISK_TYPEHASH(), sh);
-        pool.setRisk(l, buyers, allowed, a, b, dl, sign(a, dg), sign(b, dg));
+        bytes32 dg = committee.intentDigest(committee.SET_RISK_TYPEHASH(), sh);
+        committee.setRisk(l, buyers, allowed, a, b, dl, sign(a, dg), sign(b, dg));
     }
 }
 

@@ -6,7 +6,6 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {QoreChainRwaVault} from "./vendor/asset-kit/vaults/QoreChainRwaVault.sol";
 import {IHolderEligibility} from "./vendor/asset-kit/interfaces/IHolderEligibility.sol";
-import {PQAuth} from "./PQAuth.sol";
 
 interface IRegistryMilestone {
     function milestoneOf(uint256 id) external view returns (uint8);
@@ -20,16 +19,12 @@ interface IRegistryMilestone {
 ///         - totalAssets = idle hUSD + principal lent out.
 ///         - Withdrawals are limited to idle liquidity (InsufficientLiquidity): the honest behaviour of a credit pool.
 ///         - Redemptions round down to whole cents; dust stays in the vault.
-///         - Risk limits (per exporter, per buyer, single pull, allowed buyers) change only with 2 distinct ML-DSA
-///           signatures from the 3-member committee (demo committee keys: AUDITOR, FIN_A, FIN_B).
+///         - Risk limits (per exporter, per buyer, single pull, allowed buyers) change only through PoolCommittee
+///           (v3: a separate contract; 2 distinct ML-DSA signatures of 3 members — demo keys AUDITOR, FIN_A, FIN_B).
 ///         - Offers from the pool are signed by the pool manager's ML-DSA key (a contract cannot sign).
-contract HarbrPoolVault is QoreChainRwaVault, PQAuth {
+contract HarbrPoolVault is QoreChainRwaVault {
     using SafeERC20 for IERC20;
 
-    /// @dev Must equal packages/pq INTENT_TYPES.SetRisk exactly.
-    bytes32 public constant SET_RISK_TYPEHASH = keccak256(
-        "SetRisk(uint256 maxPerExporter,uint256 maxPerBuyer,uint256 maxSingle,bytes32 buyersHash,uint256 riskNonce,uint64 deadline)"
-    );
     uint256 public constant CENT = 1e4;
     uint8 internal constant MILESTONE_ACCEPTED = 3; // ObligationRegistry.Status.Accepted
 
@@ -53,23 +48,21 @@ contract HarbrPoolVault is QoreChainRwaVault, PQAuth {
     IRegistryMilestone public immutable registry;
     address public immutable manager;
     address public immutable deployer;
-    address public immutable committee0;
-    address public immutable committee1;
-    address public immutable committee2;
+    /// @notice The PoolCommittee contract: the only caller of applyRisk.
+    address public immutable committee;
 
     address public controller;
     address public buyerProgram;
     address public lockbox;
 
     Limits public limits;
-    uint256 public riskNonce;
     mapping(address => bool) public allowedBuyer;
     uint256 public lent;
     mapping(uint256 => Loan) public loans;
     mapping(address => uint256) public exposureOfExporter;
     mapping(address => uint256) public exposureOfBuyer;
 
-    event RiskSet(uint256 maxPerExporter, uint256 maxPerBuyer, uint256 maxSingle, address signerA, address signerB, uint256 riskNonce);
+    event RiskApplied(uint256 maxPerExporter, uint256 maxPerBuyer, uint256 maxSingle);
     event BuyerAllowed(address indexed buyer, bool allowed);
     event Lent(uint256 indexed obligationId, address indexed exporter, address indexed buyer, uint256 amount, address to);
     event Repaid(uint256 indexed obligationId, uint256 amount, uint256 principal, uint256 income);
@@ -78,8 +71,6 @@ contract HarbrPoolVault is QoreChainRwaVault, PQAuth {
     error InsufficientLiquidity(uint256 available, uint256 needed);
     error NotAuthorized(address caller);
     error AlreadyWired();
-    error NotCommittee(address signer);
-    error SameSigner();
     error NotAccepted(uint256 obligationId);
     error LengthMismatch();
 
@@ -88,16 +79,14 @@ contract HarbrPoolVault is QoreChainRwaVault, PQAuth {
         IHolderEligibility eligibility_,
         IRegistryMilestone registry_,
         address manager_,
-        address[3] memory committee_,
+        address committee_,
         Limits memory limits_,
         address[] memory allowedBuyers_
     ) QoreChainRwaVault(asset_, "HARBR Pool Share (simulated hUSD)", "hPOOL", eligibility_) {
         registry = registry_;
         manager = manager_;
         deployer = msg.sender;
-        committee0 = committee_[0];
-        committee1 = committee_[1];
-        committee2 = committee_[2];
+        committee = committee_;
         limits = limits_;
         for (uint256 i; i < allowedBuyers_.length; ++i) {
             allowedBuyer[allowedBuyers_[i]] = true;
@@ -193,41 +182,17 @@ contract HarbrPoolVault is QoreChainRwaVault, PQAuth {
         emit Repaid(obligationId, amount, p, amount - p);
     }
 
-    // ---------------------------------------------------------------- committee (2-of-3 ML-DSA)
+    // ---------------------------------------------------------------- risk limits (PoolCommittee only)
 
-    function setRisk(
-        Limits calldata l,
-        address[] calldata buyers,
-        bool[] calldata allowed,
-        address signerA,
-        address signerB,
-        uint64 deadline,
-        bytes calldata sigA,
-        bytes calldata sigB
-    ) external {
+    function applyRisk(Limits calldata l, address[] calldata buyers, bool[] calldata allowed) external {
+        if (msg.sender != committee) revert NotAuthorized(msg.sender);
         if (buyers.length != allowed.length) revert LengthMismatch();
-        if (signerA == signerB) revert SameSigner();
-        if (!isCommittee(signerA)) revert NotCommittee(signerA);
-        if (!isCommittee(signerB)) revert NotCommittee(signerB);
-        if (block.timestamp > deadline) revert Expired(deadline);
-        uint256 n = riskNonce;
-        bytes32 structHash = keccak256(
-            abi.encode(SET_RISK_TYPEHASH, l.maxPerExporter, l.maxPerBuyer, l.maxSingle, keccak256(abi.encode(buyers, allowed)), n, deadline)
-        );
-        bytes32 digest = intentDigest(SET_RISK_TYPEHASH, structHash);
-        _verifyPQ(_registeredKey(signerA), digest, sigA);
-        _verifyPQ(_registeredKey(signerB), digest, sigB);
-        riskNonce = n + 1;
         limits = l;
         for (uint256 i; i < buyers.length; ++i) {
             allowedBuyer[buyers[i]] = allowed[i];
             emit BuyerAllowed(buyers[i], allowed[i]);
         }
-        emit RiskSet(l.maxPerExporter, l.maxPerBuyer, l.maxSingle, signerA, signerB, n);
-    }
-
-    function isCommittee(address a) public view returns (bool) {
-        return a != address(0) && (a == committee0 || a == committee1 || a == committee2);
+        emit RiskApplied(l.maxPerExporter, l.maxPerBuyer, l.maxSingle);
     }
 
     /// @notice Price of one whole share (10^decimals base units) in asset base units, for the UI.

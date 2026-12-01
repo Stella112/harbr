@@ -47,7 +47,10 @@ describe("intents", () => {
   });
   it("every single-signer intent ends with nonce and deadline; multi-signer ones carry their own replay guard", () => {
     // CreateProgram: both signers' nonces are inside the message; SetRisk: the pool's riskNonce (2-of-3 committee).
-    const multi: Record<string, string[]> = { CreateProgram: ["financierNonce", "deadline"], SetRisk: ["riskNonce", "deadline"] };
+    const multi: Record<string, string[]> = {
+      CreateProgram: ["financierNonce", "deadline"], SetRisk: ["riskNonce", "deadline"],
+      IssueCreditNote: ["buyerNonce", "deadline"], ResolveDispute: ["buyerNonce", "deadline"],
+    };
     for (const n of INTENT_NAMES) {
       const f = intentFields(n).map((x) => x.name);
       expect(f.slice(-2)).toEqual(multi[n] ?? ["nonce", "deadline"]);

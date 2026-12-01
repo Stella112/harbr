@@ -10,6 +10,7 @@ import {CreditHistory} from "../src/CreditHistory.sol";
 import {BuyerProgram} from "../src/BuyerProgram.sol";
 import {DisclosureLog} from "../src/DisclosureLog.sol";
 import {HarbrPoolVault} from "../src/HarbrPoolVault.sol";
+import {PoolCommittee} from "../src/PoolCommittee.sol";
 
 /// @notice One test per invariant from change orders 8.2 and 9.1–9.4 (CLAUDE.md §8, §9).
 contract V2FeaturesTest is HarbrTestBase {
@@ -308,13 +309,13 @@ contract V2FeaturesTest is HarbrTestBase {
     {
         uint64 dl = deadline();
         bytes32 sh = keccak256(
-            abi.encode(pool.SET_RISK_TYPEHASH(), l.maxPerExporter, l.maxPerBuyer, l.maxSingle, keccak256(abi.encode(buyers, allowed)), pool.riskNonce(), dl)
+            abi.encode(committee.SET_RISK_TYPEHASH(), l.maxPerExporter, l.maxPerBuyer, l.maxSingle, keccak256(abi.encode(buyers, allowed)), committee.riskNonce(), dl)
         );
-        bytes32 dg = pool.intentDigest(pool.SET_RISK_TYPEHASH(), sh);
+        bytes32 dg = committee.intentDigest(committee.SET_RISK_TYPEHASH(), sh);
         bytes memory sa = sign(signerA, dg);
         bytes memory sb = sign(signerB, dg);
         _arm();
-        pool.setRisk(l, buyers, allowed, a, b, dl, sa, sb);
+        committee.setRisk(l, buyers, allowed, a, b, dl, sa, sb);
     }
 
     function _poolFinanced(bytes32 fp, address exp, uint256 amount, uint16 rate) internal returns (uint256 id) {
@@ -327,16 +328,16 @@ contract V2FeaturesTest is HarbrTestBase {
         HarbrPoolVault.Limits memory l = HarbrPoolVault.Limits(1, 2, 3);
         address[] memory none = new address[](0);
         bool[] memory noneB = new bool[](0);
-        expectNext(abi.encodeWithSelector(HarbrPoolVault.SameSigner.selector));
+        expectNext(abi.encodeWithSelector(PoolCommittee.SameSigner.selector));
         _setRisk(l, none, noneB, auditor, auditor, auditor, auditor);
-        expectNext(abi.encodeWithSelector(HarbrPoolVault.NotCommittee.selector, outsider));
+        expectNext(abi.encodeWithSelector(PoolCommittee.NotCommittee.selector, outsider));
         _setRisk(l, none, noneB, auditor, outsider, auditor, outsider);
         expectNext(abi.encodeWithSelector(PQAuth.BadSignature.selector));
         _setRisk(l, none, noneB, auditor, finB, auditor, finA); // finB named but finA signed
         _setRisk(l, none, noneB, auditor, finB, auditor, finB);
         (uint256 e, uint256 b, uint256 s) = pool.limits();
         assertEq(e + b + s, 6);
-        assertEq(pool.riskNonce(), 1);
+        assertEq(committee.riskNonce(), 1);
     }
 
     function test_9_4_exposure_limit_per_exporter() public {

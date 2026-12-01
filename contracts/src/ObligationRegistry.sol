@@ -17,7 +17,19 @@ import {CreditHistory} from "./CreditHistory.sol";
 ///           Disputed from any state except Paid; Overdue after dueDate + grace without full payment.
 ///         `milestone` is tracked separately (Shipped or Accepted) because financing may start at Shipped: the
 ///         buyer can still accept a Financed obligation, which lifts its milestone (60% → 80% advance rate).
-///         Status only moves forward.
+///         Status only moves forward — one documented exception: a dispute RESOLVED as "resume" (both parties sign)
+///         returns the obligation to the state it had before the dispute.
+///         v3 (description 5.9 / change order 9.5): carrier delivery confirmation (sealed proof-of-delivery hash), credit
+///         notes signed by seller AND buyer (face value reduced; the controller flags a margin shortfall), disputes with
+///         a sealed evidence envelope and two-party resolution (resume with an amount adjustment, or cancel).
+interface IMarginCheck {
+    function checkMargin(address exporter) external;
+}
+
+interface IPaidOf {
+    function paidOf(uint256 obligationId) external view returns (uint256);
+}
+
 contract ObligationRegistry is PQAuth {
     // Must equal packages/pq INTENT_TYPES exactly (locked by test/IntentVectors.t.sol).
     bytes32 public constant REGISTER_TYPEHASH = keccak256(
@@ -31,6 +43,17 @@ contract ObligationRegistry is PQAuth {
     );
     bytes32 public constant MARK_DISPUTED_TYPEHASH =
         keccak256("MarkDisputed(uint256 obligationId,address party,bytes32 reasonHash,uint256 nonce,uint64 deadline)");
+    bytes32 public constant CONFIRM_DELIVERY_TYPEHASH = keccak256(
+        "ConfirmDelivery(uint256 obligationId,bytes32 fingerprint,bytes32 podHash,address carrier,uint256 nonce,uint64 deadline)"
+    );
+    bytes32 public constant CREDIT_NOTE_TYPEHASH = keccak256(
+        "IssueCreditNote(uint256 obligationId,uint256 amount,bytes32 reasonHash,uint256 sellerNonce,uint256 buyerNonce,uint64 deadline)"
+    );
+    bytes32 public constant RESOLVE_DISPUTE_TYPEHASH = keccak256(
+        "ResolveDispute(uint256 obligationId,uint8 outcome,uint256 amountAdjust,bytes32 resolutionHash,uint256 sellerNonce,uint256 buyerNonce,uint64 deadline)"
+    );
+    uint8 public constant OUTCOME_RESUME = 1;
+    uint8 public constant OUTCOME_CANCEL = 2;
 
     /// @dev Bounds the controller's per-exporter loop (audit S1-4).
     uint256 public constant MAX_OBLIGATIONS_PER_EXPORTER = 32;
@@ -43,7 +66,8 @@ contract ObligationRegistry is PQAuth {
         Financed,
         Paid,
         Disputed,
-        Overdue
+        Overdue,
+        Cancelled // v3: dispute resolved as cancelled (final)
     }
 
     struct Obligation {
@@ -59,7 +83,12 @@ contract ObligationRegistry is PQAuth {
         bytes32 fingerprint;
         bytes32 docHash;
         bytes32 blHash;
-        bytes32 disputeReasonHash;
+        bytes32 disputeReasonHash; // v3: the sealed dispute-evidence envelope's id
+        // v3
+        bool delivered;
+        Status preDisputeStatus;
+        uint128 creditNotes; // total face reduction by credit notes and dispute adjustments
+        bytes32 podHash; // sealed proof-of-delivery envelope id
     }
 
     KeyBinding public immutable keyBinding;
@@ -70,6 +99,7 @@ contract ObligationRegistry is PQAuth {
     address public offerBook;
     address public lockbox;
     address public buyerProgram;
+    address public controller;
 
     uint256 public obligationCount;
     mapping(uint256 => Obligation) internal _obligations;
@@ -85,6 +115,9 @@ contract ObligationRegistry is PQAuth {
     event StatusChanged(uint256 indexed id, Status from, Status to);
     event Disputed(uint256 indexed id, address indexed party, bytes32 reasonHash);
     event Defaulted(uint256 indexed id);
+    event DeliveryConfirmed(uint256 indexed id, address indexed carrier, bytes32 podHash);
+    event CreditNoteIssued(uint256 indexed id, uint256 amount, uint256 newFace, bytes32 reasonHash);
+    event DisputeResolved(uint256 indexed id, uint8 outcome, uint256 amountAdjust, uint256 newFace, bytes32 resolutionHash);
 
     error DuplicateFingerprint(bytes32 fingerprint, uint256 existingId);
     error InvalidParties();
@@ -100,6 +133,8 @@ contract ObligationRegistry is PQAuth {
     error TooManyObligations(address exporter);
     error NotYetOverdue(uint256 id, uint64 overdueAt);
     error NotYetDefaulted(uint256 id, uint64 defaultAt);
+    error CreditTooLarge(uint256 id, uint256 amount, uint256 maxAllowed);
+    error InvalidOutcome(uint8 outcome);
 
     constructor(KeyBinding keyBinding_, CreditHistory creditHistory_, uint64 defaultAfter_) {
         keyBinding = keyBinding_;
@@ -109,13 +144,16 @@ contract ObligationRegistry is PQAuth {
     }
 
     /// @notice One-time wiring by the deployer; afterwards nobody holds admin powers.
-    function wire(address offerBook_, address lockbox_, address buyerProgram_) external {
+    function wire(address offerBook_, address lockbox_, address buyerProgram_, address controller_) external {
         if (msg.sender != deployer) revert NotAuthorized(msg.sender);
         if (offerBook != address(0)) revert AlreadyWired();
-        if (offerBook_ == address(0) || lockbox_ == address(0) || buyerProgram_ == address(0)) revert InvalidParties();
+        if (offerBook_ == address(0) || lockbox_ == address(0) || buyerProgram_ == address(0) || controller_ == address(0)) {
+            revert InvalidParties();
+        }
         offerBook = offerBook_;
         lockbox = lockbox_;
         buyerProgram = buyerProgram_;
+        controller = controller_;
     }
 
     // ---------------------------------------------------------------- signed actions (relayed)
@@ -204,13 +242,118 @@ contract ObligationRegistry is PQAuth {
         Obligation storage o = _get(id);
         if (party != o.exporter && party != o.buyer) revert NotAParty(id, party);
         if (o.status == Status.Paid || o.status == Status.Disputed) revert InvalidTransition(id, o.status, Status.Disputed);
+        if (o.status == Status.Cancelled) revert InvalidTransition(id, o.status, Status.Disputed);
         bytes32 structHash = keccak256(abi.encode(MARK_DISPUTED_TYPEHASH, id, party, reasonHash, nonce, deadline));
         _authorize(party, MARK_DISPUTED_TYPEHASH, structHash, nonce, deadline, sig);
-        o.disputeReasonHash = reasonHash;
+        o.disputeReasonHash = reasonHash; // id of the sealed evidence envelope (to exporter, financier, auditor)
+        o.preDisputeStatus = o.status;
         _setStatus(id, o, Status.Disputed);
         creditHistory.recordDispute(o.exporter, id);
         creditHistory.recordDispute(o.buyer, id);
         emit Disputed(id, party, reasonHash);
+    }
+
+    // ---------------------------------------------------------------- v3: delivery, credit notes, resolution
+
+    /// @notice The named carrier confirms delivery (proof-of-delivery sealed; its envelope id anchored). Needs shipment.
+    function confirmDelivery(uint256 id, bytes32 podHash, uint256 nonce, uint64 deadline, bytes calldata sig) external {
+        Obligation storage o = _get(id);
+        if (podHash == bytes32(0)) revert InvalidHash();
+        if (o.milestone == Status.None) revert NotShipped(id);
+        if (o.delivered) revert AlreadyConfirmed(id);
+        if (o.status == Status.Paid || o.status == Status.Cancelled || o.status == Status.Disputed) {
+            revert InvalidTransition(id, o.status, o.status);
+        }
+        bytes32 structHash =
+            keccak256(abi.encode(CONFIRM_DELIVERY_TYPEHASH, id, o.fingerprint, podHash, o.carrier, nonce, deadline));
+        _authorize(o.carrier, CONFIRM_DELIVERY_TYPEHASH, structHash, nonce, deadline, sig);
+        o.delivered = true;
+        o.podHash = podHash;
+        emit DeliveryConfirmed(id, o.carrier, podHash);
+    }
+
+    /// @notice Seller (exporter) AND buyer sign a credit note reducing face value (e.g. damaged goods). The limit
+    ///         recalculates at once; the controller emits MarginShortfall if outstanding now exceeds it.
+    function issueCreditNote(
+        uint256 id,
+        uint256 amount,
+        bytes32 reasonHash,
+        uint256 sellerNonce,
+        uint256 buyerNonce,
+        uint64 deadline,
+        bytes calldata sellerSig,
+        bytes calldata buyerSig
+    ) external {
+        Obligation storage o = _get(id);
+        if (o.status == Status.Paid || o.status == Status.Cancelled) revert InvalidTransition(id, o.status, o.status);
+        if (reasonHash == bytes32(0)) revert InvalidHash();
+        uint256 floor_ = IPaidOf(lockbox).paidOf(id);
+        uint256 maxAllowed = o.amount > floor_ + 1 ? o.amount - floor_ - 1 : 0; // face stays > 0 and >= paid
+        if (amount == 0 || amount > maxAllowed) revert CreditTooLarge(id, amount, maxAllowed);
+        bytes32 structHash =
+            keccak256(abi.encode(CREDIT_NOTE_TYPEHASH, id, amount, reasonHash, sellerNonce, buyerNonce, deadline));
+        _twoParty(o, CREDIT_NOTE_TYPEHASH, structHash, sellerNonce, buyerNonce, deadline, sellerSig, buyerSig);
+        o.amount -= uint128(amount);
+        o.creditNotes += uint128(amount);
+        emit CreditNoteIssued(id, amount, o.amount, reasonHash);
+        IMarginCheck(controller).checkMargin(o.exporter);
+    }
+
+    /// @notice Seller AND buyer resolve a dispute: RESUME (back to the pre-dispute state, face reduced by
+    ///         amountAdjust) or CANCEL (final; the obligation never counts again).
+    function resolveDispute(
+        uint256 id,
+        uint8 outcome,
+        uint256 amountAdjust,
+        bytes32 resolutionHash,
+        uint256 sellerNonce,
+        uint256 buyerNonce,
+        uint64 deadline,
+        bytes calldata sellerSig,
+        bytes calldata buyerSig
+    ) external {
+        Obligation storage o = _get(id);
+        if (o.status != Status.Disputed) revert InvalidTransition(id, o.status, Status.Disputed);
+        if (outcome != OUTCOME_RESUME && outcome != OUTCOME_CANCEL) revert InvalidOutcome(outcome);
+        if (outcome == OUTCOME_RESUME && amountAdjust != 0) {
+            uint256 floor_ = IPaidOf(lockbox).paidOf(id);
+            uint256 maxAllowed = o.amount > floor_ + 1 ? o.amount - floor_ - 1 : 0;
+            if (amountAdjust > maxAllowed) revert CreditTooLarge(id, amountAdjust, maxAllowed);
+        }
+        bytes32 structHash = keccak256(
+            abi.encode(RESOLVE_DISPUTE_TYPEHASH, id, outcome, amountAdjust, resolutionHash, sellerNonce, buyerNonce, deadline)
+        );
+        _twoParty(o, RESOLVE_DISPUTE_TYPEHASH, structHash, sellerNonce, buyerNonce, deadline, sellerSig, buyerSig);
+        if (outcome == OUTCOME_RESUME) {
+            if (amountAdjust != 0) {
+                o.amount -= uint128(amountAdjust);
+                o.creditNotes += uint128(amountAdjust);
+            }
+            _setStatus(id, o, o.preDisputeStatus);
+        } else {
+            _setStatus(id, o, Status.Cancelled);
+        }
+        emit DisputeResolved(id, outcome, amountAdjust, o.amount, resolutionHash);
+        IMarginCheck(controller).checkMargin(o.exporter);
+    }
+
+    /// @dev Both the exporter (seller) and the buyer sign the same digest; each consumes its own nonce.
+    function _twoParty(
+        Obligation storage o,
+        bytes32 typehash,
+        bytes32 structHash,
+        uint256 sellerNonce,
+        uint256 buyerNonce,
+        uint64 deadline,
+        bytes calldata sellerSig,
+        bytes calldata buyerSig
+    ) internal {
+        if (block.timestamp > deadline) revert Expired(deadline);
+        _useNonce(o.exporter, sellerNonce);
+        _useNonce(o.buyer, buyerNonce);
+        bytes32 digest = intentDigest(typehash, structHash);
+        _verifyPQ(_registeredKey(o.exporter), digest, sellerSig);
+        _verifyPQ(_registeredKey(o.buyer), digest, buyerSig);
     }
 
     // ---------------------------------------------------------------- permissionless time triggers
@@ -269,6 +412,15 @@ contract ObligationRegistry is PQAuth {
 
     function statusOf(uint256 id) external view returns (Status) {
         return _obligations[id].status;
+    }
+
+    /// @notice Cheap reads for the controller's per-exporter loop (avoid copying the whole struct).
+    function faceOf(uint256 id) external view returns (uint256) {
+        return _obligations[id].amount;
+    }
+
+    function exporterOf(uint256 id) external view returns (address) {
+        return _obligations[id].exporter;
     }
 
     function milestoneOf(uint256 id) external view returns (Status) {

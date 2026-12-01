@@ -38,6 +38,17 @@ export const INTENT_TYPES = {
   Disclose:
     "Disclose(uint256 obligationId,address from,address to,bytes32 envelopeHash,uint8 kind,uint256 requestId,uint256 nonce,uint64 deadline)",
   RequestFullPack: "RequestFullPack(uint256 obligationId,address requester,bytes32 reasonHash,uint256 nonce,uint64 deadline)",
+  // ---- v3 (description 5.9; change orders 9.5, 9.6) ----
+  ConfirmDelivery:
+    "ConfirmDelivery(uint256 obligationId,bytes32 fingerprint,bytes32 podHash,address carrier,uint256 nonce,uint64 deadline)",
+  // seller (exporter) AND buyer sign the same message; both nonces inside it
+  IssueCreditNote:
+    "IssueCreditNote(uint256 obligationId,uint256 amount,bytes32 reasonHash,uint256 sellerNonce,uint256 buyerNonce,uint64 deadline)",
+  // outcome 1 = resume (back to the pre-dispute state, face − amountAdjust), 2 = cancel
+  ResolveDispute:
+    "ResolveDispute(uint256 obligationId,uint8 outcome,uint256 amountAdjust,bytes32 resolutionHash,uint256 sellerNonce,uint256 buyerNonce,uint64 deadline)",
+  // revealsHash = keccak256(abi.encode(Reveal[] {offerId, rateBps, feeBps, maxAmount, salt, shareBps}))
+  AcceptSyndicate: "AcceptSyndicate(uint256 obligationId,bytes32 revealsHash,address exporter,uint256 nonce,uint64 deadline)",
 } as const;
 
 export type IntentName = keyof typeof INTENT_TYPES;

@@ -76,6 +76,7 @@ contract BuyerProgram is PQAuth {
 
     mapping(bytes32 => Program) internal _programs;
     mapping(uint256 => bytes32) public programOf; // obligationId => approving program
+    mapping(uint256 => uint256) public approvedFace; // obligationId => face counted against the program limit
     mapping(uint256 => Advance) internal _advances;
     mapping(address => uint256) public liquidity; // financier => unlent balance
 
@@ -193,6 +194,7 @@ contract BuyerProgram is PQAuth {
             uint256 d = daysToDue(o.dueDate);
             if (d > p.maxTenorDays) revert OverTenor(id, d, p.maxTenorDays);
             programOf[id] = programId;
+            approvedFace[id] = o.amount;
             total += o.amount;
         }
         uint256 used = uint256(p.used) + total;
@@ -234,7 +236,8 @@ contract BuyerProgram is PQAuth {
         if (msg.sender != lockbox) revert NotAuthorized(msg.sender);
         bytes32 programId = programOf[obligationId];
         if (programId == bytes32(0)) return;
-        uint256 face = registry.getObligation(obligationId).amount;
+        // v3: release the face that was APPROVED (a later credit note may have lowered the obligation's face)
+        uint256 face = approvedFace[obligationId];
         Program storage p = _programs[programId];
         p.used = p.used > face ? uint128(p.used - face) : 0;
         emit Released(obligationId, programId, face);

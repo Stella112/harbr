@@ -215,10 +215,10 @@ contract ObligationRegistryTest is HarbrTestBase {
 
     function test_wire_is_one_time_and_deployer_only() public {
         vm.expectRevert(ObligationRegistry.AlreadyWired.selector);
-        reg.wire(address(1), address(2), address(3));
+        reg.wire(address(1), address(2), address(3), address(4));
         ObligationRegistry r2 = new ObligationRegistry(kb, ch, DEFAULT_AFTER);
         vm.prank(outsider);
         vm.expectRevert(abi.encodeWithSelector(ObligationRegistry.NotAuthorized.selector, outsider));
-        r2.wire(address(1), address(2), address(3));
+        r2.wire(address(1), address(2), address(3), address(4));
     }
 }

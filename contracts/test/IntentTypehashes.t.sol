@@ -31,8 +31,12 @@ contract IntentTypehashesTest is HarbrTestBase {
         assertEq(prog.CREATE_PROGRAM_TYPEHASH(), _th("CreateProgram"), "CreateProgram");
         assertEq(prog.APPROVE_PAYABLES_TYPEHASH(), _th("ApprovePayables"), "ApprovePayables");
         assertEq(prog.EARLY_PAYMENT_TYPEHASH(), _th("RequestEarlyPayment"), "RequestEarlyPayment");
-        assertEq(pool.SET_RISK_TYPEHASH(), _th("SetRisk"), "SetRisk");
+        assertEq(committee.SET_RISK_TYPEHASH(), _th("SetRisk"), "SetRisk");
         assertEq(dlog.DISCLOSE_TYPEHASH(), _th("Disclose"), "Disclose");
         assertEq(dlog.REQUEST_FULL_TYPEHASH(), _th("RequestFullPack"), "RequestFullPack");
+        assertEq(reg.CONFIRM_DELIVERY_TYPEHASH(), _th("ConfirmDelivery"), "ConfirmDelivery");
+        assertEq(reg.CREDIT_NOTE_TYPEHASH(), _th("IssueCreditNote"), "IssueCreditNote");
+        assertEq(reg.RESOLVE_DISPUTE_TYPEHASH(), _th("ResolveDispute"), "ResolveDispute");
+        assertEq(ob.ACCEPT_SYNDICATE_TYPEHASH(), _th("AcceptSyndicate"), "AcceptSyndicate");
     }
 }

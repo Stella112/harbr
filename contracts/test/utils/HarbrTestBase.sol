@@ -15,6 +15,7 @@ import {DisclosureLog} from "../../src/DisclosureLog.sol";
 import {NaiveInvoiceRegistry} from "../../src/NaiveInvoiceRegistry.sol";
 import {HarbrPoolVault, IRegistryMilestone} from "../../src/HarbrPoolVault.sol";
 import {PqHolderEligibility} from "../../src/PqHolderEligibility.sol";
+import {PoolCommittee} from "../../src/PoolCommittee.sol";
 import {IERC20Min} from "../../src/lib/SafeToken.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
@@ -53,6 +54,7 @@ abstract contract HarbrTestBase is Test {
     DisclosureLog internal dlog;
     NaiveInvoiceRegistry internal naive;
     HarbrPoolVault internal pool;
+    PoolCommittee internal committee;
 
     bytes32 internal constant FP_INV001 = keccak256("fingerprint:INV-001 (fictional cocoa invoice)");
     bytes32 internal constant DOC = keccak256("sha256 id of sealed invoice container");
@@ -87,6 +89,7 @@ abstract contract HarbrTestBase is Test {
         ch = new CreditHistory(GRACE);
         reg = new ObligationRegistry(kb, ch, DEFAULT_AFTER);
         ob = new OfferBook(reg);
+        committee = new PoolCommittee([auditor, finA, finB]); // 2-of-3 risk committee (demo keys)
         address[] memory allowed = new address[](1);
         allowed[0] = buyer;
         pool = new HarbrPoolVault(
@@ -94,7 +97,7 @@ abstract contract HarbrTestBase is Test {
             new PqHolderEligibility(),
             IRegistryMilestone(address(reg)),
             finA, // pool manager key (demo: Financier A's desk)
-            [auditor, finA, finB], // 2-of-3 risk committee (demo keys)
+            address(committee),
             HarbrPoolVault.Limits(100 * U, 150 * U, 100 * U),
             allowed
         );
@@ -103,7 +106,8 @@ abstract contract HarbrTestBase is Test {
         lb = new Lockbox(IERC20Min(address(usd)), reg, ob, cc, prog, ch, address(pool));
         dlog = new DisclosureLog(reg);
         naive = new NaiveInvoiceRegistry();
-        reg.wire(address(ob), address(lb), address(prog));
+        reg.wire(address(ob), address(lb), address(prog), address(cc));
+        committee.wire(pool);
         ob.wire(address(pool));
         cc.wire(address(lb));
         ch.wire(address(lb), address(reg));

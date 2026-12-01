@@ -40,8 +40,11 @@ contract Lockbox {
 
     mapping(uint256 => uint256) public paidOf; // total paid toward the obligation
     mapping(uint256 => uint256) public paidToFinancier;
+    /// @notice v3 syndication: what each member lender has received for an obligation.
+    mapping(uint256 => mapping(address => uint256)) public paidToMember;
 
     event Payment(uint256 indexed obligationId, address indexed payer, uint256 amount, uint256 toFinancier, uint256 toExporter);
+    event MemberPaid(uint256 indexed obligationId, address indexed financier, uint256 amount);
     event Settled(uint256 indexed obligationId, uint256 totalPaid, uint256 financierReceived, uint256 principalCleared, bool onTime);
 
     error NotPayable(uint256 obligationId, ObligationRegistry.Status status);
@@ -73,6 +76,15 @@ contract Lockbox {
             return (adv.financier, uint256(adv.advance) + adv.discount);
         }
         OfferBook.Accepted memory a = offerBook.accepted(obligationId);
+        if (a.offerId != 0 && a.financier == address(offerBook)) {
+            // 9.6 syndicate: Σ member principal + member fee
+            OfferBook.Member[] memory m = offerBook.syndicateOf(obligationId);
+            for (uint256 i; i < m.length; ++i) {
+                uint256 p = controller.drawnBy(obligationId, m[i].financier);
+                due += p + p * m[i].feeBps / offerBook.BPS();
+            }
+            return (address(offerBook), due);
+        }
         if (a.offerId != 0) {
             uint256 principal = controller.drawnOf(obligationId);
             return (a.financier, principal + principal * a.feeBps / offerBook.BPS());
@@ -83,6 +95,44 @@ contract Lockbox {
     /// @notice Kept from v1 for clients: the financier's total due.
     function financierDue(uint256 obligationId) external view returns (uint256 due) {
         (, due) = financierOf(obligationId);
+    }
+
+    /// @dev 9.6: split `toFin` pro rata by share, capped at what each member is still owed; any remainder (rounding
+    ///      dust, or a member already repaid) goes to the members still owed, largest share first.
+    function _paySyndicate(uint256 id, uint256 toFin) internal {
+        OfferBook.Member[] memory m = offerBook.syndicateOf(id);
+        uint256 n = m.length;
+        uint256[] memory owed = new uint256[](n);
+        uint256[] memory part = new uint256[](n);
+        uint256 given;
+        for (uint256 i; i < n; ++i) {
+            uint256 p = controller.drawnBy(id, m[i].financier);
+            uint256 due = p + p * m[i].feeBps / offerBook.BPS();
+            uint256 already = paidToMember[id][m[i].financier];
+            owed[i] = due > already ? due - already : 0;
+            uint256 x = toFin * m[i].shareBps / offerBook.BPS();
+            part[i] = x < owed[i] ? x : owed[i];
+            given += part[i];
+        }
+        uint256 rem = toFin - given;
+        while (rem != 0) {
+            uint256 best = n;
+            for (uint256 i; i < n; ++i) {
+                if (part[i] < owed[i] && (best == n || m[i].shareBps > m[best].shareBps)) best = i;
+            }
+            if (best == n) break;
+            uint256 room = owed[best] - part[best];
+            uint256 add = rem < room ? rem : room;
+            part[best] += add;
+            rem -= add;
+            owed[best] = part[best]; // full
+        }
+        for (uint256 i; i < n; ++i) {
+            if (part[i] == 0) continue;
+            paidToMember[id][m[i].financier] += part[i];
+            token.safeTransferFrom(msg.sender, m[i].financier, part[i]);
+            emit MemberPaid(id, m[i].financier, part[i]);
+        }
     }
 
     function pay(uint256 obligationId, uint256 amount) external {
@@ -106,8 +156,12 @@ contract Lockbox {
         paidOf[obligationId] = paid + amount;
         paidToFinancier[obligationId] = finPaid + toFin;
         if (toFin != 0) {
-            token.safeTransferFrom(msg.sender, financier, toFin);
-            if (financier == pool) IPoolRepay(pool).onRepayment(obligationId, toFin);
+            if (financier == address(offerBook)) {
+                _paySyndicate(obligationId, toFin);
+            } else {
+                token.safeTransferFrom(msg.sender, financier, toFin);
+                if (financier == pool) IPoolRepay(pool).onRepayment(obligationId, toFin);
+            }
         }
         token.safeTransferFrom(msg.sender, o.exporter, toExp);
         emit Payment(obligationId, msg.sender, amount, toFin, toExp);

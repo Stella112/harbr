@@ -36,10 +36,10 @@ contract AuditStage1Test is HarbrTestBase {
         ObligationRegistry r2 = new ObligationRegistry(kb, ch, DEFAULT_AFTER);
         vm.prank(outsider);
         vm.expectRevert(abi.encodeWithSelector(ObligationRegistry.NotAuthorized.selector, outsider));
-        r2.wire(address(1), address(2), address(5));
-        r2.wire(address(1), address(2), address(5));
+        r2.wire(address(1), address(2), address(5), address(7));
+        r2.wire(address(1), address(2), address(5), address(7));
         vm.expectRevert(ObligationRegistry.AlreadyWired.selector);
-        r2.wire(address(3), address(4), address(6));
+        r2.wire(address(3), address(4), address(6), address(8));
     }
 
     function test_S1_1_markFinanced_markPaid_repay_are_contract_only() public {

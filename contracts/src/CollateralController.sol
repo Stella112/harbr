@@ -43,12 +43,17 @@ contract CollateralController is PQAuth {
     mapping(address => uint256) public liquidity; // financier => unlent balance
     mapping(uint256 => uint256) public drawnOf; // obligationId => outstanding principal
     mapping(address => uint256) public outstanding; // exporter => outstanding principal
+    /// @notice v3 syndication: principal each member lender advanced on an obligation.
+    mapping(uint256 => mapping(address => uint256)) public drawnBy;
 
     event Funded(address indexed financier, uint256 amount, uint256 liquidity);
     event Withdrawn(address indexed financier, uint256 amount, uint256 liquidity);
     event Drawn(address indexed exporter, uint256 amount, address to, uint256 limitAfter);
     event Advanced(uint256 indexed obligationId, address indexed financier, uint256 amount);
     event Repaid(uint256 indexed obligationId, address indexed exporter, uint256 principal);
+    /// @notice v3 (9.5): a credit note or dispute resolution left outstanding above the limit; draws stay blocked
+    ///         (the limit is 0) until repayments cure it.
+    event MarginShortfall(address indexed exporter, uint256 amount);
 
     error OverLimit(uint256 requested, uint256 available);
     error InsufficientLiquidity(address financier, uint256 needed, uint256 available);
@@ -105,7 +110,7 @@ contract CollateralController is PQAuth {
     function milestoneRateOf(uint256 obligationId) public view returns (uint16) {
         ObligationRegistry.Status m = registry.milestoneOf(obligationId);
         if (m == ObligationRegistry.Status.Accepted) {
-            return creditHistory.boostedRate(registry.getObligation(obligationId).exporter, ACCEPTED_RATE_BPS);
+            return creditHistory.boostedRate(registry.exporterOf(obligationId), ACCEPTED_RATE_BPS);
         }
         if (m == ObligationRegistry.Status.Shipped) return SHIPPED_RATE_BPS;
         return 0;
@@ -118,7 +123,7 @@ contract CollateralController is PQAuth {
         if (a.offerId == 0) return 0; // financed by a buyer program, not an offer: not collateral here
         uint256 rate = milestoneRateOf(obligationId);
         if (a.rateBps < rate) rate = a.rateBps;
-        uint256 cap = uint256(registry.getObligation(obligationId).amount) * rate / offerBook.BPS();
+        uint256 cap = registry.faceOf(obligationId) * rate / offerBook.BPS();
         return cap < a.maxAmount ? cap : a.maxAmount;
     }
 
@@ -150,7 +155,9 @@ contract CollateralController is PQAuth {
             if (cap <= d) continue;
             uint256 take = cap - d < remaining ? cap - d : remaining;
             address fin = offerBook.accepted(id).financier;
-            if (fin == pool) {
+            if (fin == address(offerBook)) {
+                _drawSyndicate(id, take);
+            } else if (fin == pool) {
                 IPoolLender(pool).lend(id, exporter, registry.getObligation(id).buyer, take, address(this));
             } else {
                 uint256 l = liquidity[fin];
@@ -166,6 +173,40 @@ contract CollateralController is PQAuth {
         outstanding[exporter] += amount;
         token.safeTransfer(to, amount);
         emit Drawn(exporter, amount, to, limit - amount);
+    }
+
+    /// @dev 9.6: each member funds its share; rounding dust goes to the largest share.
+    function _drawSyndicate(uint256 id, uint256 take) internal {
+        OfferBook.Member[] memory m = offerBook.syndicateOf(id);
+        uint256 given;
+        uint256 largest;
+        uint256[] memory part = new uint256[](m.length);
+        for (uint256 i; i < m.length; ++i) {
+            part[i] = take * m[i].shareBps / offerBook.BPS();
+            given += part[i];
+            if (m[i].shareBps > m[largest].shareBps) largest = i;
+        }
+        part[largest] += take - given;
+        for (uint256 i; i < m.length; ++i) {
+            address fin = m[i].financier;
+            uint256 l = liquidity[fin];
+            if (l < part[i]) revert InsufficientLiquidity(fin, part[i], l);
+            liquidity[fin] = l - part[i];
+            drawnBy[id][fin] += part[i];
+            emit Advanced(id, fin, part[i]);
+        }
+    }
+
+    /// @notice Registry hook after a credit note or dispute resolution: flags a margin shortfall.
+    function checkMargin(address exporter) external {
+        if (msg.sender != address(registry)) revert NotAuthorized(msg.sender);
+        uint256[] memory ids = registry.obligationsOf(exporter);
+        uint256 total;
+        for (uint256 i; i < ids.length; ++i) {
+            total += capOf(ids[i]);
+        }
+        uint256 out = outstanding[exporter];
+        if (out > total) emit MarginShortfall(exporter, out - total);
     }
 
     /// @notice Lockbox reports that `principal` of `obligationId` was repaid to the financier.
