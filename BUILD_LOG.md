@@ -476,3 +476,14 @@ Plan approved by Maris ("try everything", host on Maris's VPS). Change orders ad
 - Maris asked to remove the login ("everyone should access"). Basic auth was removed from the nginx site (`nginx -t` passed before reload), `/etc/nginx/harbr.htpasswd` deleted, and the now-unused password removed from both `.env` files.
 - Checked: `/`, `/evidence` and `/api/siwq` return 200; keepflow.site and kittora.xyz still return 200.
 - Trade-off, documented in LIMITS.md and THREAT_MODEL.md: any visitor can act as a demo role and read demo documents, bounded by the relayer rate limit and testnet-only funds.
+
+## P6 Stage 2 audit triage (2026-12-01)
+- Report saved as `docs/audit/2026-12-01-stage2.pdf` (Contract Auditor on `HARBR-v2-audit.sol`; 72/100, HIGH, 6 findings).
+- All six triaged in docs/AUDIT.md:
+  - S2-1 (overflow) and S2-5 (loop) are already handled, re-tested on v2; the limitOf worst case at 32 obligations is now 1,428,657 gas.
+  - S2-2 (authorisation): `createProgram` already needs both ML-DSA signatures. Triage found a real denial-of-service nuance: a caller-chosen programId can be squatted. A test proves the squatter gains no authority (WrongBuyer). Accepted for testnet; documented in LIMITS.md, with the fix idea in IDEAS.md.
+  - S2-3 (front-running) is a false positive, as S1-3.
+  - S2-4 ("unchecked delegatecall") is a false positive: HARBR has no delegatecall; fail-closed tested with empty-success and reverting precompiles.
+  - S2-6 (ERC-4626): previews equal actions, max* reflects idle liquidity, payouts are whole cents; tested.
+- New `contracts/test/AuditStage2.t.sol` (6 tests). `forge test` **137/137**. Gas report regenerated. No contract change, so the v2 deployment is the audited code.
+- **P6 exit criteria met:** both reports are in docs/audit (linked from audits/README.md).

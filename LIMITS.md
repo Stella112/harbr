@@ -33,9 +33,10 @@
 - The relayer is a liveness dependency, not a trust dependency. It cannot forge or alter an intent; tampered intents revert on chain.
 
 ## Engineering limits
-- `MAX_OBLIGATIONS_PER_EXPORTER = 32` bounds the limit loop (worst case ≈ 1.15M gas; audit S1-4). Clean-up payments in the demo keep later runs exact.
+- `MAX_OBLIGATIONS_PER_EXPORTER = 32` bounds the limit loop (worst case ≈ 1.43M gas in v2; audits S1-4, S2-5). Clean-up payments in the demo keep later runs exact.
 - **Pool redemption amounts are exact on a fresh pool.** After earlier runs, up to one cent of rounding dust remains in the vault, so later runs can differ by ±$0.01. This is checked and reported.
 - **Foundry cannot execute QoreChain precompiles**, so unit tests mock them (`vm.etch`). The real precompile path is proven by the live tests and demo runs on Diana.
 - **The relayer window** lasts at most 17,280 blocks (about 6 h) and 100 transactions. A timer renews it every 5 h on the VPS.
 - **The hosted demo is open to everyone and serves the testnet demo keys to the browser** (`/api/demo-keys`) so that signing and decryption stay client-side. They are never in the static bundle or in git. Anyone can act as any demo role and read every demo document; the relayer's rate limit and testnet-only, valueless funds bound the impact. The keys can be rotated after judging.
 - **The Contract Auditor is an AI tool.** Its two reports are an aid, not a formal audit.
+- **BuyerProgram `programId` is chosen by the caller** (audit S2-2): someone can register a program under a pending id first, so the genuine one must retry with a new id. Denial of service only; the squatter gains no authority over the real buyer's payables.

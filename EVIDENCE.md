@@ -48,6 +48,6 @@
 | 9.4 Exposure limit refused | committee (2 of 3) `0xba43f9e4…1ab8`; draw `0x84aebd5b358a20009a6f3c1f1a3518f6d2f6f30a80db3b58ef7d7ece6dfeb131` **reverted** `ExposureLimit("buyer", 50000000000, 40000000000)` |
 
 ## Tests and audit
-- `forge test`: 131 tests green (`contracts/test`, gas report `contracts/gas-report.txt`).
+- `forge test`: 137 tests green (`contracts/test`, gas report `contracts/gas-report.txt`).
 - TypeScript: pq 19, chain 21, seal 16, vault 11, relayer 21.
-- Contract Auditor Stage 1: [`docs/audit/2026-12-01-stage1.pdf`](docs/audit/2026-12-01-stage1.pdf), triaged in [`docs/AUDIT.md`](docs/AUDIT.md). Stage 2 is pending.
+- Contract Auditor Stage 1: [`docs/audit/2026-12-01-stage1.pdf`](docs/audit/2026-12-01-stage1.pdf), triaged in [`docs/AUDIT.md`](docs/AUDIT.md). Stage 2: [`docs/audit/2026-12-01-stage2.pdf`](docs/audit/2026-12-01-stage2.pdf), triaged in the same file (6 more regression tests).

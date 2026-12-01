@@ -48,9 +48,22 @@ Decision values: **Fixed** (code change + forge regression test), **Test added**
 
 **Source to paste:** `docs/audit/HARBR-v2-audit.sol` (108 KB). It holds every HARBR source, the vendored Asset Kit vault and OpenZeppelin ERC4626. The other unchanged OpenZeppelin v5.5.0 library files are marked as omitted for size. The complete file that compiles on its own (242 KB, checked with `forge build --force`: "Compiler run successful!") is `docs/audit/HARBR-v2-flattened.sol`.
 
-Report: `docs/audit/2026-12-02-stage2.pdf` (pending; this is the 2 Dec UTC free run).
+Report: [`docs/audit/2026-12-01-stage2.pdf`](audit/2026-12-01-stage2.pdf), run 1 Dec 2026 at 14:42 on `HARBR-v2-audit.sol`. Score 72/100, risk HIGH, 6 findings.
+Regression tests: `contracts/test/AuditStage2.t.sol` (6 tests, including a 256-run fuzz). Full suite: **137/137 green**.
 
-Summary: _to be filled after Stage 2._
+| ID | Severity | Finding (auditor's words, shortened) | Decision | Fix / regression test / reason | Commit |
+|---|---|---|---|---|---|
+| S2-1 | HIGH | Potential overflow in `capOf`; add overflow checks | **Test added** (already correct) | Same arithmetic as S1-2, now with v2 rates. The rate is min(milestone 6000/8000, +500 for Tier 1, capped at 8500; offer ≤ 10000) and `amount` ≤ uint128, so the worst product is 2¹²⁸ × 10⁴ < 2¹⁴². Solidity 0.8 checked arithmetic would revert regardless. Test: `testFuzz_S2_1_capOf_never_overflows_at_any_milestone` (256 runs, both milestones) | this commit |
+| S2-2 | HIGH | Missing authorisation in BuyerProgram; only authorised parties should create programs | **Test added** (authorisation exists) + **accepted residual risk** | `createProgram` requires the named buyer's **and** the named financier's ML-DSA-87 signatures over the same terms, with keys read from 0x0A02; `release`/`wire` are contract- or deployer-only. **Residual (found during triage):** `programId` is chosen by the caller, so an attacker with its own keys can register a program under someone else's pending `programId` first, and the genuine creation then reverts `ProgramExists`. This is denial of service only: the squatted program has no authority over the real buyer's payables (approval must be signed by the program's buyer and each payable must name that buyer, so it reverts `WrongBuyer`), and no funds move. Accepted for testnet; the remedy is to retry with a new id. A future version derives `programId` from (buyer, financier, termsHash); see IDEAS.md. Tests: `test_S2_2_createProgram_needs_buyer_and_financier_signatures`, `test_S2_2_squatted_programId_gives_no_authority_over_the_real_buyer`, `test_S2_2_module_hooks_are_contract_only` | this commit |
+| S2-3 | MEDIUM | Front-running in OfferBook; use commitment or delays | **False positive** (as S1-3) | Offers are commit-reveal (`termsHash` posted, terms sealed to the exporter); the exporter's signature binds offerId + termsHash + nonce. Test: `test_S1_3_signed_accept_cannot_be_redirected_or_replayed` | — |
+| S2-4 | MEDIUM | Unchecked delegatecall in PQAuth | **False positive** | HARBR contains **no `delegatecall`**. PQAuth makes `staticcall`s to the precompiles and treats a failed call, empty return data (an inactive precompile) or `false` as `BadSignature` / `KeyNotRegistered`. Tests: `test_S2_4_precompile_responses_fail_closed` (empty-success and reverting precompile), plus `test_inactive_*` in PQAuth.t.sol | this commit |
+| S2-5 | LOW | Unbounded loop in CollateralController | **Already capped** (as S1-4) | `MAX_OBLIGATIONS_PER_EXPORTER = 32`. Re-measured on v2 (credit-history lookups added): `limitOf` at 32 financed obligations costs **1,428,657 gas**. Tests: `test_S1_4_*` | — |
+| S2-6 | INFO | Review ERC-4626 compliance of HarbrPoolVault | **Test added** | Built on OpenZeppelin ERC4626 via the Asset Kit vault. `maxWithdraw`/`maxRedeem` reflect the real limit (idle liquidity); `previewRedeem` equals what `redeem` pays (both round down to the cent, in the vault's favour); deposits mint at `convertToShares`. Test: `test_S2_6_previews_match_actions_and_max_reflects_idle` | this commit |
+
+**Outcome of the two-stage process:**
+- No finding in either stage required a contract code change. Every finding has a regression test or a documented reason.
+- The v2 contracts on Diana are the audited code (DEPLOYMENTS.md), so nothing was redeployed.
+- The one real nuance, programId squatting, is denial of service only and is documented above and in LIMITS.md.
 
 ## Known design points a reviewer should know
 

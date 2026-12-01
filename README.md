@@ -117,7 +117,7 @@ All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYME
 - **Client-side** sealing, opening, signing and QoreSign login.
 - **Services:** relayer with a scoped window and vault storing ciphertext only, with systemd units and a 5-hour window-renewal timer for the VPS ([deploy/vps](deploy/vps)).
 - **Tests and checks:**
-  - `forge test` 131 green;
+  - `forge test` 137 green;
   - TypeScript 88 tests;
   - judge kit 16/16;
   - CI on every push;
@@ -158,7 +158,7 @@ All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYME
 ## Audit
 [docs/AUDIT.md](docs/AUDIT.md):
 - **Stage 1** (1 Dec, [PDF](docs/audit/2026-12-01-stage1.pdf), 72/100, 5 findings): every finding triaged, with 8 regression tests; no code change was needed.
-- **Stage 2** runs on the v2 contracts.
+- **Stage 2** (1 Dec, [PDF](docs/audit/2026-12-01-stage2.pdf), 72/100, 6 findings, run on the v2 contracts): 4 handled in code or false positives, with 6 regression tests; 1 denial-of-service nuance documented as an accepted risk (programId squatting); no code change needed.
 
 The Contract Auditor is an AI tool, so these reports are an aid, not a formal audit.
 
