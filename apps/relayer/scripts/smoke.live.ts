@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { keccak256, stringToHex, toHex, type Hex } from "viem";
-import { roleKeys, fingerprint } from "@harbr/pq";
+import { roleKeys, fingerprint, invoiceKey, irnKey, type InvoiceIdentity } from "@harbr/pq";
 import { publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, CollateralControllerAbi, HarbrTestUSDAbi } from "@harbr/chain";
 
 const RELAYER = process.env.RELAYER_URL ?? "http://localhost:8788";
@@ -24,8 +24,9 @@ const post = async (body: unknown) => {
 async function registerIntent(tag: string) {
   const nonce = (await publicClient.readContract({ address: ADDRESSES.ObligationRegistry, abi: ObligationRegistryAbi, functionName: "nonces", args: [exporter.evm] })) as bigint;
   const block = await publicClient.getBlock();
+  const inv: InvoiceIdentity = { sellerId: "SMOKE-SELLER (fictional)", buyerId: "SMOKE-BUYER (fictional)", invoiceNumber: `SMOKE-${tag}`, amount: "1000.00", currency: "USD", issueDate: "2026-11-30" };
   const fields = {
-    fingerprint: fingerprint({ sellerId: "SMOKE-SELLER (fictional)", buyerId: "SMOKE-BUYER (fictional)", invoiceNumber: `SMOKE-${tag}`, amount: "1000.00", currency: "USD", issueDate: "2026-11-30" }),
+    fingerprint: fingerprint(inv), invoiceKey: invoiceKey(inv), irnHash: irnKey(inv),
     exporter: exporter.evm, buyer: buyer.evm, carrier: carrier.evm,
     amount: (1_000n * 1_000_000n).toString(), // $1,000 in hUSD base units (smoke only)
     dueDate: (block.timestamp + 90n * 86400n).toString(),
