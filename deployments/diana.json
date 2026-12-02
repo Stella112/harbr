@@ -160,6 +160,13 @@
       "kemKeyHash": "0x4f2cb65b1aa33def386502908271d60f0d94d8802ab3434de1a2eb0777542105",
       "bindTx": "0x2749e7daa942f220b1248790214d557a909c6839721fa5415657c923c70d2267",
       "bindGasUsed": "288256"
+    },
+    "BUYER_B": {
+      "qor1": "qor1xwhwgedduz72zvwe7h70z36veyegc3pngvssxv",
+      "evm": "0x33AEe465AdE0BCa131d9f5fCF1474CC9328C4433",
+      "kemKeyHash": "0x0d439e3f382e97dcc1057a75ddf49e7e989e9f229eb045259e21285dd3906e14",
+      "bindTx": "0xebd81070895df46ff74557afea1b8149c9fba654f29bb2f56ec94182420b7473",
+      "bindGasUsed": "288412"
     }
   },
   "superseded": [

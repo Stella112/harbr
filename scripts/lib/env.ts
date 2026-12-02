@@ -4,12 +4,13 @@ import { resolve } from "node:path";
 import { roleKeys, type RoleKeys } from "@harbr/pq";
 
 export const ROOT = resolve(import.meta.dirname, "../..");
-export const ROLES = ["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "OUTSIDER", "RELAYER", "SUPPLIER_B", "AUDITOR_B"] as const;
+export const ROLES = ["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "OUTSIDER", "RELAYER", "SUPPLIER_B", "AUDITOR_B", "BUYER_B"] as const;
 export type Role = (typeof ROLES)[number];
 /** The six HARBR parties (prompt §3 must-have 1). OUTSIDER and RELAYER are demo/operator keys. */
 // v2: SUPPLIER_B is a second exporter (change orders 9.1 scenario 9, 9.3 two suppliers).
 // v3: AUDITOR_B is the second auditor-group member (epoch keys, scenario 17).
-export const PARTIES = ["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "SUPPLIER_B", "AUDITOR_B"] as const satisfies readonly Role[];
+// v4: BUYER_B is a second committee-allowed buyer (Tier 1 needs 2 distinct allowed buyers: wash-trading guard).
+export const PARTIES = ["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "SUPPLIER_B", "AUDITOR_B", "BUYER_B"] as const satisfies readonly Role[];
 
 // Network: prompt §5 (EVM chain id 9800 confirmed by eth_chainId 0x2648; network qorechain-diana)
 export const NET = {

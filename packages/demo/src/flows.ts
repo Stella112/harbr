@@ -13,7 +13,7 @@ import {
 import { evmToQor } from "@qorechain/sdk";
 import { INVOICE_TEMPLATE, BL_PDF_BASE64 } from "./fixtures.js";
 
-export type Role = "EXPORTER" | "BUYER" | "CARRIER" | "FIN_A" | "FIN_B" | "AUDITOR" | "OUTSIDER" | "SUPPLIER_B" | "AUDITOR_B";
+export type Role = "EXPORTER" | "BUYER" | "CARRIER" | "FIN_A" | "FIN_B" | "AUDITOR" | "OUTSIDER" | "SUPPLIER_B" | "AUDITOR_B" | "BUYER_B";
 export const USD = 1_000_000n; // hUSD base units per $1
 
 export const DEMO = {
@@ -194,8 +194,8 @@ export async function exporterSealsInvoice(ctx: Ctx) {
   return sealAndUpload(ctx, { sender: "EXPORTER", recipients: RECIPIENTS.invoice, purpose: "harbr/invoice", plaintext: new TextEncoder().encode(invoiceText(ctx.run)) });
 }
 
-export async function registerFields(ctx: Ctx, exporterRole: Role, identity: InvoiceIdentity, amount: bigint, docHash: Hex, dueDate?: bigint) {
-  const [e, b, c] = await Promise.all([ctx.keys(exporterRole), ctx.keys("BUYER"), ctx.keys("CARRIER")]);
+export async function registerFields(ctx: Ctx, exporterRole: Role, identity: InvoiceIdentity, amount: bigint, docHash: Hex, dueDate?: bigint, buyerRole: Role = "BUYER") {
+  const [e, b, c] = await Promise.all([ctx.keys(exporterRole), ctx.keys(buyerRole), ctx.keys("CARRIER")]);
   return {
     fingerprint: fingerprint(identity),
     // v4: split-invoice guard (seller, buyer, number; no amount) and the IRN's own uniqueness key (0 if none).
@@ -229,13 +229,13 @@ export async function carrierSealsBlAndConfirms(ctx: Ctx, obligationId: string, 
 }
 
 /** Buyer confirms; `signer` lets scenario 7 forge it with another key (must revert BadSignature on chain). */
-export async function confirmByBuyer(ctx: Ctx, obligationId: string, signer: Role = "BUYER") {
+export async function confirmByBuyer(ctx: Ctx, obligationId: string, signer: Role = "BUYER", buyerRole: Role = "BUYER") {
   const o = await getObligation(obligationId);
-  const b = await ctx.keys("BUYER");
+  const b = await ctx.keys(buyerRole);
   return relay(ctx, "ConfirmByBuyer", {
     obligationId, fingerprint: o.fingerprint, docHash: o.docHash, buyer: b.evm,
     nonce: (await nonceOf("ObligationRegistry", b.evm)).toString(), deadline: (await deadline()).toString(),
-  }, { signer, submitOnRevert: signer !== "BUYER" });
+  }, { signer, submitOnRevert: signer !== buyerRole });
 }
 
 // ------------------------------------------------------------------ scenario 3

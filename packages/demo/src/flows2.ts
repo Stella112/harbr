@@ -139,7 +139,7 @@ const isoDay = (unix: bigint) => new Date(Number(unix) * 1000).toISOString().sli
 /** Seal a supplier's invoice to the buyer, register it (with dueDate), optionally ship (carrier) and accept (buyer). */
 export async function newObligation(
   ctx: Ctx,
-  a: { who: Role; n: number; amount: bigint; dueInDays: number; ship?: boolean; accept?: boolean; tag: string },
+  a: { who: Role; n: number; amount: bigint; dueInDays: number; ship?: boolean; accept?: boolean; tag: string; buyer?: Role },
 ) {
   const due = (await nowChain()) + BigInt(a.dueInDays) * 86_400n + 3_600n;
   let identity: InvoiceIdentity;
@@ -150,11 +150,14 @@ export async function newObligation(
     identity = { sellerId: inv.seller.id, buyerId: inv.buyer.id, invoiceNumber: inv.invoiceNumber, amount: inv.total, currency: inv.currency, issueDate: inv.issueDate, irn: inv.eInvoice.irn };
   } else {
     const base = JSON.parse(invoiceText(ctx.run));
-    const inv = { ...base, invoiceNumber: `${base.invoiceNumber}-${a.tag}`, total: `${(a.amount / USD).toString()}.00`, dueDate: isoDay(due), lines: [{ ...base.lines[0], amountUsd: `${(a.amount / USD).toString()}.00` }] };
-    doc = await sealAndUpload(ctx, { sender: "EXPORTER", recipients: ["BUYER"], purpose: "harbr/invoice", plaintext: enc(inv) });
-    identity = { ...invoiceIdentity(ctx.run, `-${a.tag}`), amount: inv.total };
+    // v4: a history invoice may name the second allowed buyer (BUYER_B, fictional)
+    const buyerParty = a.buyer === "BUYER_B" ? { ...base.buyer, name: "Demo Buyer B (fictional)", id: "DE-BUY-0003 (fictional)" } : base.buyer;
+    const inv = { ...base, buyer: buyerParty, invoiceNumber: `${base.invoiceNumber}-${a.tag}`, total: `${(a.amount / USD).toString()}.00`, dueDate: isoDay(due), lines: [{ ...base.lines[0], amountUsd: `${(a.amount / USD).toString()}.00` }] };
+    doc = await sealAndUpload(ctx, { sender: "EXPORTER", recipients: [a.buyer ?? "BUYER"], purpose: "harbr/invoice", plaintext: enc(inv) });
+    identity = { ...invoiceIdentity(ctx.run, `-${a.tag}`), buyerId: buyerParty.id, amount: inv.total };
   }
-  const fields = await registerFields(ctx, a.who, identity, a.amount, doc.id, due);
+  const buyerRole = a.buyer ?? "BUYER";
+  const fields = await registerFields(ctx, a.who, identity, a.amount, doc.id, due, buyerRole);
   const register = await relay(ctx, "RegisterObligation", fields, { signer: a.who });
   const id = ev(register, "ObligationRegistered", "id");
   if (!id) throw new Error(`register failed: ${register.decodedError ?? register.error ?? register.http}`);
@@ -164,7 +167,7 @@ export async function newObligation(
     const s = await carrierSealsBlAndConfirms(ctx, id, a.who);
     bl = s.doc;
     txs.push(s.tx);
-    if (a.accept !== false) txs.push(await confirmByBuyer(ctx, id));
+    if (a.accept !== false) txs.push(await confirmByBuyer(ctx, id, buyerRole, buyerRole));
   }
   const bad = txs.find((t) => t.status !== "success");
   if (bad) throw new Error(`setup of obligation ${id} failed: ${bad.decodedError ?? bad.error ?? bad.http}`);
@@ -203,13 +206,15 @@ export async function scenario9Settle(ctx: Ctx, obligationId: string) {
 
 // ================================================================== scenario 10: Tier 1 → $85k
 
-/** Three small on-time payments for `who` (labelled "demo history"): register, ship, accept, pay. */
+/** Three small on-time payments for `who` (labelled "demo history"): register, ship, accept, pay.
+ *  v4: Tier 1 needs 2 distinct committee-allowed buyers, so the history alternates BUYER, BUYER_B, BUYER. */
 export async function seedHistory(ctx: Ctx, who: Role = "EXPORTER", count = 3) {
-  const out: { id: string; txs: TxResult[]; pay: unknown }[] = [];
+  const out: { id: string; buyer: Role; txs: TxResult[]; pay: unknown }[] = [];
   for (let i = 1; i <= count; i++) {
-    const ob = await newObligation(ctx, { who, n: 900 + i, amount: 1_000n * USD, dueInDays: 30, tag: `H${i}` });
-    const pay = await holderTx(await ctx.keys("BUYER"), payCalls(BigInt(ob.id), 1_000n * USD));
-    out.push({ id: ob.id, txs: ob.txs, pay });
+    const buyer: Role = i % 2 === 0 ? "BUYER_B" : "BUYER";
+    const ob = await newObligation(ctx, { who, n: 900 + i, amount: 1_000n * USD, dueInDays: 30, tag: `H${i}`, buyer });
+    const pay = await holderTx(await ctx.keys(buyer), payCalls(BigInt(ob.id), 1_000n * USD));
+    out.push({ id: ob.id, buyer, txs: ob.txs, pay });
   }
   return out;
 }
