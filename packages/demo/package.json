@@ -27,6 +27,7 @@
     "@harbr/seal": "workspace:*",
     "@qorechain/qoreseal": "0.1.0",
     "@qorechain/sdk": "0.14.0",
+    "@scure/bip39": "1.6.0",
     "viem": "2.58.8"
   },
   "devDependencies": {

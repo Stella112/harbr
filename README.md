@@ -40,6 +40,14 @@ It re-proves each on-chain refusal by replaying the recorded transaction with `e
 
 **3. Run the interactive demo** at **https://harbr-trade-finance.vercel.app** (mirror: `https://56.125.248.192.sslip.io/`; open to everyone, no login). Pick a role, which signs you in with QoreSign, then press the step buttons 1 → 16. The `/pool`, `/program` and `/profile` pages show the lender pool, the buyer program and the exporter's credit record. Each click signs in *your* browser and lands on Diana.
 
+**4. Try it as yourself (test):** open **/try**. Connect a browser wallet (any EIP-1193 wallet, via `@qorechain/evm`) or generate a test identity. Your wallet signs one message, and your browser derives your own ML-DSA-87 and ML-KEM-1024 keys from it. Claim testnet QOR to the qor1 address it shows (about 0.3 QOR covers the fees), then:
+- register and bind your keys;
+- seal and register your own $100k invoice;
+- the demo carrier ships, Financier A offers and you accept, and the demo buyer accepts (your limit goes $60k → $80k);
+- try to register the same invoice again and watch it revert `DuplicateFingerprint`.
+
+It is labelled a **test identity**: browser wallets sign with classical secp256k1 only, so the identity's root is a classical signature (see [LIMITS.md](LIMITS.md)).
+
 **Run it locally instead:**
 
 ```bash
@@ -128,6 +136,7 @@ All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYME
 - **ERC-3643 participation token:** the T-REX suite (unmodified, GPL-3.0) deployed on Diana through the Asset Kit, with HARBR's MIT `MultisigAgent` (2-of-3 ML-DSA) as agent and the Asset Kit hybrid-holder compliance module.
 - **9 parties** with on-chain ML-DSA-87 and ML-KEM-1024 keys, bound in KeyBinding.
 - **Client-side** sealing, opening, signing, auditor epoch keys, QoreSign login and QoreSign message proofs.
+- **Try it as yourself (`/try`, test):** a visitor's own identity, derived in the browser from a wallet signature (or generated), registers its keys on chain, binds them, registers its own invoice and sees the double-financing refusal. Tested end to end on Diana from the browser.
 - **Services:** relayer with a scoped window and vault storing ciphertext only, on a VPS with systemd units and a 5-hour window-renewal timer ([deploy/vps](deploy/vps)). Web app on Vercel with the VPS as mirror.
 - **Tests and checks:**
   - `forge test` 153 green (contracts) and 7 (erc3643);
@@ -158,6 +167,7 @@ All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYME
 | `@qorechain/qoreseal` 0.1.0 | ML-KEM-1024 (+X25519 hybrid) sealing and opening, recipient cards, KEM key lookups, `EpochKeyManager` / `sealBatch` for auditor group keys |
 | `@qorechain/pqc` 0.2.3 | ML-DSA-87 signing and verification in the client |
 | `@qorechain/sdk` 0.14.0 | Unified accounts, PQC and KEM key registration, EVM authorisation windows |
+| `@qorechain/evm` 0.14.0 | Browser-wallet connection on `/try` (EIP-1193 / EIP-6963 discovery, add the Diana network, sign the identity message) |
 | `@qorechain/qoresign` 0.2.0 | Sign-In-With-QoreChain (hybrid secp256k1 + ML-DSA-87) for the web app, and signed message proofs on the profile page |
 | QoreChain Asset Kit (`qorechain-asset-kit`, Apache-2.0) | `QoreChainRwaVault` ERC-4626 adapter, vendored unchanged and subclassed by `HarbrPoolVault` |
 | QoreChain Asset Kit ERC-3643 path (`erc3643/lib/qorechain-asset-kit` @7b12e4d) | T-REX v4.1.6 and ONCHAINID (Tokeny, **GPL-3.0**, unmodified, kept in their own submodule) plus `QoreChainHybridHolderGuard` / `Module` (Apache-2.0). HARBR's `MultisigAgent` (MIT) talks to them only through a minimal interface. See [erc3643/LICENSE-NOTICE.md](erc3643/LICENSE-NOTICE.md). |

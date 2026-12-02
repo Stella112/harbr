@@ -10,6 +10,7 @@ export const NAV: [string, string][] = [
   ["/program", "Buyer program"],
   ["/profile", "Profile"],
   ["/evidence", "Evidence"],
+  ["/try", "Try with your wallet (test)"],
 ];
 
 export function Nav({ here }: { here: string }) {

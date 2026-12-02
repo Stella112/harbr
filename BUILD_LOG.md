@@ -513,3 +513,13 @@ Maris compared HARBR with the full product description and asked to "build what 
   - **`npm run judge` against the hosted vault: 24/24 PASS.**
   - EVIDENCE.md is now generated (`scripts/gen-evidence-md.ts`); DEPLOYMENTS.md and evidence.json are regenerated from the v3 runs.
   - Redeployed: Vercel production and the VPS web; VPS vault restarted.
+
+## "Try with your wallet (test)" page (2026-12-02)
+Maris asked for wallet connection, keeping the demo-role mode, with the wallet as a test option.
+- **Spike:** `@qorechain/evm` 0.14.0 offers EIP-1193 / EIP-6963 browser-wallet helpers (`getEvmWalletClient`, `discoverEvmProviders`, `addQoreChainNetwork`). Such wallets sign secp256k1 only, and on Diana every EVM sender needs a registered PQC key and a window (OPEN_QUESTIONS Q4). So a wallet cannot act in HARBR directly.
+- **Design:** the wallet signs one fixed message; the browser derives a BIP-39 mnemonic from SHA-256(signature) and from it the visitor's unified account, ML-DSA-87 and ML-KEM-1024 keys (same derivation as the demo roles). Same wallet → same identity. Or generate a random one. Labelled test (LIMITS.md).
+- **Code:** `packages/demo/src/selfserve.ts`, `apps/web/app/try/page.tsx`, `scripts/try-self.ts` (headless), `scripts/move-qor.ts`. New deps: `@qorechain/evm` 0.14.0 (web), `@scure/bip39` 1.6.0 (demo); both were already in the lockfile via `@qorechain/sdk`.
+- **Found while testing:** limits count only financed obligations, so the flow includes Financier A's sealed offer, opened and accepted by the visitor. Key registration costs 0.32 QOR (measured), so the page asks for 0.5 QOR. The page first treated milestone `None` as shipped; fixed.
+- **Headless run (fresh identity 0x7547d18541F031E34663ED836D49a11819a215BE):** keys `B292B568…`, `DCF002D3…`; bind `0x5941fef2…`; register #40 `0x24ee4879…`; ship `0xdde91e06…`; offer accepted `0xa7f0b89d…` → $60,000; buyer accepts `0x3441e25d…` → $80,000; duplicate **reverted** `DuplicateFingerprint` `0x070bfb38658cca9b3e970aa324d2c5cd740b1a643d0d2d7f4d2f02f89d97400e`.
+- **Browser run** (local app, hosted relayer and vault, stand-in EIP-1193 provider): connect → personal_sign → identity derived (same identity on reconnect); keys `BE80B655…`, `8F734917…`; bind `0x52c7f8ca…`; obligation #41 `0xa0bc9ab2…`; ship, offer, accept → $80,000; duplicate **reverted** `0x0acbf506…84df1d`. No horizontal scroll at 375 px.
+- **QOR moved between demo roles:** BUYER was down to 0.41 QOR (its payments open their own windows), so AUDITOR → BUYER 6 QOR and CARRIER → FIN_A 4 QOR; AUDITOR_B funded the test identities.
