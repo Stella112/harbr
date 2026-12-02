@@ -1,0 +1,58 @@
+[
+ {
+  "hash": "0x310731bc1394e01722821e529ce15a5b3236035409c3109796dbaacc5d232b1b",
+  "text": "Done. Paid. The lender got its money back plus the fee first, the exporter received the rest, and the invoice is closed. View transaction ↗"
+ },
+ {
+  "hash": "0x310731bc1394e01722821e529ce15a5b3236035409c3109796dbaacc5d232b1b",
+  "text": "BU Pay the $100,000 invoice Buyer · done · 19:06:33 0x310731bc…232b1b"
+ },
+ {
+  "hash": "0x089004067cab7fc224ede4447e7aa5c58617c461ff7fd6109ab03e2c2e8d9d44",
+  "text": "EX Try to fake the buyer's approval Exporter · refused on chain · 19:06:23 0x08900406…8d9d44"
+ },
+ {
+  "hash": "0xcb30665140d8437a64a9262ef0a960053120eaefa1f0b3dabfed5ee0668a0b24",
+  "text": "EX Borrow the remaining $50,000 Exporter · done · 19:05:51 0xcb306651…8a0b24"
+ },
+ {
+  "hash": "0xff066cc5e302ab7b18583f77798bf069c43dbefad211372cfef41d6df7b1e159",
+  "text": "EX Try to borrow $60,000 more Exporter · refused on chain · 19:05:41 0xff066cc5…b1e159"
+ },
+ {
+  "hash": "0xcd3997bc32a138d90e817c9c21e038bcee17a3315d8aea96fb96b22c70cb6ec5",
+  "text": "EX Borrow $30,000 Exporter · done · 19:05:36 0xcd3997bc…cb6ec5"
+ },
+ {
+  "hash": "0xfbd940448e3865b520f9e03b9413fe8494ef11948d4454be6738a253bdb93123",
+  "text": "FA Put $80,000 on the credit line Financier A · done · 19:05:26 0xfbd94044…b93123"
+ },
+ {
+  "hash": "0x19afba6280d99caacb9059672fa0ce4ec2bee3e7c664aa267cdb5938a6c981fd",
+  "text": "EX Open both offers and accept Financier A Exporter · done · 19:05:17 0x19afba62…c981fd"
+ },
+ {
+  "hash": "0xe930c6454e9e6cfbd07cf7cf080b51d664058d280c89e1e95a2a47be912da26e",
+  "text": "FB Send a competing sealed offer Financier B · done · 19:04:53 0xe930c645…2da26e"
+ },
+ {
+  "hash": "0xd878e9baecb5b54ec2cfe35ef462b3e28c826a872ebf78eb9cd91f6a1497c6b8",
+  "text": "FA Send a sealed loan offer Financier A · done · 19:04:40 0xd878e9ba…97c6b8"
+ },
+ {
+  "hash": "0xf32006df3fbae078f6ae179925940e5e7eac45be171ceaee3e52aff468399685",
+  "text": "FB Try to register the same invoice again Financier B · refused on chain · 19:04:27 0xf32006df…399685"
+ },
+ {
+  "hash": "0xa3b7cfa51d7b83e9d9365db0a4322a6303862fcb595237dd47400c72cdab4d6b",
+  "text": "BU Accept the goods Buyer · done · 19:04:19 0xa3b7cfa5…ab4d6b"
+ },
+ {
+  "hash": "0x40cfda06f7545d61b3dddf91f32abf4bf17e22819dc96767a845622a382e6a55",
+  "text": "CA Confirm the cocoa has shipped Carrier · done · 19:04:08 0x40cfda06…2e6a55"
+ },
+ {
+  "hash": "0xfe7e52f60a840c5b5e13c7606152e95837b1b5e7aeff1c916e7322e83aa8630b",
+  "text": "EX Seal and register the invoice Exporter · done · 19:03:51 0xfe7e52f6…a8630b"
+ }
+]

@@ -1,0 +1,74 @@
+[
+ {
+  "id": "hook",
+  "file": "vo/hook.mp3",
+  "dur": 11.976,
+  "words": []
+ },
+ {
+  "id": "problem",
+  "file": "vo/problem.mp3",
+  "dur": 8.76,
+  "words": []
+ },
+ {
+  "id": "solution",
+  "file": "vo/solution.mp3",
+  "dur": 17.016,
+  "words": []
+ },
+ {
+  "id": "live",
+  "file": "vo/live.mp3",
+  "dur": 13.104,
+  "words": []
+ },
+ {
+  "id": "duplicate",
+  "file": "vo/duplicate.mp3",
+  "dur": 9.384,
+  "words": []
+ },
+ {
+  "id": "limit",
+  "file": "vo/limit.mp3",
+  "dur": 17.04,
+  "words": []
+ },
+ {
+  "id": "privacy",
+  "file": "vo/privacy.mp3",
+  "dur": 11.208,
+  "words": []
+ },
+ {
+  "id": "waterfall",
+  "file": "vo/waterfall.mp3",
+  "dur": 9.96,
+  "words": []
+ },
+ {
+  "id": "more",
+  "file": "vo/more.mp3",
+  "dur": 24.096,
+  "words": []
+ },
+ {
+  "id": "qday",
+  "file": "vo/qday.mp3",
+  "dur": 14.736,
+  "words": []
+ },
+ {
+  "id": "verify",
+  "file": "vo/verify.mp3",
+  "dur": 9.624,
+  "words": []
+ },
+ {
+  "id": "close",
+  "file": "vo/close.mp3",
+  "dur": 7.224,
+  "words": []
+ }
+]

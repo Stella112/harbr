@@ -1,0 +1,1 @@
+And Q-Day? We ran the drill on testnet. We handed an attacker this account's stolen classical key, and it tried twelve ways to take the money and the documents. All twelve were refused. Zero dollars lost.

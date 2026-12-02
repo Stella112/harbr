@@ -1,0 +1,12 @@
+import { chromium } from "playwright-core";
+const exe = "C:/Users/Admin/AppData/Local/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-win64/chrome-headless-shell.exe";
+const b = await chromium.launch({ executablePath: exe });
+const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, colorScheme: "dark" });
+await p.goto("https://dashboard.qorechain.io/explorer/tx/" + process.argv[2], { waitUntil: "networkidle", timeout: 60000 });
+await p.getByRole("button", { name: "Decline" }).click().catch(() => {});
+await p.getByText("Testnet", { exact: true }).first().click();
+await p.waitForTimeout(6000);
+console.log("url", p.url());
+console.log(JSON.stringify(await p.evaluate(() => ({ ...localStorage }))).slice(0, 400));
+await p.screenshot({ path: "capture/probe.png" });
+await b.close();

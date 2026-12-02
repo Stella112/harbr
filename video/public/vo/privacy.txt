@@ -1,0 +1,1 @@
+Documents never leave the browser in plain text. Open the evidence page, and your own browser tries to decrypt a sealed pack. It fails, because you're not on the envelope.

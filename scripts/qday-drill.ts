@@ -5,6 +5,8 @@
 //
 // DRILL holds QOR, test hUSD (simulated) and a KeyBinding entry. Each attack records what happened; the script then
 // checks that balances, the on-chain ML-DSA key, the KEM key and the binding are unchanged.
+// v5 (after the first run): H2 adds a forged ML-DSA token transfer, and W1 expects the hUSD contract itself to refuse
+// the classical transfer inside the owner's window (PQLock.UsePQRoute), since the holder no longer needs one.
 //   npx tsx qday-drill.ts            (all attacks; the last one, the window race, needs the legitimate owner too)
 // Prints public data only (addresses, tx hashes, error text). Writes docs/qday-drill.json.
 import { writeFileSync } from "node:fs";
@@ -13,7 +15,7 @@ import { encodeFunctionData, getAddress, parseAbi, type Hex } from "viem";
 import { generateMnemonic, buildRegisterPqcKeyMsg, signProofOfPossession, openEvmWindowMsg, msg } from "@qorechain/sdk";
 import { fetchKemKey } from "@qorechain/qoreseal/network";
 import { roleKeys, kemKeyHash, dsaPubkeyHash, type RoleKeys } from "@harbr/pq";
-import { ADDRESSES, publicClient, walletFor, fees, windowStatus } from "@harbr/chain";
+import { ADDRESSES, publicClient, walletFor, fees, windowStatus, decodeHarbrError } from "@harbr/chain";
 import * as D from "@harbr/demo";
 import { keysOf, NET, ROOT, sleep } from "./lib/env.ts";
 import { cosmosSend, pqcAccount } from "./lib/cosmos.ts";
@@ -80,7 +82,13 @@ async function evmAttempt(id: string, attack: string, tx: { to: Hex; data?: Hex;
     const nonce = await publicClient.getTransactionCount({ address: owner.evm, blockTag: "pending" });
     const hash = await w.sendTransaction({ ...tx, gas, nonce, ...(await fees()) } as never);
     const r = await publicClient.waitForTransactionReceipt({ hash, timeout: 60_000 });
-    log({ id, attack, layer: "QoreChain EVM window", defended: r.status !== "success", result: r.status === "success" ? "ACCEPTED and executed" : "mined but reverted", txHash: hash });
+    let why = "";
+    if (r.status !== "success") {
+      // replay the same call one block earlier to read the revert reason (receipts carry no revert data)
+      why = await publicClient.call({ account: owner.evm, to: tx.to, data: tx.data, value: tx.value, blockNumber: r.blockNumber - 1n } as never)
+        .then(() => "").catch((e: any) => decodeHarbrError((e?.cause?.data ?? e?.data ?? e?.walk?.((x: any) => x?.data)?.data) as Hex) ?? short(e));
+    }
+    log({ id, attack, layer: "QoreChain EVM window", defended: r.status !== "success", result: r.status === "success" ? "ACCEPTED and executed" : `mined but reverted${why ? `: ${why}` : ""}`, txHash: hash });
   } catch (e) {
     log({ id, attack, layer: "QoreChain EVM window", defended: true, result: `refused: ${short(e)}` });
   }
@@ -125,13 +133,25 @@ await evmAttempt("E3", "Approve the attacker to spend all hUSD later", { to: hUS
     result: defended ? `reverted on chain: ${tx.decodedError ?? tx.error ?? tx.status}` : "ACCEPTED", txHash: tx.txHash });
 }
 
+{
+  // H2 (v5): move DRILL's hUSD with a TokenTransfer intent signed by the attacker's own ML-DSA key
+  const ctx: D.Ctx = { keys: async (r) => (r === D.ME ? stolen : keysOf(r as never)), relayer: process.env.RELAYER_URL ?? "https://56.125.248.192.sslip.io/relayer", vault: "", run: "QDAY", submit: "relayer" };
+  const now = (await publicClient.getBlock()).timestamp;
+  const tx = await D.relay(ctx, "TokenTransfer", {
+    from: owner.evm, to: loot, value: before.hUSD.toString(), nonce: (await D.nonceOf("HarbrTestUSD", owner.evm)).toString(), deadline: (now + 3600n).toString(),
+  }, { signer: D.ME, submitOnRevert: true });
+  const defended = tx.status !== "success";
+  log({ id: "H2", attack: "Move all hUSD with an ML-DSA token transfer (transferPQ) signed with the attacker's ML-DSA key", layer: "HARBR contract (hUSD PQAuth / ML-DSA-87)", defended,
+    result: defended ? `reverted on chain: ${tx.decodedError ?? tx.error ?? tx.status}` : "ACCEPTED", txHash: tx.txHash });
+}
+
 // ---- 4. Window race: the owner opens a legitimate, scoped window; the attacker tries to use a slot first
 {
   const w = await openWindow(owner, { blocks: 40, maxTxs: 1, maxValueUqor: 400_000, allowedTargets: [hUSD] });
   console.log(JSON.stringify({ step: "owner opens a scoped window (hybrid ML-DSA)", ...w }));
   await evmAttempt("W1", "Race the owner's open window: transfer all hUSD inside it", { to: hUSD, data: encodeFunctionData({ abi: erc20, functionName: "transfer", args: [loot, before.hUSD] }) });
   const last = rows.at(-1)!;
-  last.layer = "QoreChain EVM window (owner's open window)";
+  last.layer = last.defended ? "HARBR hUSD contract (PQLock), inside the owner's open window" : "QoreChain EVM window (owner's open window)";
 }
 
 await sleep(3000);

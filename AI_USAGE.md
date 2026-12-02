@@ -33,13 +33,18 @@ HARBR is built by Claude Code (Anthropic, model Claude Opus 5.5) acting as sole 
   - added auditor epoch keys with QoreSeal's `EpochKeyManager`;
   - redeployed v3 on Diana and re-ran every scenario; extended the judge kit and the docs.
   A v3 run failed (Lockbox payments ran out of gas at a 300k cap Claude had set for holder transactions); Claude diagnosed it from the receipts, raised the cap, cleaned up the open obligations and re-ran.
+- 2026-12-02 · v4: Claude added the split-invoice key and IRN hash to the fingerprint, a second allowed buyer, approved carriers, the wash-trading guard and a 10% pool reserve, then redeployed on Diana (35/35 deploy checks) and ran scenarios 19–22. It also built the relayer fallback, so a signer's own account can submit its signed intent if the relayer is down, plus a read-only MCP duplicate registry. Claude triaged the third Contract Auditor run on the live v4 contracts: no code change, 15 regression tests.
+- 2026-12-02 · Q-Day drill and v5: Claude wrote `scripts/qday-drill.ts`, which gives an attacker only an account's classical key. The first run showed one attack getting through: racing the owner's open EVM window. Claude closed it in v5 with ML-DSA-authorised token moves and `PQLock`, redeployed and re-ran the drill. Result: 12 of 12 attacks refused, $0 lost (docs/qday-drill.json).
+- 2026-12-02 · Web platform: Claude rebuilt the web app as a platform: landing page, overview, trade assets, marketplace, desk per party, live test lab, verify and evidence, the judges start page, QoreX "Connect wallet", and light and dark modes. Every page was checked in the browser pane, including at phone width.
+- 2026-12-02 · Demo video: Claude wrote the script and generated the voice-over. The voice is AI text-to-speech: Microsoft Edge neural voice `en-US-AndrewMultilingualNeural` via `edge-tts`. Claude also built the motion graphics in Remotion (`video/`) and recorded the footage headless from the live site and the QoreChain explorer. That footage is a real testnet run, not a mock-up, and its tx hashes are listed in docs/VIDEO_SCRIPT.md. Maris approved which caches to delete when the disk was full.
 
 ## What the AI did not do
 - It did not hold or see real funds. Testnet demo keys live only in a git-ignored `.env` and are never printed.
-- It did not sign in to dashboards, run the Contract Auditor, create the GitHub repository, record the video or submit. Maris did those.
+- It did not sign in to dashboards, run the Contract Auditor, create the GitHub repository or submit. Maris did those.
 - It did not invent facts. Package names, ABIs, precompile behaviour and CLI flags were verified by spikes or read from the published packages, and logged with sources in BUILD_LOG.md. Unknowns went to OPEN_QUESTIONS.md.
 
 ## Model and tools
 - **Model:** Claude Opus 5.5 in Claude Code (desktop app).
 - **Tools:** shell, file edit, the built-in browser pane (to check the UI as each role), and a web-fetch subagent for reading docs.
+- **Video:** Remotion for the motion graphics, Playwright for the headless screen capture, `edge-tts` for the AI voice-over, ffmpeg for encoding.
 - **Commits:** authored as Stella112. Claude Code wrote most of the code; that is disclosed here and in BUILD_LOG.md rather than as a commit co-author line (Maris's choice, 1 Dec 2026, made before the first push).

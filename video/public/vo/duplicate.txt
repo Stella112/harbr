@@ -1,0 +1,1 @@
+Now a second lender tries to register the same invoice. Refused, by the contract. Here is the reverted transaction on the explorer.

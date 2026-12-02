@@ -1,0 +1,16 @@
+{
+  "name": "harbr-video",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render HarbrDemo out/harbr-demo.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.535",
+    "playwright-core": "^1.55.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "^4.0.535"
+  }
+}

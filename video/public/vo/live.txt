@@ -1,0 +1,1 @@
+This is live on QoreChain testnet. The exporter seals the invoice in the browser and registers it. The carrier signs the shipment. The buyer accepts the goods. Every step is a real transaction.

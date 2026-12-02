@@ -3,11 +3,11 @@
     "qor1": "qor1fh3shv9qqtz9lp80xkmrs80lse53902v620fqv",
     "evm": "0x4DE30bb0A002c45f84EF35b6381dFf866912BD4c"
   },
-  "attacker": "0x9c0b5361a0Dee5Ab99FadD4d38b40f369acEEaBA",
+  "attacker": "0xB90feCec09DBEc84Ef681F4664085032f9103C4e",
   "network": "qorechain-diana / 9800",
-  "at": "2026-12-02T12:45:48.980Z",
+  "at": "2026-12-02T17:47:37.047Z",
   "before": {
-    "qor": "7.680000",
+    "qor": "7.554000",
     "hUSD": "1000.00",
     "allowanceToAttacker": "0",
     "mldsaIsOwners": true,
@@ -18,8 +18,8 @@
     "windowTxsLeft": "0"
   },
   "after": {
-    "qor": "7.554000",
-    "hUSD": "0.00",
+    "qor": "7.428000",
+    "hUSD": "1000.00",
     "allowanceToAttacker": "0",
     "mldsaIsOwners": true,
     "kemIsOwners": true,
@@ -76,21 +76,21 @@
       "attack": "Send QOR to the attacker on the EVM lane",
       "layer": "QoreChain EVM window",
       "defended": true,
-      "result": "refused: Missing or invalid parameters. Double check you have provided the correct parameters. URL: https://evm-testnet.qore.host Request body: {\"method\":\"eth_sendRawTransaction\",\"params\":[\"0x02f8718226480280851cd0132580825208949c0b5361a0dee5ab99fad"
+      "result": "refused: Missing or invalid parameters. Double check you have provided the correct parameters. URL: https://evm-testnet.qore.host Request body: {\"method\":\"eth_sendRawTransaction\",\"params\":[\"0x02f8718226480480851cd013258082520894b90fecec09dbec84ef681"
     },
     {
       "id": "E2",
       "attack": "Transfer all test hUSD to the attacker",
       "layer": "QoreChain EVM window",
       "defended": true,
-      "result": "refused: Missing or invalid parameters. Double check you have provided the correct parameters. URL: https://evm-testnet.qore.host Request body: {\"method\":\"eth_sendRawTransaction\",\"params\":[\"0x02f8af8226480280851cd01325808301d4c09459649fa502a70afe1f4"
+      "result": "refused: Missing or invalid parameters. Double check you have provided the correct parameters. URL: https://evm-testnet.qore.host Request body: {\"method\":\"eth_sendRawTransaction\",\"params\":[\"0x02f8af8226480480851cd01325808301d4c09450575b19565ee9f00c3"
     },
     {
       "id": "E3",
       "attack": "Approve the attacker to spend all hUSD later",
       "layer": "QoreChain EVM window",
       "defended": true,
-      "result": "refused: Missing or invalid parameters. Double check you have provided the correct parameters. URL: https://evm-testnet.qore.host Request body: {\"method\":\"eth_sendRawTransaction\",\"params\":[\"0x02f8af8226480280851cd01325808301d4c09459649fa502a70afe1f4"
+      "result": "refused: Missing or invalid parameters. Double check you have provided the correct parameters. URL: https://evm-testnet.qore.host Request body: {\"method\":\"eth_sendRawTransaction\",\"params\":[\"0x02f8af8226480480851cd01325808301d4c09450575b19565ee9f00c3"
     },
     {
       "id": "H1",
@@ -98,20 +98,28 @@
       "layer": "HARBR contract (PQAuth / ML-DSA-87)",
       "defended": true,
       "result": "reverted on chain: BadSignature()",
-      "txHash": "0x7aefcd40164fa3346eb5b9d5e4ca84b86e53f09fb9dad382c1fadf3426348864"
+      "txHash": "0x3d72686767de933510c92c8483f8a49258531b1feb76ab0f971d82c83557f6ed"
+    },
+    {
+      "id": "H2",
+      "attack": "Move all hUSD with an ML-DSA token transfer (transferPQ) signed with the attacker's ML-DSA key",
+      "layer": "HARBR contract (hUSD PQAuth / ML-DSA-87)",
+      "defended": true,
+      "result": "reverted on chain: BadSignature()",
+      "txHash": "0x8177852ae8d33d6e1eb278f65e79644219752df74bbecd4566414209a9e846b7"
     },
     {
       "id": "W1",
       "attack": "Race the owner's open window: transfer all hUSD inside it",
-      "layer": "QoreChain EVM window (owner's open window)",
-      "defended": false,
-      "result": "ACCEPTED and executed",
-      "txHash": "0x647da3b845627c5bc2e174b6b01a1fcb5fbba44af405d4cc1ebd2e2fff0fa21d"
+      "layer": "HARBR hUSD contract (PQLock), inside the owner's open window",
+      "defended": true,
+      "result": "mined but reverted: UsePQRoute(0x4DE30bb0A002c45f84EF35b6381dFf866912BD4c)",
+      "txHash": "0x88609cf6177271d493cbceed06146fd7e20472711e2b3b7fa0165cb12861481b"
     }
   ],
   "summary": {
-    "attempts": 11,
-    "defended": 10,
-    "hUSDLost": "1000.00"
+    "attempts": 12,
+    "defended": 12,
+    "hUSDLost": "0.00"
   }
 }

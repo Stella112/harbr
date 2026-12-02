@@ -1,0 +1,1 @@
+HARBR fixes all three, on chain. Every invoice becomes an obligation signed by the seller and confirmed by the carrier and the buyer with post-quantum ML-DSA signatures. Its documents are sealed with ML-KEM, so only the parties who need them can read them.

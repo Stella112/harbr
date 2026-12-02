@@ -16,7 +16,7 @@ const STEPS: { n: number; time: string; title: string; href: string; cta: string
   {
     n: 2, time: "1 min", title: "Check a signature yourself", href: "/assets", cta: "Open Trade assets",
     doIt: "Open any invoice, press “Verify in this browser”, then “Try with one byte changed”.",
-    see: "Five green ticks (seller, carrier and buyer signatures, sealed documents), then five red crosses for the altered copy.",
+    see: "A green tick for each signature (seller, carrier, buyer) and each sealed document, then a red cross on every one for the altered copy.",
     proves: "You are not trusting a HARBR server: your browser checks the post-quantum (ML-DSA-87) signatures against keys on chain.",
   },
   {

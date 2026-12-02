@@ -1,4 +1,4 @@
-// Rewrites the v2 part of DEPLOYMENTS.md from deployments/diana.json and a v2 demo run (default: latest). Everything
+// Rewrites the current (diana.json version) part of DEPLOYMENTS.md from deployments/diana.json and a v2 demo run (default: latest). Everything
 // below the "## History" marker (v1 deployments, P3–P5 runs) is kept verbatim.
 //   RUN=<id> npx tsx gen-deployments-md.ts
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
@@ -10,7 +10,15 @@ const ev = JSON.parse(readFileSync(resolve(ROOT, "apps/web/public/evidence.json"
 const path = resolve(ROOT, "DEPLOYMENTS.md");
 const old = readFileSync(path, "utf8");
 const MARK = "\n## History\n";
-const history = old.includes(MARK) ? old.slice(old.indexOf(MARK)) : `${MARK}\nv1 (P3–P5, superseded by v2 on 1 Dec 2026 for change orders 8 and 9). Its tx hashes remain valid history.\n\n${old.replace(/^# .*\n/, "").replace(/^## /gm, "### ")}`;
+const V = String(d.version ?? "v3");
+// When the version changes, the previous top section moves into History unchanged (its tx hashes stay valid history).
+const prevTop = old.includes(MARK) ? old.slice(old.indexOf("\n## "), old.indexOf(MARK)) : "";
+const prevV = old.match(/^## (v\d+) contracts \(current\)/m)?.[1];
+const archived = prevTop && !old.includes(`## ${V} contracts (current)`)
+  ? `\n### Superseded deployment (replaced by ${V} on ${String(d.deployedAt).slice(0, 10)}: ${d.superseded?.at(-1)?.reason ?? ""}; its heading said ${prevV})\n${prevTop.replace(/^## /gm, "#### ").replace(/ \(current\)/, "")}\n`
+  : "";
+const history0 = old.includes(MARK) ? old.slice(old.indexOf(MARK)) : `${MARK}\nv1 (P3–P5, superseded by v2 on 1 Dec 2026 for change orders 8 and 9). Its tx hashes remain valid history.\n\n${old.replace(/^# .*\n/, "").replace(/^## /gm, "### ")}`;
+const history = archived ? history0.replace(MARK, `${MARK}${archived}`) : history0;
 void readdirSync; void statSync;
 
 const c = (h: string) => `\`${h}\``;
@@ -24,7 +32,7 @@ const out = `# Deployments — QoreChain Diana testnet (EVM chain id 9800)
 Machine-readable record: \`deployments/diana.json\`. Explorer: https://dashboard.qorechain.io/explorer/tx/<hash>.
 Re-verify everything against the live chain with \`npm run judge\` (no keys needed).
 
-## v3 contracts (current) — deployed ${d.deployedAt} at git \`${String(d.gitCommit).slice(0, 12)}\`
+## ${V} contracts (current) — deployed ${d.deployedAt} at git \`${String(d.gitCommit).slice(0, 12)}\`
 
 Deployer and relayer operator: RELAYER \`${d.deployer}\`. Settlement token: **hUSD (HarbrTestUSD), a labelled simulated test token** (OPEN_QUESTIONS Q7).
 Parameters: grace ${d.params?.graceSeconds} s, default after ${d.params?.defaultAfterSeconds} s, Shipped ${d.params?.shippedRateBps} bps, Accepted ${d.params?.acceptedRateBps} bps; pool limits per exporter / buyer / single = $100,000 / $150,000 / $100,000; pool manager FIN_A; 2-of-3 committee AUDITOR, FIN_A, FIN_B (demo keys).
@@ -52,11 +60,11 @@ ${roles}
 SUPPLIER_B (v2, fictional Nigerian supplier): funded 8 QOR from RELAYER (Cosmos tx \`30525B88ED48528C00FB174DCEF7AE82E324EACCFFAEDFF634FFD370D8DC31A8\`), ML-DSA-87 registered (\`E82BA1BD3494A622A79F669CF2CE24478B2B06A756EC9403A73B09755E8D4378\`), ML-KEM-1024 registered (\`C3723EADB03B82CE410D71C75A248A3DC1762DF3FDFB5AE9FBCDB8642A820B34\`).
 OUTSIDER \`0x104456304833B21508815998df2f8A35d0C7E888\` deliberately has no keys.
 
-## v3 demo runs ${ev.runs?.main} (1–16), ${ev.runs?.epochKeys} (17), ${ev.runs?.participation} (18) — ${ev.checks.filter((x: any) => x.ok).length}/${ev.checks.length} checks passed (\`deployments/demo-runs/\`)
+## ${V} demo runs ${ev.runs?.main} (1–16), ${ev.runs?.epochKeys} (17), ${ev.runs?.participation} (18) — ${ev.checks.filter((x: any) => x.ok).length}/${ev.checks.length} checks passed (\`deployments/demo-runs/\`)
 
 | # | Scenario | Transactions | Expected |
 |---|---|---|---|
 ${scen}
 ${history}`;
 writeFileSync(path, out);
-console.log("DEPLOYMENTS.md v3 written");
+console.log(`DEPLOYMENTS.md ${V} written`);

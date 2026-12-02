@@ -1,0 +1,6 @@
+node_modules/
+out/
+public/cap/*.webm
+public/cap/*.mp4
+capture/probe.png
+public/cap/live/

@@ -1,0 +1,50 @@
+[
+ {
+  "id": "hook",
+  "text": "A cocoa exporter ships a hundred thousand dollars of cargo, then waits ninety days to get paid. Lenders could bridge that gap. They don't, because they can't trust the papers."
+ },
+ {
+  "id": "problem",
+  "text": "The same invoice gets financed twice. Buyers deny what they confirmed. And sharing documents leaks prices to competitors."
+ },
+ {
+  "id": "solution",
+  "text": "HARBR fixes all three, on chain. Every invoice becomes an obligation signed by the seller and confirmed by the carrier and the buyer with post-quantum ML-DSA signatures. Its documents are sealed with ML-KEM, so only the parties who need them can read them."
+ },
+ {
+  "id": "live",
+  "text": "This is live on QoreChain testnet. The exporter seals the invoice in the browser and registers it. The carrier signs the shipment. The buyer accepts the goods. Every step is a real transaction."
+ },
+ {
+  "id": "duplicate",
+  "text": "Now a second lender tries to register the same invoice. Refused, by the contract. Here is the reverted transaction on the explorer."
+ },
+ {
+  "id": "limit",
+  "text": "The borrowing limit follows the cargo: sixty percent once it ships, eighty once the buyer accepts. Thirty thousand drawn. Sixty thousand more? Refused, over the limit. Fifty thousand goes through. A forged buyer signature is refused too."
+ },
+ {
+  "id": "privacy",
+  "text": "Documents never leave the browser in plain text. Open the evidence page, and your own browser tries to decrypt a sealed pack. It fails, because you're not on the envelope."
+ },
+ {
+  "id": "waterfall",
+  "text": "When the buyer pays a hundred thousand into the lockbox, the lender is repaid first, eighty one thousand six hundred, and the exporter receives the rest."
+ },
+ {
+  "id": "more",
+  "text": "And it goes further. Repayments build a portable credit record, and a strong record raises the advance to eighty five percent. A big buyer's approval gets suppliers paid early at the buyer's cheaper rate: forty nine thousand two hundred sixty dollars today, at half the cost. Lenders can share risk in a pool, with limits set by a two of three post-quantum committee."
+ },
+ {
+  "id": "qday",
+  "text": "And Q-Day? We ran the drill on testnet. We handed an attacker this account's stolen classical key, and it tried twelve ways to take the money and the documents. All twelve were refused. Zero dollars lost."
+ },
+ {
+  "id": "verify",
+  "text": "You don't have to trust this video. Check any signature in your own browser, or run one command that verifies every claim against the live chain."
+ },
+ {
+  "id": "close",
+  "text": "HARBR. Trade finance you can trust, even after Q-Day. Live now on QoreChain testnet."
+ }
+]
