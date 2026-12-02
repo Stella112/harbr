@@ -42,10 +42,17 @@ export default function TryPage() {
   }, []);
   /** EIP-6963 discovery, with window.ethereum as the fallback (wallet extensions sometimes inject late). */
   function findWallets() {
+    // QoreX (QoreChain's wallet) announces itself via EIP-6963 with rdns "network.qore.qorex", exposes window.qorex.evm and
+    // never sets window.ethereum (found in Maris's BRONT project, github.com/Stella112/bront commit 837e3c9). List it first.
+    const QOREX_RDNS = "network.qore.qorex";
     discoverEvmProviders(400).then((ps) => {
-      const list = ps.map((p) => ({ name: p.info.name, provider: p.provider }));
+      const list = ps
+        .map((p) => ({ name: p.info.rdns === QOREX_RDNS ? "QoreX" : p.info.name, provider: p.provider, qorex: p.info.rdns === QOREX_RDNS }))
+        .sort((a, b) => Number(b.qorex) - Number(a.qorex));
+      const qorexEvm = (window as any).qorex?.evm as Eip1193Provider | undefined;
+      if (qorexEvm && !list.some((p) => p.qorex)) list.unshift({ name: "QoreX", provider: qorexEvm, qorex: true });
       const eth = (window as any).ethereum as Eip1193Provider | undefined;
-      if (!list.length && eth) list.push({ name: "Browser wallet", provider: eth });
+      if (!list.length && eth) list.push({ name: "Browser wallet", provider: eth, qorex: false });
       setProviders(list);
     });
   }
