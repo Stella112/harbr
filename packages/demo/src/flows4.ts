@@ -139,5 +139,15 @@ export async function scenario23(ctx: Ctx) {
   const { sig } = signIntent("RegisterObligation", fields, k.dsa.secretKey);
   const tamperedFields = { ...fields, amount: (90_000n * USD).toString() }; // changed after signing
   const tampered = await submitDirect(k, { intent: "RegisterObligation", fields: tamperedFields, sig } as never, true, "relayer down (tamper test)");
-  return { ok: { ...ok, sentBy }, exporterEvm: k.evm, reasons, tampered };
+
+  // c) relay-self by ANOTHER account (the BRONT fix): the auditor's account submits the exporter's signed intent.
+  //    The contract checks the exporter's ML-DSA signature, not the sender, so the relayer cannot censor anyone.
+  const oIdentity = { ...identity, invoiceNumber: `${identity.invoiceNumber}-O`, amount: "12000.00" };
+  const oDoc = await sealAndUpload(ctx, { sender: "EXPORTER", recipients: ["BUYER"], purpose: "harbr/invoice", plaintext: enc({ ...oIdentity, note: "fictional relay-self demo" }) });
+  const oFields = await registerFields(ctx, "EXPORTER", oIdentity, 12_000n * USD, oDoc.id);
+  const oSig = signIntent("RegisterObligation", oFields, k.dsa.secretKey).sig;
+  const other = await ctx.keys("AUDITOR");
+  const byOther = await submitDirect(other, { intent: "RegisterObligation", fields: oFields, sig: oSig } as never, false, "relay-self by another account");
+  const byOtherFrom = byOther.txHash ? (await publicClient.getTransaction({ hash: byOther.txHash })).from : undefined;
+  return { ok: { ...ok, sentBy }, exporterEvm: k.evm, reasons, tampered, byOther: { tx: byOther, from: byOtherFrom, submitter: other.evm, id: ev(byOther, "ObligationRegistered", "id") } };
 }

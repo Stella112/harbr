@@ -215,6 +215,12 @@ export async function relay(
   return out;
 }
 
+/** Revert data from a viem error (it can sit several causes deep). */
+function revertData(e: any): Hex | undefined {
+  const hit = typeof e?.walk === "function" ? e.walk((x: any) => typeof x?.data === "string" && x.data.startsWith("0x")) : undefined;
+  return (hit?.data ?? e?.cause?.data ?? e?.data) as Hex | undefined;
+}
+
 /** Relayer statuses that mean "could not take it" (not "the intent is wrong"): fall back to the direct route. */
 const RELAYER_DOWN = new Set([0, 429, 500, 502, 503, 504]);
 
@@ -236,7 +242,7 @@ export async function submitDirect(k: RoleKeys, req: IntentRequest, submitOnReve
   try {
     await publicClient.call({ account: k.evm, to: call.to, data: call.data });
   } catch (e: any) {
-    simError = decodeHarbrError(e?.cause?.data ?? e?.data) ?? "reverted in simulation";
+    simError = decodeHarbrError(revertData(e)) ?? "reverted in simulation";
     // same contract as the relayer: a failing intent is only mined when the caller asks for a visible refusal
     if (!submitOnRevert) return { http: 409, error: "SIMULATION_REVERTED", decodedError: simError, intent: req.intent, route: "direct", fallbackReason: reason };
   }

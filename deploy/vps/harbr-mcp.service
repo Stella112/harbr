@@ -1,0 +1,21 @@
+# HARBR shared duplicate registry (limitation fix: cross-platform duplicates). Read-only MCP server over Streamable
+# HTTP on 127.0.0.1:8799, published at https://<host>/mcp. No keys, no write tools; invoice fields are hashed in this
+# process and only hashes reach the chain (eth_call).
+[Unit]
+Description=HARBR read-only MCP duplicate registry (QoreChain Diana testnet)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=harbr
+WorkingDirectory=/opt/harbr/apps/mcp
+Environment=MCP_PORT=8799
+ExecStart=/usr/bin/node dist/server.js --http=8799
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

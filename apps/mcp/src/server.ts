@@ -7,8 +7,11 @@
 // MCP SDK: @modelcontextprotocol/sdk 1.32.2, same version and API as BRONT's read-only MCP server (Qore BRONT
 // apps/mcp: McpServer.registerTool, StdioServerTransport).
 // Use from an MCP client (e.g. Claude Code):  claude mcp add harbr -- node apps/mcp/dist/server.js
+// or the hosted endpoint (Streamable HTTP):   claude mcp add --transport http harbr https://56.125.248.192.sslip.io/mcp
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { createServer, type ServerResponse } from "node:http";
 import { z } from "zod";
 import { getAddress, type Hex } from "viem";
 import { ADDRESSES, ObligationRegistryAbi, CreditHistoryAbi, HarbrPoolVaultAbi, publicClient as pc } from "@harbr/chain";
@@ -38,6 +41,8 @@ async function statusOf(id: bigint) {
   return { obligationId: id, status: STATUS[s] ?? String(s) };
 }
 
+/** A fresh read-only server (stateless HTTP needs one per request; stdio uses one). */
+function build(): McpServer {
 const server = new McpServer({ name: "harbr-duplicate-registry", version: "1.0.0" });
 
 server.registerTool("check_duplicate", {
@@ -131,4 +136,61 @@ server.registerTool("pool_state", {
   return text({ pool: pool.address, totalAssets: usd(totalAssets as bigint), idle: usd(idle as bigint), lent: usd(lent as bigint), limits, firstLossReserve: reserve === undefined ? "v4 only" : usd(reserve as bigint) });
 });
 
-await server.connect(new StdioServerTransport());
+return server;
+}
+
+// Transport: stdio by default (local MCP clients); --http=PORT (or MCP_PORT) serves stateless Streamable HTTP on
+// 127.0.0.1 for the hosted endpoint behind Caddy (https://<host>/mcp). No sessions, no keys, read-only tools.
+const port = Number(process.argv.find((a) => a.startsWith("--http="))?.slice(7) ?? process.env.MCP_PORT ?? 0);
+if (!port) {
+  await build().connect(new StdioServerTransport());
+} else {
+  const hits = new Map<string, { n: number; t: number }>();
+  const LIMIT = Number(process.env.MCP_RATE_PER_MIN ?? 60);
+  const cors = {
+    "access-control-allow-origin": "*",
+    "access-control-allow-methods": "POST, GET, OPTIONS",
+    "access-control-allow-headers": "content-type, accept, mcp-protocol-version, mcp-session-id",
+  };
+  const json = (res: ServerResponse, code: number, body: unknown) => {
+    res.writeHead(code, { "content-type": "application/json", ...cors });
+    res.end(JSON.stringify(body));
+  };
+  createServer(async (req, res) => {
+    try {
+      const path = (req.url ?? "/").split("?")[0]!;
+      if (req.method === "OPTIONS") return void (res.writeHead(204, cors), res.end());
+      if (req.method === "GET" && (path === "/health" || path === "/mcp/health")) return json(res, 200, { ok: true, service: "harbr-mcp", tools: ["check_duplicate", "get_obligation", "credit_record", "pool_state"], readOnly: true });
+      if (path !== "/" && path !== "/mcp") return json(res, 404, { error: "NO_ROUTE" });
+      if (req.method !== "POST") return json(res, 405, { jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed: POST JSON-RPC to this endpoint (stateless)" }, id: null });
+      const ip = String(req.headers["x-real-ip"] ?? req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? "?").split(",")[0]!.trim();
+      const now = Date.now();
+      const h = hits.get(ip);
+      if (h && now - h.t < 60_000 && h.n >= LIMIT) return json(res, 429, { jsonrpc: "2.0", error: { code: -32000, message: "rate limited" }, id: null });
+      hits.set(ip, h && now - h.t < 60_000 ? { n: h.n + 1, t: h.t } : { n: 1, t: now });
+      let raw = "";
+      for await (const c of req) {
+        raw += c;
+        if (raw.length > 65_536) return json(res, 413, { error: "TOO_LARGE" });
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return json(res, 400, { jsonrpc: "2.0", error: { code: -32700, message: "Parse error" }, id: null });
+      }
+      for (const [k, v] of Object.entries(cors)) res.setHeader(k, v);
+      const server = build();
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      res.on("close", () => {
+        void transport.close();
+        void server.close();
+      });
+      await server.connect(transport);
+      await transport.handleRequest(req, res, body);
+    } catch (e) {
+      if (!res.headersSent) json(res, 500, { jsonrpc: "2.0", error: { code: -32603, message: "internal error" }, id: null });
+      console.error(JSON.stringify({ event: "error", message: (e as Error).message?.slice(0, 200) }));
+    }
+  }).listen(port, "127.0.0.1", () => console.log(JSON.stringify({ service: "harbr-mcp", transport: "streamable-http", port })));
+}

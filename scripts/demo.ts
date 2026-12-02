@@ -333,6 +333,9 @@ try {
       `${tx(s23.ok.tx)} from ${s23.ok.sentBy} · window ${s23.ok.tx.windowTx} · #${s23.ok.id} · ${s23.reasons[0]}`);
     check("23b the direct route adds no trust: an intent changed after signing, sent the same way → on-chain revert BadSignature",
       s23.tampered.status === "reverted" && s23.tampered.decodedError === "BadSignature()", tx(s23.tampered));
+    check("23c relay-self by a different account: the AUDITOR's account submits the EXPORTER's signed registration → registered (the relayer cannot censor)",
+      ok(s23.byOther.tx) && !!s23.byOther.id && s23.byOther.from?.toLowerCase() === s23.byOther.submitter.toLowerCase(),
+      `${tx(s23.byOther.tx)} from ${s23.byOther.from} · #${s23.byOther.id}`);
   }
 } catch (e) {
   check("run completed without an exception", false, `${(e as Error).stack ?? String(e)}${(e as any)?.cause ? ` · cause: ${(e as any).cause?.code ?? ""} ${(e as any).cause?.message ?? ""}` : ""}`);

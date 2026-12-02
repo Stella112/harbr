@@ -46,7 +46,7 @@ EOF
 cp deploy/vps/Caddyfile /etc/caddy/Caddyfile
 cp deploy/vps/harbr-*.service deploy/vps/harbr-window.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now harbr-vault harbr-relayer harbr-web harbr-window.timer
+systemctl enable --now harbr-vault harbr-relayer harbr-web harbr-mcp harbr-window.timer
 systemctl restart caddy
 sleep 5
 systemctl --no-pager --lines=0 status harbr-vault harbr-relayer harbr-web caddy | grep -E "●|Active:"
