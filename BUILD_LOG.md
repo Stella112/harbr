@@ -568,3 +568,15 @@ Maris asked for wallet connection, keeping the demo-role mode, with the wallet a
 - **AI_USAGE.md:** log entries for v4, v5 and the drill, the web platform and the video; discloses the AI voice; no longer says the AI did not record the video.
 - **Judges page:** the verify-in-browser tick count is no longer stated as five.
 - **Not done or risky:** `npm run judge` against v5 gave **29/34 PASS, 5 FAIL** (including the credit-note check and a syndicate receipt RPC error), not yet investigated. The video's 9.8 outline differs (Q-Day and "verify it yourself" replace the judge-all-PASS screen; the naive registry is not shown). Drive C: has about 1.4 GB free.
+
+## Full v5 demo re-run, docs for submission (2026-12-02, evening)
+- **Demo run `4E5S4` on v5 (hosted vault and relayer): 58 PASS, 21 FAIL. Not committed.** Scenarios 1–8, 10, 11, 13b, 17–21 passed. The failures come from state that earlier runs left on the shared v5 deployment, not from a reverted claim:
+  - the demo exporter hit the registry's per-party cap (`TooManyObligations`), which broke scenario 23;
+  - open obligations from earlier runs inflate or shrink limits (9a limit $50,000, 14b limit $162,000, so no shortfall);
+  - pool exposure is already used (12b `OverLimit`);
+  - and several clean-up payments returned no tx hash.
+  
+  The earlier run `5RFSE` (log only; the disk filled before it saved) passed 73/73 through scenario 21 on the same contracts. A clean v5 record needs fresh demo parties or a redeploy.
+- **Judge kit:** still reads run PPT87 (29/34 PASS). The submission text no longer quotes a judge count.
+- **DEPLOYMENTS.md** regenerated for v5 (it still said v3). Demo-run headings corrected: MXGQF ran on the v4 contracts. The generator still writes "<version> demo runs", so check the heading after the next regeneration.
+- **docs/DESCRIPTION.md** version 4 (v5 build); **docs/SUBMISSION_FORM.md** has paste-ready text for the fest form.
