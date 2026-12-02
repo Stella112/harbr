@@ -30,11 +30,12 @@
 | T19 | Syndicate member short-changed on repayment | Shares sum to 10000; pro-rata waterfall with dust to the largest share; per-member paid amounts on chain | Scenario 16 ($36,720 / $24,480); V3Features tests |
 | T20 | Removed auditor keeps reading new totals | QoreSeal epoch keys: rotation seals a fresh key to remaining members only | Scenario 17 (client-side) |
 | T21 | Participation token minted or moved by one key | Token agent is a 2-of-3 ML-DSA `MultisigAgent`; distinct signers, nonce, deadline; holders must pass the Asset Kit hybrid-holder module | Scenario 18; erc3643 tests |
+| T22 | Q-Day: an attacker recovers an account's classical ECDSA key | QoreChain refuses that account's classical-only and wrong-key hybrid transactions, key replacement and window opening; HARBR intents need the account's own ML-DSA-87 signature | `docs/QDAY_DRILL.md`: 10 of 11 attacks refused (H1 `BadSignature` on chain). **Open:** W1, the attacker can race the holder's own open window for token moves (fund, pay, pool) |
 | T16 | Plaintext or key leak via server or logs | Plaintext never leaves the client; logs hold intent names and tx hashes only; keys in git-ignored `.env` and server-only env | final plaintext grep of the vault store and logs (BUILD_LOG) |
 
 **Residual risks (accepted for a testnet demo):**
 - Metadata is visible (LIMITS.md).
-- EVM transaction signatures are classical.
+- EVM transaction signatures are classical. While a token holder's own EVM window is open (fund, pay, pool deposit or redeem), an attacker with that account's classical key can use the window first (Q-Day drill W1, `docs/QDAY_DRILL.md`).
 - The hosted demo is open: it hands the testnet demo keys to any visitor's browser, so anyone can act as a demo role (bounded by the relayer rate limit and valueless testnet funds).
 - Single relayer instance, but not a single point of failure: when it is down, the browser delivers the signed intent from the signer's own account (it then pays its own QOR gas).
 - AI-generated audit, not a formal one.

@@ -164,6 +164,13 @@
       "kemKeyHash": "0x0d439e3f382e97dcc1057a75ddf49e7e989e9f229eb045259e21285dd3906e14",
       "bindTx": "0xebd81070895df46ff74557afea1b8149c9fba654f29bb2f56ec94182420b7473",
       "bindGasUsed": "288412"
+    },
+    "DRILL": {
+      "qor1": "qor1fh3shv9qqtz9lp80xkmrs80lse53902v620fqv",
+      "evm": "0x4DE30bb0A002c45f84EF35b6381dFf866912BD4c",
+      "kemKeyHash": "0x5837c8ae72ec46ba9393909094aba74912409501504fc21ae6b351fea63238c8",
+      "bindTx": "0xc374e53c2fa8533d79e6839e6251c2ef5a16892549fbd39b96214a8adcecd9c8",
+      "bindGasUsed": "288112"
     }
   },
   "superseded": [

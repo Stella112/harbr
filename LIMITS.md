@@ -32,7 +32,7 @@
 
 ## Post-quantum coverage
 - **App-level authorisation is post-quantum** (ML-DSA-87). EVM transactions themselves are classically signed (secp256k1), as on every EVM lane today. HARBR never uses `msg.sender` to authorise intents.
-- **Token holder transactions use `msg.sender`** because the token must move from the holder's account: fund, pay, deposit, redeem. On QoreChain each one still needs a window opened by the holder's hybrid ML-DSA-signed Cosmos transaction.
+- **Token holder transactions use `msg.sender`** because the token must move from the holder's account: fund, pay, deposit, redeem. On QoreChain each one still needs a window opened by the holder's hybrid ML-DSA-signed Cosmos transaction. **Q-Day limit (drill W1):** while that window is open, QoreChain accepts any transaction signed with the holder's classical key, so an attacker who has that key can race the window and move the holder's tokens. A stolen classical key alone opens nothing: see `docs/QDAY_DRILL.md` (10 of 11 attacks refused).
 - The relayer is a liveness dependency, not a trust dependency. It cannot forge or alter an intent; tampered intents revert on chain.
 
 ## Business-logic limits and the v4 fixes
