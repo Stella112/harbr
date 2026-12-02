@@ -9,11 +9,13 @@ const d = JSON.parse(readFileSync(resolve(ROOT, "deployments/diana.json"), "utf8
 const dir = resolve(ROOT, "deployments/demo-runs");
 const file = process.env.RUN ? `${process.env.RUN}.json` : readdirSync(dir)
   .filter((f) => f.endsWith(".json")).map((f) => ({ f, t: statSync(resolve(dir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(dir, f), "utf8")) }))
-  .filter((x) => x.j.version === "v2" && x.j.pay && x.j.scenario16 && x.j.scenario18).sort((a, b) => b.t - a.t)[0]!.f;
+  .filter((x) => x.j.version === "v2" && x.j.pay && x.j.scenario16).sort((a, b) => b.t - a.t)[0]!.f;
 const r = JSON.parse(readFileSync(resolve(dir, file), "utf8"));
 // scenario 17 may come from its own run (demo.ts --only=17)
 const er = r.scenario17 ? r : readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => ({ t: statSync(resolve(dir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(dir, f), "utf8")) }))
   .filter((x) => x.j.scenario17).sort((a, b) => b.t - a.t)[0]?.j;
+const tr = r.scenario18 ? r : readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => ({ t: statSync(resolve(dir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(dir, f), "utf8")) }))
+  .filter((x) => x.j.scenario18).sort((a, b) => b.t - a.t)[0]?.j;
 
 type Tx = { label: string; hash?: string; status?: string; error?: string };
 const t = (label: string, x: any): Tx => ({ label, hash: x?.txHash, status: x?.status, error: x?.decodedError });
@@ -39,7 +41,7 @@ const scenarios = [
   { n: "15", title: "Buyer opens a dispute with sealed evidence; seller + buyer resolve it", expected: "Leaves the limit; resumes with a $5k adjustment", txs: [t("open dispute (buyer)", r.scenario15?.opened), t("resolve (seller + buyer)", r.scenario15?.resolved)] },
   { n: "16", title: "$60k draw split 60/40 between A and B, repaid at 2%", expected: "A $36,720, B $24,480", txs: [t("accept syndicate", r.scenario16?.accept), ...many("fund", r.scenario16?.fund), t("draw $60,000", r.scenario16?.draw), ...many("buyer pays", r.scenario16?.pay?.tx?.txs)] },
   { n: "17", title: "Auditor group (epoch) keys: AUDITOR_B removed at rotation", expected: "Client-side: B reads epoch 1, fails on epoch 2", txs: [], note: er ? `Client-side, no tx. Vault ids: epoch-1 key ${er.scenario17.ids.key1Id}, epoch-2 key ${er.scenario17.ids.key2Id}, epoch-2 totals ${er.scenario17.ids.totals2Id}. AUDITOR_B on epoch 2: ${er.scenario17.AUDITOR_B["epoch-2 totals"]}` : "not run yet" },
-  { n: "18", title: "ERC-3643 participation token for the financed receivable, 2-of-3 ML-DSA agent", expected: "Mint and forced transfer with 2 signatures; forged signature and non-eligible holder refused", txs: [...(r.scenario18?.steps ?? []).map((s: any) => t(s.label, s))] },
+  { n: "18", title: "ERC-3643 participation token for the financed receivable, 2-of-3 ML-DSA agent", expected: "Mint and forced transfer with 2 signatures; forged signature and non-eligible holder refused", txs: [...(tr?.scenario18?.steps ?? []).map((s: any) => t(s.label, s))] },
 ];
 
 const out = {
@@ -48,7 +50,7 @@ const out = {
   explorerTx: "https://dashboard.qorechain.io/explorer/tx/",
   contracts: Object.fromEntries(Object.entries(d.contracts).map(([k, v]: [string, any]) => [k, { address: v.address, txHash: v.txHash }])),
   roles: Object.fromEntries(Object.entries(d.roles ?? {}).map(([k, v]: [string, any]) => [k, { qor1: v.qor1, evm: v.evm, bindTx: v.bindTx }])),
-  run: r.run, runStartedAt: r.startedAt, checks: (r.checks ?? []).map(([n, ok, detail]: [string, boolean, string]) => ({ n, ok, detail: String(detail).slice(0, 300) })),
+  run: r.run, runs: { main: r.run, epochKeys: er?.run, participation: tr?.run }, runStartedAt: r.startedAt, checks: [...(r.checks ?? []), ...(er && er !== r ? er.checks ?? [] : []), ...(tr && tr !== r ? tr.checks ?? [] : [])].map(([n, ok, detail]: [string, boolean, string]) => ({ n, ok, detail: String(detail).slice(0, 300) })),
   sample: { fullPackId: r.fullPack?.pack?.id, fullPackRecipients: ["FIN_A"], invoiceId: r.invoiceDoc?.id },
   numbers: {
     waterfall: { toFinancier: r.pay?.toFinancier, toExporter: r.pay?.toExporter },

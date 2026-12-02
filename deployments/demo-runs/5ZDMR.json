@@ -1,0 +1,3824 @@
+{
+  "run": "5ZDMR",
+  "startedAt": "2026-12-01T23:41:44.104Z",
+  "version": "v2",
+  "invoiceDoc": {
+    "id": "0x2b19b0a0b889762c498c7e4356e767d73539e9e5e5c92795161d5725ac9f1d22",
+    "purpose": "harbr/invoice",
+    "sender": "EXPORTER",
+    "senderAddress": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+    "recipients": [
+      "BUYER"
+    ],
+    "mode": "hybrid",
+    "containerBytes": 10019,
+    "envelopeBytes": 2752
+  },
+  "register": {
+    "tx": {
+      "http": 200,
+      "txHash": "0x9e41cd8116d75e035425c07da9704537aff7186d7d9828de03c08c0a82c6764c",
+      "status": "success",
+      "gasUsed": "437927",
+      "block": "11114973",
+      "intent": "RegisterObligation",
+      "contract": "ObligationRegistry",
+      "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x9e41cd8116d75e035425c07da9704537aff7186d7d9828de03c08c0a82c6764c",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "ObligationRegistered",
+          "args": {
+            "id": "27",
+            "fingerprint": "0x9eb80d0fa3d72bfd3b48896797c27d83af657d6caaa5711cae3d9e453d8b5b1e",
+            "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+            "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+            "amount": "100000000000",
+            "docHash": "0x2b19b0a0b889762c498c7e4356e767d73539e9e5e5c92795161d5725ac9f1d22"
+          }
+        },
+        {
+          "contract": "ObligationRegistry",
+          "event": "StatusChanged",
+          "args": {
+            "id": "27",
+            "from": "0",
+            "to": "1"
+          }
+        }
+      ]
+    },
+    "obligationId": "27",
+    "fingerprint": "0x9eb80d0fa3d72bfd3b48896797c27d83af657d6caaa5711cae3d9e453d8b5b1e"
+  },
+  "bl": {
+    "doc": {
+      "id": "0xc174305efe27d78dd214b05308f48e4fd39c822373570acc0b0ee9b73cf446d3",
+      "purpose": "harbr/bl",
+      "sender": "CARRIER",
+      "senderAddress": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+      "recipients": [
+        "EXPORTER",
+        "BUYER"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 12411,
+      "envelopeBytes": 5149
+    },
+    "tx": {
+      "http": 200,
+      "txHash": "0x17c15bfb33352391ab0cb8bf37d0b127e858e1a0c223f7c4dcafad8c06416863",
+      "status": "success",
+      "gasUsed": "238659",
+      "block": "11114981",
+      "intent": "ConfirmShipment",
+      "contract": "ObligationRegistry",
+      "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x17c15bfb33352391ab0cb8bf37d0b127e858e1a0c223f7c4dcafad8c06416863",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "ShipmentConfirmed",
+          "args": {
+            "id": "27",
+            "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+            "blHash": "0xc174305efe27d78dd214b05308f48e4fd39c822373570acc0b0ee9b73cf446d3"
+          }
+        },
+        {
+          "contract": "ObligationRegistry",
+          "event": "MilestoneReached",
+          "args": {
+            "id": "27",
+            "milestone": "2"
+          }
+        },
+        {
+          "contract": "ObligationRegistry",
+          "event": "StatusChanged",
+          "args": {
+            "id": "27",
+            "from": "1",
+            "to": "2"
+          }
+        }
+      ]
+    }
+  },
+  "confirmBuyer": {
+    "http": 200,
+    "txHash": "0x449933955c1be8b3f848cb108544fb0a78828c1eb6a3784ccc2a47272c1e8d72",
+    "status": "success",
+    "gasUsed": "217967",
+    "block": "11114987",
+    "intent": "ConfirmByBuyer",
+    "contract": "ObligationRegistry",
+    "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+    "simulated": "ok",
+    "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x449933955c1be8b3f848cb108544fb0a78828c1eb6a3784ccc2a47272c1e8d72",
+    "events": [
+      {
+        "contract": "ObligationRegistry",
+        "event": "BuyerConfirmed",
+        "args": {
+          "id": "27",
+          "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+        }
+      },
+      {
+        "contract": "ObligationRegistry",
+        "event": "MilestoneReached",
+        "args": {
+          "id": "27",
+          "milestone": "3"
+        }
+      },
+      {
+        "contract": "ObligationRegistry",
+        "event": "StatusChanged",
+        "args": {
+          "id": "27",
+          "from": "2",
+          "to": "3"
+        }
+      }
+    ]
+  },
+  "disclosure": {
+    "summary": {
+      "id": "0x31c91d565c81f4548b15d94b3dcb1e0cbfd7ddc3023276000381fb23275db5e1",
+      "purpose": "harbr/summary",
+      "sender": "EXPORTER",
+      "senderAddress": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "recipients": [
+        "FIN_A",
+        "FIN_B"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 10931,
+      "envelopeBytes": 3664
+    },
+    "totals": {
+      "id": "0x496db7be040aa5c2ce66f6c80f3d1b55573a2793d9224cee958eabc75ab23482",
+      "purpose": "harbr/totals",
+      "sender": "EXPORTER",
+      "senderAddress": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "recipients": [
+        "AUDITOR"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 9177,
+      "envelopeBytes": 1911
+    },
+    "txs": [
+      {
+        "http": 200,
+        "txHash": "0x2563a6149d59956763215141c4c2e22e0c31fc8834554dd10e4b2289420a7aca",
+        "status": "success",
+        "gasUsed": "248420",
+        "block": "11114997",
+        "intent": "Disclose",
+        "contract": "DisclosureLog",
+        "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x2563a6149d59956763215141c4c2e22e0c31fc8834554dd10e4b2289420a7aca",
+        "events": [
+          {
+            "contract": "DisclosureLog",
+            "event": "Disclosed",
+            "args": {
+              "obligationId": "27",
+              "from": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+              "to": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "envelopeHash": "0x2b19b0a0b889762c498c7e4356e767d73539e9e5e5c92795161d5725ac9f1d22",
+              "kind": "1",
+              "requestId": "0"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0xa7fb8b72f70566fcc81e82e0964cfb678e486b6601d9356451b1183a98d68733",
+        "status": "success",
+        "gasUsed": "248360",
+        "block": "11115002",
+        "intent": "Disclose",
+        "contract": "DisclosureLog",
+        "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xa7fb8b72f70566fcc81e82e0964cfb678e486b6601d9356451b1183a98d68733",
+        "events": [
+          {
+            "contract": "DisclosureLog",
+            "event": "Disclosed",
+            "args": {
+              "obligationId": "27",
+              "from": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+              "to": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+              "envelopeHash": "0x31c91d565c81f4548b15d94b3dcb1e0cbfd7ddc3023276000381fb23275db5e1",
+              "kind": "2",
+              "requestId": "0"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x2b494561ad3c662a2eb85771b7eafc2fe7f4b973511c5f2048a3e8a4474136bb",
+        "status": "success",
+        "gasUsed": "248528",
+        "block": "11115007",
+        "intent": "Disclose",
+        "contract": "DisclosureLog",
+        "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x2b494561ad3c662a2eb85771b7eafc2fe7f4b973511c5f2048a3e8a4474136bb",
+        "events": [
+          {
+            "contract": "DisclosureLog",
+            "event": "Disclosed",
+            "args": {
+              "obligationId": "27",
+              "from": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+              "to": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+              "envelopeHash": "0x31c91d565c81f4548b15d94b3dcb1e0cbfd7ddc3023276000381fb23275db5e1",
+              "kind": "2",
+              "requestId": "0"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x04b1ab9edbd7e5360ddc7e3d145a02b73eaf6047886f6f3ea163021cf3fff16f",
+        "status": "success",
+        "gasUsed": "248540",
+        "block": "11115012",
+        "intent": "Disclose",
+        "contract": "DisclosureLog",
+        "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x04b1ab9edbd7e5360ddc7e3d145a02b73eaf6047886f6f3ea163021cf3fff16f",
+        "events": [
+          {
+            "contract": "DisclosureLog",
+            "event": "Disclosed",
+            "args": {
+              "obligationId": "27",
+              "from": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+              "to": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+              "envelopeHash": "0x496db7be040aa5c2ce66f6c80f3d1b55573a2793d9224cee958eabc75ab23482",
+              "kind": "3",
+              "requestId": "0"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "duplicate": {
+    "http": 200,
+    "txHash": "0x5a7b996673edd6f547a7af22497f0b4a2cf45c563ae9960b7d54336ac7c72cce",
+    "status": "reverted",
+    "gasUsed": "350000",
+    "block": "11115021",
+    "intent": "RegisterObligation",
+    "contract": "ObligationRegistry",
+    "signer": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+    "simulated": "reverted",
+    "decodedError": "DuplicateFingerprint(0x9eb80d0fa3d72bfd3b48896797c27d83af657d6caaa5711cae3d9e453d8b5b1e, 27)",
+    "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x5a7b996673edd6f547a7af22497f0b4a2cf45c563ae9960b7d54336ac7c72cce"
+  },
+  "naive": {
+    "invoiceNumber": "INV-2026-5ZDMR",
+    "ids": [
+      "9",
+      "10"
+    ],
+    "registerTxs": [
+      {
+        "txHash": "0xda82b635e88f282c3c2ae9c7761eeffe20bf782ef3387a4615ab605b91360bcf",
+        "status": "success",
+        "gasUsed": "99328",
+        "block": "11115028"
+      },
+      {
+        "txHash": "0x2d7736b0cc439df96d6716ab9f8ea0737213cb7b2a3cf6ea661e8c1911805649",
+        "status": "success",
+        "gasUsed": "99328",
+        "block": "11115031"
+      }
+    ],
+    "financeA": {
+      "txHash": "0x6fd68085cee56e6343b37af56f31871a2fd2b80fdf57f0cb5e0168673a0d5885",
+      "status": "success",
+      "gasUsed": "52974",
+      "block": "11115040"
+    },
+    "financeB": {
+      "txHash": "0xf029de477e305c96aa32139c65cece6a83955edd7fd9c739d80f6c3e92838111",
+      "status": "success",
+      "gasUsed": "52974",
+      "block": "11115047"
+    }
+  },
+  "offers": {
+    "A": {
+      "doc": {
+        "id": "0xe8aa984e82142ec76a1fd9a3c16c9dbf789d1f564f49a24c5c0452b7e7dc5a1a",
+        "purpose": "harbr/offer",
+        "sender": "FIN_A",
+        "senderAddress": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+        "recipients": [
+          "EXPORTER"
+        ],
+        "mode": "hybrid",
+        "containerBytes": 9268,
+        "envelopeBytes": 2003
+      },
+      "tx": {
+        "http": 200,
+        "txHash": "0x06e95a0c91ea9f08e156fd363da0c3225851e0a7c851079d9dfe4bc5113a7603",
+        "status": "success",
+        "gasUsed": "391325",
+        "block": "11115053",
+        "intent": "PostOffer",
+        "contract": "OfferBook",
+        "signer": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x06e95a0c91ea9f08e156fd363da0c3225851e0a7c851079d9dfe4bc5113a7603",
+        "events": [
+          {
+            "contract": "OfferBook",
+            "event": "OfferPosted",
+            "args": {
+              "obligationId": "27",
+              "offerId": "18",
+              "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+              "sealedOfferHash": "0xe8aa984e82142ec76a1fd9a3c16c9dbf789d1f564f49a24c5c0452b7e7dc5a1a",
+              "termsHash": "0x3002d56c959b5b226b471cd0ffcdb028bc4fc2015b376e27ab2a9b59a5f844e7"
+            }
+          }
+        ]
+      },
+      "offerId": "18",
+      "termsHash": "0x3002d56c959b5b226b471cd0ffcdb028bc4fc2015b376e27ab2a9b59a5f844e7",
+      "terms": {
+        "obligationId": "27",
+        "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+        "maxAmount": "80000000000",
+        "rateBps": 8000,
+        "feeBps": 200,
+        "salt": "0x3539b07a253410806eb0ac7e54bb1d41c9099f12ba0c4b780b22f7e3ab55b848",
+        "note": "Financier A offer (fictional): advance 80%, fee 2%, up to $80,000"
+      }
+    },
+    "B": {
+      "doc": {
+        "id": "0xf0bf74faa789d9ff6fa334abad0a505078169c961cc351026388da45176e53a8",
+        "purpose": "harbr/offer",
+        "sender": "FIN_B",
+        "senderAddress": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+        "recipients": [
+          "EXPORTER"
+        ],
+        "mode": "hybrid",
+        "containerBytes": 9270,
+        "envelopeBytes": 2005
+      },
+      "tx": {
+        "http": 200,
+        "txHash": "0x4eb1db4bbd9fc84b9e7487784f476741a51f6c3b89d835f22143543a7867470c",
+        "status": "success",
+        "gasUsed": "373937",
+        "block": "11115059",
+        "intent": "PostOffer",
+        "contract": "OfferBook",
+        "signer": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x4eb1db4bbd9fc84b9e7487784f476741a51f6c3b89d835f22143543a7867470c",
+        "events": [
+          {
+            "contract": "OfferBook",
+            "event": "OfferPosted",
+            "args": {
+              "obligationId": "27",
+              "offerId": "19",
+              "financier": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+              "sealedOfferHash": "0xf0bf74faa789d9ff6fa334abad0a505078169c961cc351026388da45176e53a8",
+              "termsHash": "0x6bfa3e254c2cd9c6001e4a7a332835d8fb783c365a19832cabebe8ad40a0d83a"
+            }
+          }
+        ]
+      },
+      "offerId": "19",
+      "termsHash": "0x6bfa3e254c2cd9c6001e4a7a332835d8fb783c365a19832cabebe8ad40a0d83a",
+      "terms": {
+        "obligationId": "27",
+        "financier": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+        "maxAmount": "75000000000",
+        "rateBps": 7500,
+        "feeBps": 150,
+        "salt": "0x85991975464ea591a9636b0f4a4afee7157bbe3c46e510c5eec749d2e12d9733",
+        "note": "Financier B offer (fictional): advance 75%, fee 1.5%, up to $75,000"
+      }
+    }
+  },
+  "accept": {
+    "http": 200,
+    "txHash": "0xcfb053973289ff2f0148806c587c6904189d2c5559c1b65de7c1a3b181e66cf9",
+    "status": "success",
+    "gasUsed": "344836",
+    "block": "11115065",
+    "intent": "AcceptOffer",
+    "contract": "OfferBook",
+    "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+    "simulated": "ok",
+    "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xcfb053973289ff2f0148806c587c6904189d2c5559c1b65de7c1a3b181e66cf9",
+    "events": [
+      {
+        "contract": "ObligationRegistry",
+        "event": "StatusChanged",
+        "args": {
+          "id": "27",
+          "from": "3",
+          "to": "4"
+        }
+      },
+      {
+        "contract": "OfferBook",
+        "event": "OfferAccepted",
+        "args": {
+          "obligationId": "27",
+          "offerId": "18",
+          "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+          "termsHash": "0x3002d56c959b5b226b471cd0ffcdb028bc4fc2015b376e27ab2a9b59a5f844e7",
+          "rateBps": "8000",
+          "feeBps": "200",
+          "maxAmount": "80000000000"
+        }
+      }
+    ]
+  },
+  "fund": {
+    "windowTx": "C2FECEFD93321F472E00138DD00AF2A0D9F6E1FC043B4BCB81024E4C3B3D309A",
+    "txs": [
+      {
+        "txHash": "0xb675aeb8fc0e10d0eada9d7f83b9257d57428588882526a56358646843e9abb5",
+        "status": "success",
+        "gasUsed": "45935",
+        "block": "11115074"
+      },
+      {
+        "txHash": "0x931b74608c0496696fe8c432c98964782a85943a5d023efa8510417ebc7a014b",
+        "status": "success",
+        "gasUsed": "79896",
+        "block": "11115076"
+      }
+    ]
+  },
+  "fullPack": {
+    "pack": {
+      "id": "0x206c65aaaeeb10bdf1cda30c698d01fc26a0cd9c6c4268bfb0b221cbee712217",
+      "purpose": "harbr/full-pack",
+      "sender": "EXPORTER",
+      "senderAddress": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "recipients": [
+        "FIN_A"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 12644,
+      "envelopeBytes": 5375
+    },
+    "tx": {
+      "http": 200,
+      "txHash": "0x1cb414e0d90f29d6e646dfe798d6f7e839d3a67a2212c4ec56854b9bfbe2aa95",
+      "status": "success",
+      "gasUsed": "248492",
+      "block": "11115083",
+      "intent": "Disclose",
+      "contract": "DisclosureLog",
+      "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x1cb414e0d90f29d6e646dfe798d6f7e839d3a67a2212c4ec56854b9bfbe2aa95",
+      "events": [
+        {
+          "contract": "DisclosureLog",
+          "event": "Disclosed",
+          "args": {
+            "obligationId": "27",
+            "from": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "to": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+            "envelopeHash": "0x206c65aaaeeb10bdf1cda30c698d01fc26a0cd9c6c4268bfb0b221cbee712217",
+            "kind": "1",
+            "requestId": "0"
+          }
+        }
+      ]
+    }
+  },
+  "auditRequest": {
+    "req": {
+      "tx": {
+        "http": 200,
+        "txHash": "0x72811037c2ff135dd6b028ac2b1ceec9e2c315178a5ef1ecdb97f4547d990b94",
+        "status": "success",
+        "gasUsed": "320657",
+        "block": "11115090",
+        "intent": "RequestFullPack",
+        "contract": "DisclosureLog",
+        "signer": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x72811037c2ff135dd6b028ac2b1ceec9e2c315178a5ef1ecdb97f4547d990b94",
+        "events": [
+          {
+            "contract": "DisclosureLog",
+            "event": "FullPackRequested",
+            "args": {
+              "requestId": "4",
+              "obligationId": "27",
+              "requester": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+              "reasonHash": "0x80813e5335ca809e0ecc802d6aa84727b6e31dbfbb89c23462348c94e41c7306"
+            }
+          }
+        ]
+      },
+      "requestId": "4"
+    },
+    "fulfil": {
+      "pack": {
+        "id": "0x269150d81c221a0a3817675db911dcf9bca5bedee5720f82546d7dd1fa7a436e",
+        "purpose": "harbr/full-pack",
+        "sender": "EXPORTER",
+        "senderAddress": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "recipients": [
+          "AUDITOR"
+        ],
+        "mode": "hybrid",
+        "containerBytes": 12644,
+        "envelopeBytes": 5375
+      },
+      "tx": {
+        "http": 200,
+        "txHash": "0x9c7d59e83378d3da3016ba84a0e3d6951e9b39977c018dc5f8aa798af141ed69",
+        "status": "success",
+        "gasUsed": "275037",
+        "block": "11115097",
+        "intent": "Disclose",
+        "contract": "DisclosureLog",
+        "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x9c7d59e83378d3da3016ba84a0e3d6951e9b39977c018dc5f8aa798af141ed69",
+        "events": [
+          {
+            "contract": "DisclosureLog",
+            "event": "Disclosed",
+            "args": {
+              "obligationId": "27",
+              "from": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+              "to": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+              "envelopeHash": "0x269150d81c221a0a3817675db911dcf9bca5bedee5720f82546d7dd1fa7a436e",
+              "kind": "4",
+              "requestId": "4"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "draws": {
+    "d30": {
+      "http": 200,
+      "txHash": "0x91d92f05e0c3e842439750b205e470d0c508e7d0bfd64dc4db2c66e88e68fbc0",
+      "status": "success",
+      "gasUsed": "475668",
+      "block": "11115102",
+      "intent": "Draw",
+      "contract": "CollateralController",
+      "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x91d92f05e0c3e842439750b205e470d0c508e7d0bfd64dc4db2c66e88e68fbc0",
+      "events": [
+        {
+          "contract": "CollateralController",
+          "event": "Advanced",
+          "args": {
+            "obligationId": "27",
+            "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+            "amount": "30000000000"
+          }
+        },
+        {
+          "contract": "CollateralController",
+          "event": "Drawn",
+          "args": {
+            "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "amount": "30000000000",
+            "to": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "limitAfter": "50000000000"
+          }
+        },
+        {
+          "contract": "HarbrTestUSD",
+          "event": "Transfer",
+          "args": {
+            "from": "0x68a1605552F74B88BbBB49069d3B17EA8942cA72",
+            "to": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "value": "30000000000"
+          }
+        }
+      ]
+    },
+    "d60": {
+      "http": 200,
+      "txHash": "0xe113335a58532886f5aede3560df7b07cb6651e2ef021e1d61c98aba050c791e",
+      "status": "reverted",
+      "gasUsed": "350000",
+      "block": "11115122",
+      "intent": "Draw",
+      "contract": "CollateralController",
+      "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "simulated": "reverted",
+      "decodedError": "OverLimit(60000000000, 50000000000)",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xe113335a58532886f5aede3560df7b07cb6651e2ef021e1d61c98aba050c791e"
+    },
+    "d50": {
+      "http": 200,
+      "txHash": "0x641ff09fadccb7d07fb4de871e432d7f326782fa2d2bde0c705c9b454f890f5b",
+      "status": "success",
+      "gasUsed": "432048",
+      "block": "11115125",
+      "intent": "Draw",
+      "contract": "CollateralController",
+      "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x641ff09fadccb7d07fb4de871e432d7f326782fa2d2bde0c705c9b454f890f5b",
+      "events": [
+        {
+          "contract": "CollateralController",
+          "event": "Advanced",
+          "args": {
+            "obligationId": "27",
+            "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+            "amount": "50000000000"
+          }
+        },
+        {
+          "contract": "CollateralController",
+          "event": "Drawn",
+          "args": {
+            "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "amount": "50000000000",
+            "to": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "limitAfter": "0"
+          }
+        },
+        {
+          "contract": "HarbrTestUSD",
+          "event": "Transfer",
+          "args": {
+            "from": "0x68a1605552F74B88BbBB49069d3B17EA8942cA72",
+            "to": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "value": "50000000000"
+          }
+        }
+      ]
+    }
+  },
+  "forged": {
+    "doc": {
+      "id": "0xe6f465b8d16e3bc244c31d4e4c86056a3bae7e9db9f8ec5f74d08a3a41d5010d",
+      "purpose": "harbr/invoice",
+      "sender": "EXPORTER",
+      "senderAddress": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "recipients": [
+        "BUYER"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 10019,
+      "envelopeBytes": 2752
+    },
+    "register": {
+      "http": 200,
+      "txHash": "0x54a7694736f924801511ed28c37617a6f7d8cba79db90a53dcbec1030e274051",
+      "status": "success",
+      "gasUsed": "437819",
+      "block": "11115132",
+      "intent": "RegisterObligation",
+      "contract": "ObligationRegistry",
+      "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x54a7694736f924801511ed28c37617a6f7d8cba79db90a53dcbec1030e274051",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "ObligationRegistered",
+          "args": {
+            "id": "28",
+            "fingerprint": "0xa85b1494fa63d30ec979ec95d2ed138e221e1f97a6b5964095e79ea1fa2a7d65",
+            "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+            "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+            "amount": "10000000000",
+            "docHash": "0xe6f465b8d16e3bc244c31d4e4c86056a3bae7e9db9f8ec5f74d08a3a41d5010d"
+          }
+        },
+        {
+          "contract": "ObligationRegistry",
+          "event": "StatusChanged",
+          "args": {
+            "id": "28",
+            "from": "0",
+            "to": "1"
+          }
+        }
+      ]
+    },
+    "shipped": {
+      "http": 200,
+      "txHash": "0x4af2429df729b08d3828ee4f92c515d967ab8cff5cb7dec0fa4987e0f91ce815",
+      "status": "success",
+      "gasUsed": "238575",
+      "block": "11115140",
+      "intent": "ConfirmShipment",
+      "contract": "ObligationRegistry",
+      "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x4af2429df729b08d3828ee4f92c515d967ab8cff5cb7dec0fa4987e0f91ce815",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "ShipmentConfirmed",
+          "args": {
+            "id": "28",
+            "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+            "blHash": "0xb387cb06c82909bbb478488a039022d09b2e6cecdb8963378b2e158c0d23e52c"
+          }
+        },
+        {
+          "contract": "ObligationRegistry",
+          "event": "MilestoneReached",
+          "args": {
+            "id": "28",
+            "milestone": "2"
+          }
+        },
+        {
+          "contract": "ObligationRegistry",
+          "event": "StatusChanged",
+          "args": {
+            "id": "28",
+            "from": "1",
+            "to": "2"
+          }
+        }
+      ]
+    },
+    "obligationId": "28",
+    "forged": {
+      "http": 200,
+      "txHash": "0xfd69bd7f7ae9024e501d729d02e8a7ca73f3d63b08a15f1441f16e9a2c5e24c1",
+      "status": "reverted",
+      "gasUsed": "350000",
+      "block": "11115144",
+      "intent": "ConfirmByBuyer",
+      "contract": "ObligationRegistry",
+      "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+      "simulated": "reverted",
+      "decodedError": "BadSignature()",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xfd69bd7f7ae9024e501d729d02e8a7ca73f3d63b08a15f1441f16e9a2c5e24c1"
+    }
+  },
+  "pay": {
+    "txs": [
+      {
+        "txHash": "0x26ca1de039c02dac485c61661d0df29d52cf57a1bf8ae4092450044238fdcd7a",
+        "status": "success",
+        "gasUsed": "45935",
+        "block": "11115151"
+      },
+      {
+        "txHash": "0x3d770b4ec3fc514a06541c707b828060161e93db0564877be74d1664ee410af4",
+        "status": "success",
+        "gasUsed": "218145",
+        "block": "11115154"
+      }
+    ],
+    "windowTx": "27BDFB76F2A4C598775341A88D6BC99A88D882CD4E9C34EA708B8066D444B567",
+    "toFinancier": "81600000000",
+    "toExporter": "18400000000"
+  },
+  "scenario9": {
+    "obligationId": "29",
+    "setup": [
+      {
+        "http": 200,
+        "txHash": "0x7dfa53f9b799984904f0247c4111965a0aa00fd2bf4cf38aba08c25e08012f28",
+        "status": "success",
+        "gasUsed": "437951",
+        "block": "11115162",
+        "intent": "RegisterObligation",
+        "contract": "ObligationRegistry",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x7dfa53f9b799984904f0247c4111965a0aa00fd2bf4cf38aba08c25e08012f28",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "29",
+              "fingerprint": "0x3f1d7ffaf24c8bcb3693ac0b40c2c70b93bd5cd2855d21d5031bea31d634a759",
+              "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "100000000000",
+              "docHash": "0x2bc7ca7e36441bf255cb552eb04cbb1dc50e3cfb6c16809100325c32488fb7ab"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "29",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x5c05cd8cfd32eae632eb466655a3e8874326a46b3618812ef4c7e360bb86a5b1",
+        "status": "success",
+        "gasUsed": "238719",
+        "block": "11115169",
+        "intent": "ConfirmShipment",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x5c05cd8cfd32eae632eb466655a3e8874326a46b3618812ef4c7e360bb86a5b1",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ShipmentConfirmed",
+            "args": {
+              "id": "29",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "blHash": "0x85af76b642e22d45889deed76521a9217bdc7166a1cfaffa6b0a6de3ff2f2415"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "29",
+              "milestone": "2"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "29",
+              "from": "1",
+              "to": "2"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x4b586727172e4107c0720e017a34470f6a098baeee8da3eb0b8099b8935380a9",
+        "status": "success",
+        "gasUsed": "390992",
+        "block": "11115176",
+        "intent": "PostOffer",
+        "contract": "OfferBook",
+        "signer": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x4b586727172e4107c0720e017a34470f6a098baeee8da3eb0b8099b8935380a9",
+        "events": [
+          {
+            "contract": "OfferBook",
+            "event": "OfferPosted",
+            "args": {
+              "obligationId": "29",
+              "offerId": "20",
+              "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+              "sealedOfferHash": "0x6be70f20a3fa910388cde542993a706e3bb1c6627074565649e4d8fa7f999646",
+              "termsHash": "0x041f81fbe02167fc94095784faa9e79bf65750328ff63469fca94a0fc86a9fcf"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x725f99619796ca4bc68c21135a93692df06c16e94f5d7b5297165bf571564b88",
+        "status": "success",
+        "gasUsed": "344633",
+        "block": "11115181",
+        "intent": "AcceptOffer",
+        "contract": "OfferBook",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x725f99619796ca4bc68c21135a93692df06c16e94f5d7b5297165bf571564b88",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "29",
+              "from": "2",
+              "to": "4"
+            }
+          },
+          {
+            "contract": "OfferBook",
+            "event": "OfferAccepted",
+            "args": {
+              "obligationId": "29",
+              "offerId": "20",
+              "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+              "termsHash": "0x041f81fbe02167fc94095784faa9e79bf65750328ff63469fca94a0fc86a9fcf",
+              "rateBps": "8000",
+              "feeBps": "200",
+              "maxAmount": "80000000000"
+            }
+          }
+        ]
+      }
+    ],
+    "fund": {
+      "windowTx": "8E4990A66A1548CBBD118A28F7F828CC55398CED77CC3EB568EEFC1062072A08",
+      "txs": [
+        {
+          "txHash": "0xe778f774937ef0a8ee5034286149b760ddadf632c0b8f2e743a2e31d11be0e18",
+          "status": "success",
+          "gasUsed": "45935",
+          "block": "11115189"
+        },
+        {
+          "txHash": "0x60b4f4d7c8af2091e5402953739c9885c0cefb229940db58a6abe1f4d9c74739",
+          "status": "success",
+          "gasUsed": "79896",
+          "block": "11115191"
+        }
+      ]
+    },
+    "limitShipped": "60000000000",
+    "over": {
+      "http": 200,
+      "txHash": "0xca6ef778dd8bbe12c486e6a44d7892c764c3e8216a0cff4fbed9bd3a48923ef6",
+      "status": "reverted",
+      "gasUsed": "350000",
+      "block": "11115195",
+      "intent": "Draw",
+      "contract": "CollateralController",
+      "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+      "simulated": "reverted",
+      "decodedError": "OverLimit(65000000000, 60000000000)",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xca6ef778dd8bbe12c486e6a44d7892c764c3e8216a0cff4fbed9bd3a48923ef6"
+    },
+    "ok": {
+      "http": 200,
+      "txHash": "0x6555ec7423f1a365ecc50ee8633fd52727760bbb14d368362e1a171c62fdabc0",
+      "status": "success",
+      "gasUsed": "430778",
+      "block": "11115198",
+      "intent": "Draw",
+      "contract": "CollateralController",
+      "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x6555ec7423f1a365ecc50ee8633fd52727760bbb14d368362e1a171c62fdabc0",
+      "events": [
+        {
+          "contract": "CollateralController",
+          "event": "Advanced",
+          "args": {
+            "obligationId": "29",
+            "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+            "amount": "60000000000"
+          }
+        },
+        {
+          "contract": "CollateralController",
+          "event": "Drawn",
+          "args": {
+            "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+            "amount": "60000000000",
+            "to": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+            "limitAfter": "0"
+          }
+        },
+        {
+          "contract": "HarbrTestUSD",
+          "event": "Transfer",
+          "args": {
+            "from": "0x68a1605552F74B88BbBB49069d3B17EA8942cA72",
+            "to": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+            "value": "60000000000"
+          }
+        }
+      ]
+    },
+    "accept": {
+      "http": 200,
+      "txHash": "0x7399e30064e9e39e3b523322b162146dd3ce52b74286a99c7394b14442a8523c",
+      "status": "success",
+      "gasUsed": "215615",
+      "block": "11115203",
+      "intent": "ConfirmByBuyer",
+      "contract": "ObligationRegistry",
+      "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x7399e30064e9e39e3b523322b162146dd3ce52b74286a99c7394b14442a8523c",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "BuyerConfirmed",
+          "args": {
+            "id": "29",
+            "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+          }
+        },
+        {
+          "contract": "ObligationRegistry",
+          "event": "MilestoneReached",
+          "args": {
+            "id": "29",
+            "milestone": "3"
+          }
+        }
+      ]
+    },
+    "limitAccepted": "20000000000"
+  },
+  "scenario9Settle": {
+    "txs": [
+      {
+        "txHash": "0xbbaafb3f1b9adcf7550e099f62c8e404fc88c8a34fd074c8390b22c8333dd1f1",
+        "status": "success",
+        "gasUsed": "45935",
+        "block": "11115212"
+      },
+      {
+        "txHash": "0x1a0cba1e4cf6717c0cf78175d31a3ef9f9fdbf721f256947df523a9de191730c",
+        "status": "success",
+        "gasUsed": "218145",
+        "block": "11115214"
+      }
+    ],
+    "toFinancier": "61200000000",
+    "toExporter": "38800000000"
+  },
+  "scenario10": {
+    "obligationId": "30",
+    "record": {
+      "paidOnTime": 12,
+      "paidLate": 0,
+      "totalDaysLate": 0,
+      "defaulted": 0,
+      "disputed": 0,
+      "volumePaidUsd": 803000,
+      "firstActivityAt": 1796155798,
+      "lastActivityAt": 1796168775,
+      "tier": 1
+    },
+    "txs": [
+      {
+        "http": 200,
+        "txHash": "0x7c09c04e099fe035deae8ea3e11ad9e23e176b23e8b2a16c329356c106aff96b",
+        "status": "success",
+        "gasUsed": "437903",
+        "block": "11115222",
+        "intent": "RegisterObligation",
+        "contract": "ObligationRegistry",
+        "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x7c09c04e099fe035deae8ea3e11ad9e23e176b23e8b2a16c329356c106aff96b",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "30",
+              "fingerprint": "0xdba64bc6020b9d3d66aa75f607209858a38a5f8b2836cfb427599b2a1f389122",
+              "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "100000000000",
+              "docHash": "0x36a0407eeac7b1aa891b7070263f5f47abec0e87519586bfde89444ea57a2b47"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "30",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x12252903349392259522c9d8c0d49a840b71430a62f9f080bb36cec7835a76b2",
+        "status": "success",
+        "gasUsed": "238683",
+        "block": "11115229",
+        "intent": "ConfirmShipment",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x12252903349392259522c9d8c0d49a840b71430a62f9f080bb36cec7835a76b2",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ShipmentConfirmed",
+            "args": {
+              "id": "30",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "blHash": "0x0a5c582ac44c971b75aa4d8f761cc5afdcdd15bf77df6a344fe961db5dcc75a8"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "30",
+              "milestone": "2"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "30",
+              "from": "1",
+              "to": "2"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x4fe2f193bc02f747a2cbea27c4f909b70cfba290ca60b8326776610cf1bb74a6",
+        "status": "success",
+        "gasUsed": "217847",
+        "block": "11115234",
+        "intent": "ConfirmByBuyer",
+        "contract": "ObligationRegistry",
+        "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x4fe2f193bc02f747a2cbea27c4f909b70cfba290ca60b8326776610cf1bb74a6",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "BuyerConfirmed",
+            "args": {
+              "id": "30",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "30",
+              "milestone": "3"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "30",
+              "from": "2",
+              "to": "3"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0xc4b1ef37fec16c30d77d7fee427d1956201850e3e84f813b722d4e723c449fe2",
+        "status": "success",
+        "gasUsed": "391025",
+        "block": "11115242",
+        "intent": "PostOffer",
+        "contract": "OfferBook",
+        "signer": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xc4b1ef37fec16c30d77d7fee427d1956201850e3e84f813b722d4e723c449fe2",
+        "events": [
+          {
+            "contract": "OfferBook",
+            "event": "OfferPosted",
+            "args": {
+              "obligationId": "30",
+              "offerId": "21",
+              "financier": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+              "sealedOfferHash": "0x8afb2e9a81146fb5e6a8daa339ae16a21089162b9eb303ea66b571cbc58dcaee",
+              "termsHash": "0x2def9adde339c50845650888c9bf27bd1cb1e8436fe53583c3094cca75402735"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x1ead3198ed0bbc200f358edc91ff9467b044399f002f9f54372bfe6512859a0e",
+        "status": "success",
+        "gasUsed": "344704",
+        "block": "11115247",
+        "intent": "AcceptOffer",
+        "contract": "OfferBook",
+        "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x1ead3198ed0bbc200f358edc91ff9467b044399f002f9f54372bfe6512859a0e",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "30",
+              "from": "3",
+              "to": "4"
+            }
+          },
+          {
+            "contract": "OfferBook",
+            "event": "OfferAccepted",
+            "args": {
+              "obligationId": "30",
+              "offerId": "21",
+              "financier": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+              "termsHash": "0x2def9adde339c50845650888c9bf27bd1cb1e8436fe53583c3094cca75402735",
+              "rateBps": "9000",
+              "feeBps": "150",
+              "maxAmount": "100000000000"
+            }
+          }
+        ]
+      }
+    ],
+    "limitAdded": "85000000000",
+    "rate": 8500
+  },
+  "shareHistory": {
+    "pack": {
+      "id": "0xd3576295e3d29c63e4628b26c0ea6e790532129fa209878a035fb958746151f8",
+      "purpose": "harbr/history-pack",
+      "sender": "EXPORTER",
+      "senderAddress": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "recipients": [
+        "FIN_B"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 9431,
+      "envelopeBytes": 2159
+    },
+    "tx": {
+      "http": 200,
+      "txHash": "0xc3c970d6037d4fe62aeb263d89650be8c6bba8b8150e3df81ce62789a2dad94d",
+      "status": "success",
+      "gasUsed": "203706",
+      "block": "11115254",
+      "intent": "ShareHistory",
+      "contract": "CreditHistory",
+      "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xc3c970d6037d4fe62aeb263d89650be8c6bba8b8150e3df81ce62789a2dad94d",
+      "events": [
+        {
+          "contract": "CreditHistory",
+          "event": "HistoryShared",
+          "args": {
+            "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "lender": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+            "packHash": "0xd3576295e3d29c63e4628b26c0ea6e790532129fa209878a035fb958746151f8"
+          }
+        }
+      ]
+    }
+  },
+  "scenario11": {
+    "programId": "0x9cddbde773bbdf5e32cee5d0adce150f8d912f660f9fb45a353a0c76666b7c72",
+    "terms": {
+      "id": "0xca91bf3ffeb7119230e42f3dc707a758c9eaaec1be623163d17708aa776cb227",
+      "purpose": "harbr/program-terms",
+      "sender": "BUYER",
+      "senderAddress": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+      "recipients": [
+        "FIN_A",
+        "AUDITOR"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 10978,
+      "envelopeBytes": 3705
+    },
+    "create": {
+      "http": 200,
+      "txHash": "0xc5c03b94f3d2816daabadcef24753a2ac1635b08cec6042cc0dcdbdde229ce44",
+      "status": "success",
+      "gasUsed": "472235",
+      "block": "11115274",
+      "intent": "CreateProgram",
+      "contract": "BuyerProgram",
+      "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xc5c03b94f3d2816daabadcef24753a2ac1635b08cec6042cc0dcdbdde229ce44",
+      "events": [
+        {
+          "contract": "BuyerProgram",
+          "event": "ProgramCreated",
+          "args": {
+            "programId": "0x9cddbde773bbdf5e32cee5d0adce150f8d912f660f9fb45a353a0c76666b7c72",
+            "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+            "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+            "rateBpsPerYear": "900",
+            "programLimit": "500000000000",
+            "maxTenorDays": "120",
+            "termsHash": "0xca91bf3ffeb7119230e42f3dc707a758c9eaaec1be623163d17708aa776cb227"
+          }
+        }
+      ]
+    },
+    "fund": {
+      "windowTx": "E388099EA6B2B39CCC99F4226FF5847E39CA6D879525305CA0C30074A2576946",
+      "txs": [
+        {
+          "txHash": "0xfca6ef895e0c7174b2aa06daa5c6ab57cb6763766ea22c871ba0b24061928103",
+          "status": "success",
+          "gasUsed": "45935",
+          "block": "11115283"
+        },
+        {
+          "txHash": "0x5537d3d2b6245e9a7304a950b3ec633a0e8120377c3baaf861b0d8e723507f2e",
+          "status": "success",
+          "gasUsed": "45704",
+          "block": "11115286"
+        }
+      ]
+    },
+    "obligations": [
+      "31",
+      "32",
+      "33"
+    ],
+    "setup": [
+      {
+        "http": 200,
+        "txHash": "0xa932f16667bc841d14e224d670180c7ce21f917c1f07cb46c48ddc2a4d3a3fca",
+        "status": "success",
+        "gasUsed": "438011",
+        "block": "11115292",
+        "intent": "RegisterObligation",
+        "contract": "ObligationRegistry",
+        "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xa932f16667bc841d14e224d670180c7ce21f917c1f07cb46c48ddc2a4d3a3fca",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "31",
+              "fingerprint": "0x4aa3ce8969975a4e43164c1178fc8150a53376c1c072df90b871e2c6cb3cc527",
+              "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "50000000000",
+              "docHash": "0xb863802c85cece9c0c82893ccfa331467a74e6ef1c1befd788874e0781e6b301"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "31",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x871c7b7e35820c1d1d168360258632137bd9f54f9fcd1a226d3549ac8f4f4874",
+        "status": "success",
+        "gasUsed": "238767",
+        "block": "11115300",
+        "intent": "ConfirmShipment",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x871c7b7e35820c1d1d168360258632137bd9f54f9fcd1a226d3549ac8f4f4874",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ShipmentConfirmed",
+            "args": {
+              "id": "31",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "blHash": "0xc85b7d7a5b0e7b9f3c4e140585399246ba867b978c9c2effb3c01514627a0e7c"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "31",
+              "milestone": "2"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "31",
+              "from": "1",
+              "to": "2"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x76a854d43238f824e518ff40ff99ff954431f29a08a7953b9a75f78df64a4779",
+        "status": "success",
+        "gasUsed": "218027",
+        "block": "11115305",
+        "intent": "ConfirmByBuyer",
+        "contract": "ObligationRegistry",
+        "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x76a854d43238f824e518ff40ff99ff954431f29a08a7953b9a75f78df64a4779",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "BuyerConfirmed",
+            "args": {
+              "id": "31",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "31",
+              "milestone": "3"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "31",
+              "from": "2",
+              "to": "3"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x5e4885bca6edeae09d46006673d0d76b8b00d4b744e7a0db4a0721dbd5142a98",
+        "status": "success",
+        "gasUsed": "438011",
+        "block": "11115312",
+        "intent": "RegisterObligation",
+        "contract": "ObligationRegistry",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x5e4885bca6edeae09d46006673d0d76b8b00d4b744e7a0db4a0721dbd5142a98",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "32",
+              "fingerprint": "0x9f13a4c0611cf0c5f0c307b5c5e38eb70f5c95677645fa8cf02b9cbec5ceb8fc",
+              "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "20000000000",
+              "docHash": "0x60db2dfd1f26855cee86a1c326709a1b78efe54db992d02ec42c3e85ce6e6c2b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "32",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x0dee3508684bce8270064e34bccac3aeaa6c1a9370d631fe1a606bf5c8209284",
+        "status": "success",
+        "gasUsed": "238743",
+        "block": "11115320",
+        "intent": "ConfirmShipment",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x0dee3508684bce8270064e34bccac3aeaa6c1a9370d631fe1a606bf5c8209284",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ShipmentConfirmed",
+            "args": {
+              "id": "32",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "blHash": "0x90f4fc34185824fe497626188f927ac28ffdfb9057367e64812696917aacbb88"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "32",
+              "milestone": "2"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "32",
+              "from": "1",
+              "to": "2"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x9e8775eee3d828c779f71f8fa3d0a13522133896c72121fa5f82d671d27441ee",
+        "status": "success",
+        "gasUsed": "217787",
+        "block": "11115326",
+        "intent": "ConfirmByBuyer",
+        "contract": "ObligationRegistry",
+        "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x9e8775eee3d828c779f71f8fa3d0a13522133896c72121fa5f82d671d27441ee",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "BuyerConfirmed",
+            "args": {
+              "id": "32",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "32",
+              "milestone": "3"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "32",
+              "from": "2",
+              "to": "3"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x590278996d6a6f84240d3d57ca28bf94b0b96b100d65a7f65b571c2444ee3e37",
+        "status": "success",
+        "gasUsed": "437891",
+        "block": "11115333",
+        "intent": "RegisterObligation",
+        "contract": "ObligationRegistry",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x590278996d6a6f84240d3d57ca28bf94b0b96b100d65a7f65b571c2444ee3e37",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "33",
+              "fingerprint": "0x0a0c6c5bcf09243ea3d1aa98549e9f07e174de42e198b81376e0a9721dba77ad",
+              "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "30000000000",
+              "docHash": "0x2e3644481c99dd10f48dd0498bd4d5e6a881de2f7a0e7646dfdf1bbdfe52e6ca"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "33",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0xf3f5b31dd56b008d83ad2de3a2c93fa67e0e01216d5c479f7f76db5dc650de89",
+        "status": "success",
+        "gasUsed": "238671",
+        "block": "11115340",
+        "intent": "ConfirmShipment",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xf3f5b31dd56b008d83ad2de3a2c93fa67e0e01216d5c479f7f76db5dc650de89",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ShipmentConfirmed",
+            "args": {
+              "id": "33",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "blHash": "0x4c285bfd62ef006063e885f33168ddfd1e2cf30055a7655ed8ec4ecc63de16b1"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "33",
+              "milestone": "2"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "33",
+              "from": "1",
+              "to": "2"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0xf3ed93e2b6784a57b39b9c8e17e4385d312009b69afb70f0c44b0d0254ea04b8",
+        "status": "success",
+        "gasUsed": "217967",
+        "block": "11115344",
+        "intent": "ConfirmByBuyer",
+        "contract": "ObligationRegistry",
+        "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xf3ed93e2b6784a57b39b9c8e17e4385d312009b69afb70f0c44b0d0254ea04b8",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "BuyerConfirmed",
+            "args": {
+              "id": "33",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "33",
+              "milestone": "3"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "33",
+              "from": "2",
+              "to": "3"
+            }
+          }
+        ]
+      }
+    ],
+    "approve": {
+      "http": 200,
+      "txHash": "0xb1f5c19c5ddfe731408647dbf6edb2476ac7143c04302ab60c59dfd3bc162e22",
+      "status": "success",
+      "gasUsed": "428894",
+      "block": "11115349",
+      "intent": "ApprovePayables",
+      "contract": "BuyerProgram",
+      "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xb1f5c19c5ddfe731408647dbf6edb2476ac7143c04302ab60c59dfd3bc162e22",
+      "events": [
+        {
+          "contract": "BuyerProgram",
+          "event": "PayablesApproved",
+          "args": {
+            "programId": "0x9cddbde773bbdf5e32cee5d0adce150f8d912f660f9fb45a353a0c76666b7c72",
+            "obligationIds": "31,32,33",
+            "totalFace": "100000000000",
+            "used": "100000000000"
+          }
+        }
+      ]
+    },
+    "early": {
+      "http": 200,
+      "txHash": "0x4687a7c785216d977efb861d45fb413d53a57c9148c0b90844102abeafd07ef3",
+      "status": "success",
+      "gasUsed": "358873",
+      "block": "11115353",
+      "intent": "RequestEarlyPayment",
+      "contract": "BuyerProgram",
+      "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x4687a7c785216d977efb861d45fb413d53a57c9148c0b90844102abeafd07ef3",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "StatusChanged",
+          "args": {
+            "id": "31",
+            "from": "3",
+            "to": "4"
+          }
+        },
+        {
+          "contract": "HarbrTestUSD",
+          "event": "Transfer",
+          "args": {
+            "from": "0xc47146040fC94ceDC02259A3686aE31BB781c8e7",
+            "to": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "value": "49260280000"
+          }
+        },
+        {
+          "contract": "BuyerProgram",
+          "event": "EarlyPaid",
+          "args": {
+            "obligationId": "31",
+            "programId": "0x9cddbde773bbdf5e32cee5d0adce150f8d912f660f9fb45a353a0c76666b7c72",
+            "supplier": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "face": "50000000000",
+            "discount": "739720000",
+            "advance": "49260280000",
+            "daysToDue": "60"
+          }
+        }
+      ]
+    },
+    "received": "49260280000",
+    "discount": "739720000",
+    "days": 60,
+    "standaloneDiscount": "1479450000"
+  },
+  "scenario11Settle": [
+    {
+      "txs": [
+        {
+          "txHash": "0x77f4f3c08a982004a48f5ad687ce0c03dd55cefae9eba0abfd7d7b66d28ff901",
+          "status": "success",
+          "gasUsed": "45935",
+          "block": "11115362"
+        },
+        {
+          "txHash": "0x575959036c0753da6ef5c2b92a2a088907af8c1305058f7108023869abe56a9c",
+          "status": "success",
+          "gasUsed": "196802",
+          "block": "11115365"
+        }
+      ],
+      "toFinancier": "50000000000",
+      "toExporter": "0"
+    },
+    {
+      "txs": [
+        {
+          "txHash": "0x956e8039bf947f89f6a8947c6b4b02be9155029448ce45cf91bae34e796a43fa",
+          "status": "success",
+          "gasUsed": "45935",
+          "block": "11115373"
+        },
+        {
+          "txHash": "0x0348e0b8fe3909f0e50d8d8616fec9b34fe1eb0b98a6c1b66fcd4a483b58e288",
+          "status": "success",
+          "gasUsed": "189851",
+          "block": "11115376"
+        }
+      ],
+      "toFinancier": "0",
+      "toExporter": "20000000000"
+    },
+    {
+      "txs": [
+        {
+          "txHash": "0x5ec3899ade7803ff7b962ce44a1a8dd33f0f69e70fa062c54f68c6764e43c7d7",
+          "status": "success",
+          "gasUsed": "45935",
+          "block": "11115383"
+        },
+        {
+          "txHash": "0x7ae520fb69f7253bee30391c7fa9e556957f6d4ff0ea75cb622037bcabed7d02",
+          "status": "success",
+          "gasUsed": "189753",
+          "block": "11115385"
+        }
+      ],
+      "toFinancier": "0",
+      "toExporter": "30000000000"
+    }
+  ],
+  "scenario12": {
+    "freshPool": true,
+    "obligationId": "34",
+    "depA": {
+      "windowTx": "7383A9088FEFEFE360D3D27A4660668B7BE68F34BB7866F92A42967ED1E4B1F1",
+      "txs": [
+        {
+          "txHash": "0x62fb680dce5ffc538407710628dff62580988f6d1416dd1d73be57b7ea5b89a2",
+          "status": "success",
+          "gasUsed": "45935",
+          "block": "11115394"
+        },
+        {
+          "txHash": "0x05825d6dbc5897d08e9a3872db9a4c4a75a50e3efbc8837bea99d616ae3aa5d3",
+          "status": "success",
+          "gasUsed": "106565",
+          "block": "11115396"
+        }
+      ]
+    },
+    "depB": {
+      "windowTx": "635983751F5565AB712A365ED60659F8DADC5BBDCC446D0C2E190F87F65A02C2",
+      "txs": [
+        {
+          "txHash": "0xf2b9ff3a36e8e510a2b3edb92aa78ddf3df147df6193f510659cd42a2904db32",
+          "status": "success",
+          "gasUsed": "45935",
+          "block": "11115403"
+        },
+        {
+          "txHash": "0xf1f240b4673de50bf45d7754a951de8463f589dccba62080387aa2bbdf4defdb",
+          "status": "success",
+          "gasUsed": "89465",
+          "block": "11115406"
+        }
+      ]
+    },
+    "afterDeposits": {
+      "totalAssets": "150000010000",
+      "idle": "150000010000",
+      "lent": "0",
+      "supply": "14998500",
+      "sharePrice": "10001000100",
+      "limits": {
+        "maxPerExporter": "100000000000",
+        "maxPerBuyer": "150000000000",
+        "maxSingle": "100000000000"
+      },
+      "riskNonce": "2"
+    },
+    "setup": [
+      {
+        "http": 200,
+        "txHash": "0xcf78c2a58da873fe8bcbdfc41d3b93773bc62876adb9130ef2e73c00ddda3355",
+        "status": "success",
+        "gasUsed": "437687",
+        "block": "11115415",
+        "intent": "RegisterObligation",
+        "contract": "ObligationRegistry",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xcf78c2a58da873fe8bcbdfc41d3b93773bc62876adb9130ef2e73c00ddda3355",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "34",
+              "fingerprint": "0xd3f30543ad3bbe9ca3de00c31d3d25ea1e7a279d579876d99deef55e3aca31f9",
+              "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "100000000000",
+              "docHash": "0xdcf95cad035c9bf4411bf6a7b37bbc7aca99799b5ea50cab9bc49dbc129b42a0"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "34",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x684d108872b674130a6dbc97bfca417bb90ed4486a46ce4fcd5a638bbf7cd2c6",
+        "status": "success",
+        "gasUsed": "238683",
+        "block": "11115423",
+        "intent": "ConfirmShipment",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x684d108872b674130a6dbc97bfca417bb90ed4486a46ce4fcd5a638bbf7cd2c6",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ShipmentConfirmed",
+            "args": {
+              "id": "34",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "blHash": "0x9169c1268dbb26cf56ce6c948185228dfe4395b742d440f90b081743841c97bb"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "34",
+              "milestone": "2"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "34",
+              "from": "1",
+              "to": "2"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x1f4603fc1d2763dbb34dec16b647b8c3f72d5e8b69134688d756ac5a0582d7b7",
+        "status": "success",
+        "gasUsed": "217835",
+        "block": "11115428",
+        "intent": "ConfirmByBuyer",
+        "contract": "ObligationRegistry",
+        "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x1f4603fc1d2763dbb34dec16b647b8c3f72d5e8b69134688d756ac5a0582d7b7",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "BuyerConfirmed",
+            "args": {
+              "id": "34",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "34",
+              "milestone": "3"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "34",
+              "from": "2",
+              "to": "3"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x20265cb35369be8e5f90772e5ea432a7f5cf14fd7bdca138a41a8553b196ec7c",
+        "status": "success",
+        "gasUsed": "394592",
+        "block": "11115435",
+        "intent": "PostOffer",
+        "contract": "OfferBook",
+        "signer": "0x54d29F8e6a07fab11AF657ad528608B270653aB2",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x20265cb35369be8e5f90772e5ea432a7f5cf14fd7bdca138a41a8553b196ec7c",
+        "events": [
+          {
+            "contract": "OfferBook",
+            "event": "OfferPosted",
+            "args": {
+              "obligationId": "34",
+              "offerId": "22",
+              "financier": "0x54d29F8e6a07fab11AF657ad528608B270653aB2",
+              "sealedOfferHash": "0xb443538c1d238f01b7492f3e0a194577b31a37029e017b237a6166e5ebdf08dc",
+              "termsHash": "0x266c2136798ab0e35c7526afbe2f647872381af1adaa0453f1dfaafe72aabe1a"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x0a45322f2eae60fc5e007182ea180f5673fec478f938c11e54fd61ecbab1a31a",
+        "status": "success",
+        "gasUsed": "344752",
+        "block": "11115440",
+        "intent": "AcceptOffer",
+        "contract": "OfferBook",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x0a45322f2eae60fc5e007182ea180f5673fec478f938c11e54fd61ecbab1a31a",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "34",
+              "from": "3",
+              "to": "4"
+            }
+          },
+          {
+            "contract": "OfferBook",
+            "event": "OfferAccepted",
+            "args": {
+              "obligationId": "34",
+              "offerId": "22",
+              "financier": "0x54d29F8e6a07fab11AF657ad528608B270653aB2",
+              "termsHash": "0x266c2136798ab0e35c7526afbe2f647872381af1adaa0453f1dfaafe72aabe1a",
+              "rateBps": "5000",
+              "feeBps": "200",
+              "maxAmount": "50000000000"
+            }
+          }
+        ]
+      }
+    ],
+    "draw": {
+      "http": 200,
+      "txHash": "0x3e9d4512fc61f973afcac9984d483f5e4449b3a19860bd1bbf4ee8301d15670d",
+      "status": "success",
+      "gasUsed": "661175",
+      "block": "11115445",
+      "intent": "Draw",
+      "contract": "CollateralController",
+      "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x3e9d4512fc61f973afcac9984d483f5e4449b3a19860bd1bbf4ee8301d15670d",
+      "events": [
+        {
+          "contract": "CollateralController",
+          "event": "Advanced",
+          "args": {
+            "obligationId": "34",
+            "financier": "0x54d29F8e6a07fab11AF657ad528608B270653aB2",
+            "amount": "50000000000"
+          }
+        },
+        {
+          "contract": "CollateralController",
+          "event": "Drawn",
+          "args": {
+            "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+            "amount": "50000000000",
+            "to": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+            "limitAfter": "0"
+          }
+        },
+        {
+          "contract": "HarbrTestUSD",
+          "event": "Transfer",
+          "args": {
+            "from": "0x54d29F8e6a07fab11AF657ad528608B270653aB2",
+            "to": "0x68a1605552F74B88BbBB49069d3B17EA8942cA72",
+            "value": "50000000000"
+          }
+        },
+        {
+          "contract": "HarbrTestUSD",
+          "event": "Transfer",
+          "args": {
+            "from": "0x68a1605552F74B88BbBB49069d3B17EA8942cA72",
+            "to": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+            "value": "50000000000"
+          }
+        },
+        {
+          "contract": "HarbrPoolVault",
+          "event": "Lent",
+          "args": {
+            "obligationId": "34",
+            "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+            "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+            "amount": "50000000000",
+            "to": "0x68a1605552F74B88BbBB49069d3B17EA8942cA72"
+          }
+        }
+      ]
+    },
+    "afterDraw": {
+      "totalAssets": "150000010000",
+      "idle": "100000010000",
+      "lent": "50000000000",
+      "supply": "14998500",
+      "sharePrice": "10001000100",
+      "limits": {
+        "maxPerExporter": "100000000000",
+        "maxPerBuyer": "150000000000",
+        "maxSingle": "100000000000"
+      },
+      "riskNonce": "2"
+    },
+    "pay": {
+      "tx": {
+        "windowTx": "D0A1584BDE3E2A755BCCA37C9107F045321D356B009E91758B0E3F2C7EC2FF3C",
+        "txs": [
+          {
+            "txHash": "0xbcebf3cfd738cd30c4036a4b5b7076c9bbefbc8798716c94c02dacb1e1c02a7c",
+            "status": "success",
+            "gasUsed": "45935",
+            "block": "11115454"
+          },
+          {
+            "txHash": "0xe97e00f376abfbe273fbe61f3721f92ac566b49ebda55379249ce69fca5604bd",
+            "status": "success",
+            "gasUsed": "231754",
+            "block": "11115456"
+          }
+        ]
+      },
+      "before": {
+        "financier": "100000010000",
+        "exporter": "1405400000000"
+      },
+      "after": {
+        "financier": "151000010000",
+        "exporter": "1454400000000"
+      },
+      "toFinancier": "51000000000",
+      "toExporter": "49000000000"
+    },
+    "afterRepay": {
+      "totalAssets": "151000010000",
+      "idle": "151000010000",
+      "lent": "0",
+      "supply": "14998500",
+      "sharePrice": "10067673429",
+      "limits": {
+        "maxPerExporter": "100000000000",
+        "maxPerBuyer": "150000000000",
+        "maxSingle": "100000000000"
+      },
+      "riskNonce": "2"
+    },
+    "redeemable": {
+      "A": "100666660000",
+      "B": "50333330000"
+    },
+    "redeemA": {
+      "windowTx": "E11C31048670CBB1A0435E44B10363CA101240450430E8A3ED6413839611E9EF",
+      "txs": [
+        {
+          "txHash": "0xe9a2c7184f670379fb3c491de7df8de14d6957d5b94017c6b92cdfe9d9e6847d",
+          "status": "success",
+          "gasUsed": "57600",
+          "block": "11115465"
+        }
+      ]
+    },
+    "redeemB": {
+      "windowTx": "6013F4A9901CB08A097C8206648E7C6A8F20B0EC482E8D62ACAD1B01412AE859",
+      "txs": [
+        {
+          "txHash": "0x216f29823c56033f8aa7767637c2df85505fd87d3e37ad854622f91b0ba9e718",
+          "status": "success",
+          "gasUsed": "52800",
+          "block": "11115471"
+        }
+      ]
+    },
+    "end": {
+      "totalAssets": "20000",
+      "idle": "20000",
+      "lent": "0",
+      "supply": "0",
+      "sharePrice": "1000000",
+      "limits": {
+        "maxPerExporter": "100000000000",
+        "maxPerBuyer": "150000000000",
+        "maxSingle": "100000000000"
+      },
+      "riskNonce": "2"
+    }
+  },
+  "scenario13": {
+    "obligationId": "35",
+    "setLow": {
+      "http": 200,
+      "txHash": "0xb07090910828386b33603ecda136452acadbaa5cd7a36bcb84cfd461813d0308",
+      "status": "success",
+      "gasUsed": "391869",
+      "block": "11115479",
+      "intent": "SetRisk",
+      "contract": "PoolCommittee",
+      "signer": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xb07090910828386b33603ecda136452acadbaa5cd7a36bcb84cfd461813d0308",
+      "events": [
+        {
+          "contract": "HarbrPoolVault",
+          "event": "RiskApplied",
+          "args": {
+            "maxPerExporter": "100000000000",
+            "maxPerBuyer": "40000000000",
+            "maxSingle": "100000000000"
+          }
+        },
+        {
+          "contract": "PoolCommittee",
+          "event": "RiskSet",
+          "args": {
+            "maxPerExporter": "100000000000",
+            "maxPerBuyer": "40000000000",
+            "maxSingle": "100000000000",
+            "signerA": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+            "signerB": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+            "riskNonce": "2"
+          }
+        }
+      ]
+    },
+    "setup": [
+      {
+        "http": 200,
+        "txHash": "0xc4f7ff85a654a82ce5c6787b83af99348d52ba464d55283d6805a1caf681efe7",
+        "status": "success",
+        "gasUsed": "437963",
+        "block": "11115486",
+        "intent": "RegisterObligation",
+        "contract": "ObligationRegistry",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xc4f7ff85a654a82ce5c6787b83af99348d52ba464d55283d6805a1caf681efe7",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "35",
+              "fingerprint": "0x2cf3e3e2c6daa894ce7e92186a7eda56d5dacc0b92454acbbd3d04264d8b2167",
+              "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "100000000000",
+              "docHash": "0x4d3a186edfd0cf3fdb1d2c8443cc3e30b5da3b0fec6f7be266a6580854adb427"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "35",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x267d4f10aca98db823a24dd37262dc8f41032d67f43a006fe462356354465818",
+        "status": "success",
+        "gasUsed": "238671",
+        "block": "11115494",
+        "intent": "ConfirmShipment",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x267d4f10aca98db823a24dd37262dc8f41032d67f43a006fe462356354465818",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ShipmentConfirmed",
+            "args": {
+              "id": "35",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "blHash": "0x47736b62ac11ae7741c9ea3964923b1acd5d8dae14c4f0a527ab013b7ceb181d"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "35",
+              "milestone": "2"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "35",
+              "from": "1",
+              "to": "2"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0xbc4969ffb0d5cbd9aab5b694da7fa899da975dec1725264eafab86ae0b956dc4",
+        "status": "success",
+        "gasUsed": "217967",
+        "block": "11115501",
+        "intent": "ConfirmByBuyer",
+        "contract": "ObligationRegistry",
+        "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xbc4969ffb0d5cbd9aab5b694da7fa899da975dec1725264eafab86ae0b956dc4",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "BuyerConfirmed",
+            "args": {
+              "id": "35",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "35",
+              "milestone": "3"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "35",
+              "from": "2",
+              "to": "3"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x51015b0ece5932fe25e05ced36def170972b21b0234e729563b8b5f9e77e43b6",
+        "status": "success",
+        "gasUsed": "394400",
+        "block": "11115507",
+        "intent": "PostOffer",
+        "contract": "OfferBook",
+        "signer": "0x54d29F8e6a07fab11AF657ad528608B270653aB2",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x51015b0ece5932fe25e05ced36def170972b21b0234e729563b8b5f9e77e43b6",
+        "events": [
+          {
+            "contract": "OfferBook",
+            "event": "OfferPosted",
+            "args": {
+              "obligationId": "35",
+              "offerId": "23",
+              "financier": "0x54d29F8e6a07fab11AF657ad528608B270653aB2",
+              "sealedOfferHash": "0x88a72b5e52399d58477ed6751dc1a97cfbbeec76a562c442d38aba4ef7ea7678",
+              "termsHash": "0xe2352d188c021c5aef73e3e8dee6bdfd35813d136d08c8c3ef3dbb062e067b50"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0xdac8ff18e022e5c7f305e18628501a9aba2c8274d8b328080e88acaf8090a580",
+        "status": "success",
+        "gasUsed": "344668",
+        "block": "11115512",
+        "intent": "AcceptOffer",
+        "contract": "OfferBook",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xdac8ff18e022e5c7f305e18628501a9aba2c8274d8b328080e88acaf8090a580",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "35",
+              "from": "3",
+              "to": "4"
+            }
+          },
+          {
+            "contract": "OfferBook",
+            "event": "OfferAccepted",
+            "args": {
+              "obligationId": "35",
+              "offerId": "23",
+              "financier": "0x54d29F8e6a07fab11AF657ad528608B270653aB2",
+              "termsHash": "0xe2352d188c021c5aef73e3e8dee6bdfd35813d136d08c8c3ef3dbb062e067b50",
+              "rateBps": "5000",
+              "feeBps": "200",
+              "maxAmount": "50000000000"
+            }
+          }
+        ]
+      }
+    ],
+    "refused": {
+      "http": 200,
+      "txHash": "0x7485c864aa9b5cc488153b0e9f840f0ac7cbcb168fb6b3af5d098d2d4323ca98",
+      "status": "reverted",
+      "gasUsed": "473142",
+      "block": "11115517",
+      "intent": "Draw",
+      "contract": "CollateralController",
+      "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+      "simulated": "reverted",
+      "decodedError": "ExposureLimit(0x6275796572000000000000000000000000000000000000000000000000000000, 50000000000, 40000000000)",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x7485c864aa9b5cc488153b0e9f840f0ac7cbcb168fb6b3af5d098d2d4323ca98"
+    },
+    "restore": {
+      "http": 200,
+      "txHash": "0xe2365bda780ac9fbfcbe06b672b0c085234858d9113484a68448e462772ac561",
+      "status": "success",
+      "gasUsed": "391653",
+      "block": "11115523",
+      "intent": "SetRisk",
+      "contract": "PoolCommittee",
+      "signer": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xe2365bda780ac9fbfcbe06b672b0c085234858d9113484a68448e462772ac561",
+      "events": [
+        {
+          "contract": "HarbrPoolVault",
+          "event": "RiskApplied",
+          "args": {
+            "maxPerExporter": "100000000000",
+            "maxPerBuyer": "150000000000",
+            "maxSingle": "100000000000"
+          }
+        },
+        {
+          "contract": "PoolCommittee",
+          "event": "RiskSet",
+          "args": {
+            "maxPerExporter": "100000000000",
+            "maxPerBuyer": "150000000000",
+            "maxSingle": "100000000000",
+            "signerA": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+            "signerB": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+            "riskNonce": "3"
+          }
+        }
+      ]
+    },
+    "settle": {
+      "tx": {
+        "windowTx": "AA91B1AA6162E4218506FF36ACB25C16AEDD94979E70BBDC38B32845B5F67BFF",
+        "txs": [
+          {
+            "txHash": "0xc0ac4a56d4e1100dc382616edbe23636dd29709d9f9b77e6283fe1d953aa59fc",
+            "status": "success",
+            "gasUsed": "45935",
+            "block": "11115532"
+          },
+          {
+            "txHash": "0x837fdfa4ed06a96fb2e2a3b501a87f007a1860c6fb5a1b7eefa1f222f7a9924f",
+            "status": "success",
+            "gasUsed": "182842",
+            "block": "11115534"
+          }
+        ]
+      },
+      "before": {
+        "financier": "20000",
+        "exporter": "1454400000000"
+      },
+      "after": {
+        "financier": "20000",
+        "exporter": "1554400000000"
+      },
+      "toFinancier": "0",
+      "toExporter": "100000000000"
+    }
+  },
+  "scenario14": {
+    "obligationId": "36",
+    "setup": [
+      {
+        "http": 200,
+        "txHash": "0x6eaafee889072e19715ecddb9dabdf226306344da078321a8182a8fcb1eb55a8",
+        "status": "success",
+        "gasUsed": "438011",
+        "block": "11115541",
+        "intent": "RegisterObligation",
+        "contract": "ObligationRegistry",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x6eaafee889072e19715ecddb9dabdf226306344da078321a8182a8fcb1eb55a8",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "36",
+              "fingerprint": "0x7ce8463ad0c091320f63652ffbad9c52dbc33f9caccf854c3a05788a0caa91f3",
+              "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "100000000000",
+              "docHash": "0x7ecb3d1a733d32ce9deba0ace393729ad91279610e77a3b053807951f0eb2554"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "36",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x8ee2a9c0068176319cb5eb2d033897345b842f5736618bb6e7651a09cfe5909f",
+        "status": "success",
+        "gasUsed": "238635",
+        "block": "11115548",
+        "intent": "ConfirmShipment",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x8ee2a9c0068176319cb5eb2d033897345b842f5736618bb6e7651a09cfe5909f",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ShipmentConfirmed",
+            "args": {
+              "id": "36",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "blHash": "0xbce2c10badd29dbcd25d1cf2f146a1a00c6dc9da5307144d0431e24f4d4b7e61"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "36",
+              "milestone": "2"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "36",
+              "from": "1",
+              "to": "2"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x572df9b1d5a14698447e5b0547bd3c6adcab33e2b07ae538108120719be7cc1e",
+        "status": "success",
+        "gasUsed": "254714",
+        "block": "11115555",
+        "intent": "ConfirmDelivery",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x572df9b1d5a14698447e5b0547bd3c6adcab33e2b07ae538108120719be7cc1e",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "DeliveryConfirmed",
+            "args": {
+              "id": "36",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "podHash": "0xf98a9b1a4cbc43c8be15fddd9bf4a5e6ba408e2d984204b98f244de8b40acff0"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x07c11328b0b0a1c7a909ee6b0038d18a84e032572b9c399608c7bdcbc277aeca",
+        "status": "success",
+        "gasUsed": "217715",
+        "block": "11115560",
+        "intent": "ConfirmByBuyer",
+        "contract": "ObligationRegistry",
+        "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x07c11328b0b0a1c7a909ee6b0038d18a84e032572b9c399608c7bdcbc277aeca",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "BuyerConfirmed",
+            "args": {
+              "id": "36",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "36",
+              "milestone": "3"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "36",
+              "from": "2",
+              "to": "3"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0xf576b4985d6a5f2a19dde41d83b924f6e578c1c80a0f13361da1de55155e34a8",
+        "status": "success",
+        "gasUsed": "391193",
+        "block": "11115566",
+        "intent": "PostOffer",
+        "contract": "OfferBook",
+        "signer": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xf576b4985d6a5f2a19dde41d83b924f6e578c1c80a0f13361da1de55155e34a8",
+        "events": [
+          {
+            "contract": "OfferBook",
+            "event": "OfferPosted",
+            "args": {
+              "obligationId": "36",
+              "offerId": "24",
+              "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+              "sealedOfferHash": "0x8bc85897cd32be3d39e67ce68523acb40a2c2cd50f8824fa1ecedd3c63cad5dc",
+              "termsHash": "0x9f11bcac40f0448e81dd7a0c00e82ca82b0470fa57321af0adee9caabd537a3c"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x90bd78ff75ffece87724ab6c9683ba135b7b3b3c361406020d81dbddac58805f",
+        "status": "success",
+        "gasUsed": "344800",
+        "block": "11115572",
+        "intent": "AcceptOffer",
+        "contract": "OfferBook",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x90bd78ff75ffece87724ab6c9683ba135b7b3b3c361406020d81dbddac58805f",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "36",
+              "from": "3",
+              "to": "4"
+            }
+          },
+          {
+            "contract": "OfferBook",
+            "event": "OfferAccepted",
+            "args": {
+              "obligationId": "36",
+              "offerId": "24",
+              "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+              "termsHash": "0x9f11bcac40f0448e81dd7a0c00e82ca82b0470fa57321af0adee9caabd537a3c",
+              "rateBps": "8000",
+              "feeBps": "200",
+              "maxAmount": "80000000000"
+            }
+          }
+        ]
+      },
+      {
+        "txHash": "0x361cca4ed459aea3dce1de8d8aef2ce4b9449136dcc3116cbe1f9c4761ab4c70",
+        "status": "success",
+        "gasUsed": "45935",
+        "block": "11115580"
+      },
+      {
+        "txHash": "0x06cb9d876151b6cefc098222827882f9a8640a850916f15b0ea0c597cf6beccc",
+        "status": "success",
+        "gasUsed": "79896",
+        "block": "11115583"
+      },
+      {
+        "http": 200,
+        "txHash": "0xa5947161fc8ac6a7d8de2a37a3e4a8805d03c47f3c036efcaa17b5e45b1692d5",
+        "status": "success",
+        "gasUsed": "497054",
+        "block": "11115586",
+        "intent": "Draw",
+        "contract": "CollateralController",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xa5947161fc8ac6a7d8de2a37a3e4a8805d03c47f3c036efcaa17b5e45b1692d5",
+        "events": [
+          {
+            "contract": "CollateralController",
+            "event": "Advanced",
+            "args": {
+              "obligationId": "36",
+              "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+              "amount": "80000000000"
+            }
+          },
+          {
+            "contract": "CollateralController",
+            "event": "Drawn",
+            "args": {
+              "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+              "amount": "80000000000",
+              "to": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+              "limitAfter": "0"
+            }
+          },
+          {
+            "contract": "HarbrTestUSD",
+            "event": "Transfer",
+            "args": {
+              "from": "0x68a1605552F74B88BbBB49069d3B17EA8942cA72",
+              "to": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+              "value": "80000000000"
+            }
+          }
+        ]
+      }
+    ],
+    "pod": {
+      "id": "0xf98a9b1a4cbc43c8be15fddd9bf4a5e6ba408e2d984204b98f244de8b40acff0",
+      "purpose": "harbr/pod",
+      "sender": "CARRIER",
+      "senderAddress": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+      "recipients": [
+        "SUPPLIER_B",
+        "BUYER"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 10839,
+      "envelopeBytes": 3576
+    },
+    "note": {
+      "id": "0x726679b6a2feae0552c816f21222cad06d4aae7a9456c3af28213d15f51fe3ed",
+      "purpose": "harbr/credit-note",
+      "sender": "SUPPLIER_B",
+      "senderAddress": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+      "recipients": [
+        "BUYER",
+        "FIN_A",
+        "AUDITOR"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 12481,
+      "envelopeBytes": 5210
+    },
+    "delivered": {
+      "http": 200,
+      "txHash": "0x572df9b1d5a14698447e5b0547bd3c6adcab33e2b07ae538108120719be7cc1e",
+      "status": "success",
+      "gasUsed": "254714",
+      "block": "11115555",
+      "intent": "ConfirmDelivery",
+      "contract": "ObligationRegistry",
+      "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x572df9b1d5a14698447e5b0547bd3c6adcab33e2b07ae538108120719be7cc1e",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "DeliveryConfirmed",
+          "args": {
+            "id": "36",
+            "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+            "podHash": "0xf98a9b1a4cbc43c8be15fddd9bf4a5e6ba408e2d984204b98f244de8b40acff0"
+          }
+        }
+      ]
+    },
+    "credit": {
+      "http": 200,
+      "txHash": "0xf098731bf9305caf1d6b1a2c6a972c0585cbfc9378f77b60f9cdd3b2cdf49505",
+      "status": "success",
+      "gasUsed": "547819",
+      "block": "11115594",
+      "intent": "IssueCreditNote",
+      "contract": "ObligationRegistry",
+      "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xf098731bf9305caf1d6b1a2c6a972c0585cbfc9378f77b60f9cdd3b2cdf49505",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "CreditNoteIssued",
+          "args": {
+            "id": "36",
+            "amount": "10000000000",
+            "newFace": "90000000000",
+            "reasonHash": "0x726679b6a2feae0552c816f21222cad06d4aae7a9456c3af28213d15f51fe3ed"
+          }
+        },
+        {
+          "contract": "CollateralController",
+          "event": "MarginShortfall",
+          "args": {
+            "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+            "amount": "8000000000"
+          }
+        }
+      ]
+    },
+    "shortfall": "8000000000",
+    "faceAfter": "90000000000",
+    "limitAfter": "0",
+    "blocked": {
+      "http": 200,
+      "txHash": "0x527854c3deced9b1b49233fab074d59ddbc8e34fac01e6e15aa8625db332eb5d",
+      "status": "reverted",
+      "gasUsed": "350000",
+      "block": "11115599",
+      "intent": "Draw",
+      "contract": "CollateralController",
+      "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+      "simulated": "reverted",
+      "decodedError": "OverLimit(1, 0)",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x527854c3deced9b1b49233fab074d59ddbc8e34fac01e6e15aa8625db332eb5d"
+    }
+  },
+  "scenario15": {
+    "obligationId": "37",
+    "setup": [
+      {
+        "http": 200,
+        "txHash": "0xdb4ddd337e63ab3acc23dc01f955ebd97b4364ca55bc138b9d27763ee806ff46",
+        "status": "success",
+        "gasUsed": "438083",
+        "block": "11115617",
+        "intent": "RegisterObligation",
+        "contract": "ObligationRegistry",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xdb4ddd337e63ab3acc23dc01f955ebd97b4364ca55bc138b9d27763ee806ff46",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "37",
+              "fingerprint": "0xc5988baf9630364669e106ec607e583491f0770be3e167a8322f13eabdd874e5",
+              "exporter": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "100000000000",
+              "docHash": "0x44db202a6b59f1920586f788437e87412026861ed1a20248b4644f6eb5b6e4e1"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "37",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0xc05f728f71c6414d9a428e26f6a9c06e46c6e897e212fa296c7a3ffab7ab9259",
+        "status": "success",
+        "gasUsed": "238695",
+        "block": "11115624",
+        "intent": "ConfirmShipment",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xc05f728f71c6414d9a428e26f6a9c06e46c6e897e212fa296c7a3ffab7ab9259",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ShipmentConfirmed",
+            "args": {
+              "id": "37",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "blHash": "0x5dd1fe28276fdd914dd1aafdf748f3565d30dfd8628f3c4b104b2abc1bc4a8f8"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "37",
+              "milestone": "2"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "37",
+              "from": "1",
+              "to": "2"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0xd87710c081f45ef5a32e03d5d90613315d20e1e94c3d05b7157838589cfd9502",
+        "status": "success",
+        "gasUsed": "217871",
+        "block": "11115637",
+        "intent": "ConfirmByBuyer",
+        "contract": "ObligationRegistry",
+        "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xd87710c081f45ef5a32e03d5d90613315d20e1e94c3d05b7157838589cfd9502",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "BuyerConfirmed",
+            "args": {
+              "id": "37",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "37",
+              "milestone": "3"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "37",
+              "from": "2",
+              "to": "3"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x2a322be83526ece79ad1351c0755cc8f456ac01a8775025c3b1fda265e81e558",
+        "status": "success",
+        "gasUsed": "391133",
+        "block": "11115644",
+        "intent": "PostOffer",
+        "contract": "OfferBook",
+        "signer": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x2a322be83526ece79ad1351c0755cc8f456ac01a8775025c3b1fda265e81e558",
+        "events": [
+          {
+            "contract": "OfferBook",
+            "event": "OfferPosted",
+            "args": {
+              "obligationId": "37",
+              "offerId": "25",
+              "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+              "sealedOfferHash": "0xcdc002a81d5a1df497c7b36b148dd8cdae84971432700e9ee4aca614e40c475f",
+              "termsHash": "0xae31e7246a1d4a7763835ee702aed7f744a1a103981d898cbbc0ac4430312afa"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x067316a0618aaa1c7fa9ab3216345f7820b6620ddf9fcad99df6e2e6aaf57804",
+        "status": "success",
+        "gasUsed": "344824",
+        "block": "11115649",
+        "intent": "AcceptOffer",
+        "contract": "OfferBook",
+        "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x067316a0618aaa1c7fa9ab3216345f7820b6620ddf9fcad99df6e2e6aaf57804",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "37",
+              "from": "3",
+              "to": "4"
+            }
+          },
+          {
+            "contract": "OfferBook",
+            "event": "OfferAccepted",
+            "args": {
+              "obligationId": "37",
+              "offerId": "25",
+              "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+              "termsHash": "0xae31e7246a1d4a7763835ee702aed7f744a1a103981d898cbbc0ac4430312afa",
+              "rateBps": "8000",
+              "feeBps": "200",
+              "maxAmount": "80000000000"
+            }
+          }
+        ]
+      }
+    ],
+    "evidence": {
+      "id": "0x7b4580cd1570ed75f1b87d16a3897695abeb4f0473a743ff292b1d2b30f25bcb",
+      "purpose": "harbr/dispute-evidence",
+      "sender": "BUYER",
+      "senderAddress": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+      "recipients": [
+        "SUPPLIER_B",
+        "FIN_A",
+        "AUDITOR"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 12491,
+      "envelopeBytes": 5215
+    },
+    "resolution": {
+      "id": "0xaa2464b22c847c04aa6db47643fe30071364ecaae0b393469885ff3eee82a243",
+      "purpose": "harbr/dispute-resolution",
+      "sender": "SUPPLIER_B",
+      "senderAddress": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+      "recipients": [
+        "BUYER",
+        "FIN_A",
+        "AUDITOR"
+      ],
+      "mode": "hybrid",
+      "containerBytes": 12489,
+      "envelopeBytes": 5211
+    },
+    "opened": {
+      "http": 200,
+      "txHash": "0x2f04df11d6d79abda6468a33d9497ee4fdba0e67e106c97e7261b1300ef02aa1",
+      "status": "success",
+      "gasUsed": "291021",
+      "block": "11115658",
+      "intent": "MarkDisputed",
+      "contract": "ObligationRegistry",
+      "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x2f04df11d6d79abda6468a33d9497ee4fdba0e67e106c97e7261b1300ef02aa1",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "StatusChanged",
+          "args": {
+            "id": "37",
+            "from": "4",
+            "to": "6"
+          }
+        },
+        {
+          "contract": "ObligationRegistry",
+          "event": "Disputed",
+          "args": {
+            "id": "37",
+            "party": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+            "reasonHash": "0x7b4580cd1570ed75f1b87d16a3897695abeb4f0473a743ff292b1d2b30f25bcb"
+          }
+        },
+        {
+          "contract": "CreditHistory",
+          "event": "DisputeRecorded",
+          "args": {
+            "party": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+            "obligationId": "37"
+          }
+        },
+        {
+          "contract": "CreditHistory",
+          "event": "DisputeRecorded",
+          "args": {
+            "party": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+            "obligationId": "37"
+          }
+        }
+      ]
+    },
+    "resolved": {
+      "http": 200,
+      "txHash": "0x8b6a77d1c86581d3a92df365f763d4f7097b9634dcc482a0146c3d2dc3ded95b",
+      "status": "success",
+      "gasUsed": "555601",
+      "block": "11115667",
+      "intent": "ResolveDispute",
+      "contract": "ObligationRegistry",
+      "signer": "0x85338f4cacE0e3E655091952C245795DABfd42C0",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x8b6a77d1c86581d3a92df365f763d4f7097b9634dcc482a0146c3d2dc3ded95b",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "StatusChanged",
+          "args": {
+            "id": "37",
+            "from": "6",
+            "to": "4"
+          }
+        },
+        {
+          "contract": "ObligationRegistry",
+          "event": "DisputeResolved",
+          "args": {
+            "id": "37",
+            "outcome": "1",
+            "amountAdjust": "5000000000",
+            "newFace": "95000000000",
+            "resolutionHash": "0xaa2464b22c847c04aa6db47643fe30071364ecaae0b393469885ff3eee82a243"
+          }
+        }
+      ]
+    },
+    "limitBefore": "80000000000",
+    "limitDisputed": "0",
+    "limitAfter": "76000000000",
+    "statusAfter": "Financed",
+    "faceAfter": "95000000000"
+  },
+  "scenario16": {
+    "obligationId": "38",
+    "setup": [
+      {
+        "http": 200,
+        "txHash": "0x6c1da93590e14817b64935fd612712e36d924b9ba53754ab7e50f735867bcb8c",
+        "status": "success",
+        "gasUsed": "437879",
+        "block": "11115688",
+        "intent": "RegisterObligation",
+        "contract": "ObligationRegistry",
+        "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x6c1da93590e14817b64935fd612712e36d924b9ba53754ab7e50f735867bcb8c",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "38",
+              "fingerprint": "0x0b964c4844ac6192eee76c18c8ea6521a75c5a195c9273bb07446e3a3f0bf951",
+              "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "100000000000",
+              "docHash": "0x1784d1307b3d877528f788beced7f6e7ad5a49f017d87788aca55772957465ef"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "38",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x3d8a9812a915cd19e02b5ed1438debebd71998a4112ec0c9f4e943ded6bc4cde",
+        "status": "success",
+        "gasUsed": "238911",
+        "block": "11115695",
+        "intent": "ConfirmShipment",
+        "contract": "ObligationRegistry",
+        "signer": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x3d8a9812a915cd19e02b5ed1438debebd71998a4112ec0c9f4e943ded6bc4cde",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ShipmentConfirmed",
+            "args": {
+              "id": "38",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "blHash": "0x536f3dece05d54b5e4140a8976b6cf5e57284220a4e8810d3edc158c309c84c1"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "38",
+              "milestone": "2"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "38",
+              "from": "1",
+              "to": "2"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x1a28b3701fe1cf7eb68da520f4bb0f4c9128cdcc2de338febb78f0e8ae35de4c",
+        "status": "success",
+        "gasUsed": "217643",
+        "block": "11115699",
+        "intent": "ConfirmByBuyer",
+        "contract": "ObligationRegistry",
+        "signer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x1a28b3701fe1cf7eb68da520f4bb0f4c9128cdcc2de338febb78f0e8ae35de4c",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "BuyerConfirmed",
+            "args": {
+              "id": "38",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "MilestoneReached",
+            "args": {
+              "id": "38",
+              "milestone": "3"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "38",
+              "from": "2",
+              "to": "3"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x619fbe2d2f6ffa6b882b48030e62e9577a0ddf6c36b2fac915c7352b8f13be1e",
+        "status": "success",
+        "gasUsed": "390941",
+        "block": "11115706",
+        "intent": "PostOffer",
+        "contract": "OfferBook",
+        "signer": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x619fbe2d2f6ffa6b882b48030e62e9577a0ddf6c36b2fac915c7352b8f13be1e",
+        "events": [
+          {
+            "contract": "OfferBook",
+            "event": "OfferPosted",
+            "args": {
+              "obligationId": "38",
+              "offerId": "26",
+              "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+              "sealedOfferHash": "0xff9e4ffda76de40b4c35b2863d67328c3a46d303587cfc9a4c2b824e61cbb45a",
+              "termsHash": "0xce010cc402a8ab577d31a50f08b98297cb8107d2771226943d056a255c9cae6b"
+            }
+          }
+        ]
+      },
+      {
+        "http": 200,
+        "txHash": "0x187da669e165c4ef94400c266da8d74bbfd6079850a182c5bcc9994ccb178b0d",
+        "status": "success",
+        "gasUsed": "373853",
+        "block": "11115713",
+        "intent": "PostOffer",
+        "contract": "OfferBook",
+        "signer": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+        "simulated": "ok",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x187da669e165c4ef94400c266da8d74bbfd6079850a182c5bcc9994ccb178b0d",
+        "events": [
+          {
+            "contract": "OfferBook",
+            "event": "OfferPosted",
+            "args": {
+              "obligationId": "38",
+              "offerId": "27",
+              "financier": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+              "sealedOfferHash": "0xd71e974673e328996f88fd05fac6c292077dd83212443a48f2c94d7a263f7011",
+              "termsHash": "0x383380b951caecfbe11933c2956678d01ca421cf7f44113e6bba94fa742a7a78"
+            }
+          }
+        ]
+      }
+    ],
+    "accept": {
+      "http": 200,
+      "txHash": "0xca231acf2d7f9c3acc2dc4ecf95d67bed8cd1c0a9eff338f1bbe5661eb350397",
+      "status": "success",
+      "gasUsed": "478293",
+      "block": "11115719",
+      "intent": "AcceptSyndicate",
+      "contract": "OfferBook",
+      "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xca231acf2d7f9c3acc2dc4ecf95d67bed8cd1c0a9eff338f1bbe5661eb350397",
+      "events": [
+        {
+          "contract": "ObligationRegistry",
+          "event": "StatusChanged",
+          "args": {
+            "id": "38",
+            "from": "3",
+            "to": "4"
+          }
+        },
+        {
+          "contract": "OfferBook",
+          "event": "SyndicateAccepted",
+          "args": {
+            "obligationId": "38",
+            "revealsHash": "0x589f30d5e501a9c19a2cf0e732f46d71151a9518db5671af679dfa5a8eceea3f",
+            "members": "2",
+            "capRateBps": "8000",
+            "maxAmount": "200000000000"
+          }
+        }
+      ]
+    },
+    "fund": [
+      {
+        "txHash": "0x790c1586235cf8f0d759f77831d499309cfe56100f68f65fa1e3181e16d67b23",
+        "status": "success",
+        "gasUsed": "45935",
+        "block": "11115727"
+      },
+      {
+        "txHash": "0xed2933b8f74ebc33b37b8868674f30e08e465652cc1fcb9545c60fac1b50b3bc",
+        "status": "success",
+        "gasUsed": "79896",
+        "block": "11115757"
+      },
+      {
+        "txHash": "0xf13e4eced9ce5ac176fff64412692aa2427336fcf75dbd308df14bd967f93efb",
+        "status": "success",
+        "gasUsed": "45935",
+        "block": "11115777"
+      },
+      {
+        "txHash": "0x37114ba4ec82b4c947f58d21394e2b0b7b9a54ca734a00a9bd11930f8f7624a3",
+        "status": "success",
+        "gasUsed": "62796",
+        "block": "11115780"
+      }
+    ],
+    "draw": {
+      "http": 200,
+      "txHash": "0xd48c051f8effde339515a08c635aea9fe40381df47479f1138108da417a859b0",
+      "status": "success",
+      "gasUsed": "575246",
+      "block": "11115785",
+      "intent": "Draw",
+      "contract": "CollateralController",
+      "signer": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "simulated": "ok",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xd48c051f8effde339515a08c635aea9fe40381df47479f1138108da417a859b0",
+      "events": [
+        {
+          "contract": "CollateralController",
+          "event": "Advanced",
+          "args": {
+            "obligationId": "38",
+            "financier": "0xabD80d30504d9F22A01684878b52C61e625f28A5",
+            "amount": "36000000000"
+          }
+        },
+        {
+          "contract": "CollateralController",
+          "event": "Advanced",
+          "args": {
+            "obligationId": "38",
+            "financier": "0x535a33E4B5b7836301B476292d4F219df8222d35",
+            "amount": "24000000000"
+          }
+        },
+        {
+          "contract": "CollateralController",
+          "event": "Advanced",
+          "args": {
+            "obligationId": "38",
+            "financier": "0xe93F84F7f6D3212080602d3370B661b273748B26",
+            "amount": "60000000000"
+          }
+        },
+        {
+          "contract": "CollateralController",
+          "event": "Drawn",
+          "args": {
+            "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "amount": "60000000000",
+            "to": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "limitAfter": "20000000000"
+          }
+        },
+        {
+          "contract": "HarbrTestUSD",
+          "event": "Transfer",
+          "args": {
+            "from": "0x68a1605552F74B88BbBB49069d3B17EA8942cA72",
+            "to": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+            "value": "60000000000"
+          }
+        }
+      ]
+    },
+    "drawnA": "36000000000",
+    "drawnB": "24000000000",
+    "pay": {
+      "tx": {
+        "windowTx": "A39AC9559F991139D40775DC05FA58D36DEE955A4F57603634FCE371A79B0A12",
+        "txs": [
+          {
+            "txHash": "0x7ee2741564f3f127060c6791c7799492ffcfd0f12b67c742e885ac87896e0b28",
+            "status": "success",
+            "gasUsed": "45935",
+            "block": "11115797"
+          },
+          {
+            "txHash": "0x15bd627832008672b2cadb90368181035d83dcdfe458fdb1a2828429dfba0b4a",
+            "status": "success",
+            "gasUsed": "312625",
+            "block": "11115800"
+          }
+        ]
+      },
+      "before": {
+        "financier": "733199980000",
+        "exporter": "1255780840000"
+      },
+      "after": {
+        "financier": "769919980000",
+        "exporter": "1294580840000"
+      },
+      "toFinancier": "36720000000",
+      "toExporter": "38800000000"
+    },
+    "toA": "36720000000",
+    "toB": "24480000000",
+    "toExporter": "38800000000"
+  },
+  "checks": [
+    [
+      "1a exporter seals the full invoice in this client (hybrid ML-KEM-1024+X25519) to the buyer; ciphertext to the vault",
+      true,
+      "0x2b19b0a0b889762c498c7e4356e767d73539e9e5e5c92795161d5725ac9f1d22 10019 B → BUYER"
+    ],
+    [
+      "1b RegisterObligation (exporter ML-DSA) lands",
+      true,
+      "success 0x9e41cd8116d75e035425c07da9704537aff7186d7d9828de03c08c0a82c6764c id=27"
+    ],
+    [
+      "1c carrier seals the BL and confirms shipment → Shipped (60% milestone)",
+      true,
+      "0xc174305efe27d78dd214b05308f48e4fd39c822373570acc0b0ee9b73cf446d3 · success 0x17c15bfb33352391ab0cb8bf37d0b127e858e1a0c223f7c4dcafad8c06416863"
+    ],
+    [
+      "1d buyer opens the invoice client-side (signature checked against the exporter's on-chain key)",
+      true,
+      ""
+    ],
+    [
+      "1e buyer accepts (goods received) → Accepted (80% milestone)",
+      true,
+      "success 0x449933955c1be8b3f848cb108544fb0a78828c1eb6a3784ccc2a47272c1e8d72"
+    ],
+    [
+      "T1 disclosure tiers logged on chain: FULL→buyer, SUMMARY→A and B, TOTALS→auditor",
+      true,
+      "0x2563a6149d59956763215141c4c2e22e0c31fc8834554dd10e4b2289420a7aca 0xa7fb8b72f70566fcc81e82e0964cfb678e486b6601d9356451b1183a98d68733 0x2b494561ad3c662a2eb85771b7eafc2fe7f4b973511c5f2048a3e8a4474136bb 0x04b1ab9edbd7e5360ddc7e3d145a02b73eaf6047886f6f3ea163021cf3fff16f"
+    ],
+    [
+      "2a FIN_A opens the summary → reads it",
+      true,
+      "1072 ms"
+    ],
+    [
+      "2a FIN_B opens the summary → reads it",
+      true,
+      "674 ms"
+    ],
+    [
+      "2a FIN_A opens the full invoice → fails",
+      true,
+      "OPEN_FAILED / NOT_A_RECIPIENT"
+    ],
+    [
+      "2a AUDITOR opens the totals → reads it",
+      true,
+      "1082 ms"
+    ],
+    [
+      "2a AUDITOR opens the full invoice → fails",
+      true,
+      "OPEN_FAILED / NOT_A_RECIPIENT"
+    ],
+    [
+      "2a OUTSIDER opens the full invoice → fails",
+      true,
+      "OPEN_FAILED / NOT_A_RECIPIENT"
+    ],
+    [
+      "2a OUTSIDER opens the summary → fails",
+      true,
+      "OPEN_FAILED / NOT_A_RECIPIENT"
+    ],
+    [
+      "K1 the client refuses to seal to a party with no valid key binding (and says why)",
+      true,
+      "refusing to seal to OUTSIDER: no key binding"
+    ],
+    [
+      "3 financier B registers the same invoice → on-chain revert DuplicateFingerprint",
+      true,
+      "reverted 0x5a7b996673edd6f547a7af22497f0b4a2cf45c563ae9960b7d54336ac7c72cce DuplicateFingerprint(0x9eb80d0fa3d72bfd3b48896797c27d83af657d6caaa5711cae3d9e453d8b5b1e, 27)"
+    ],
+    [
+      "3b WEAK CONTROL NaiveInvoiceRegistry: same invoice registered twice and financed by A AND B (all succeed)",
+      true,
+      "ids 9,10 · 0xda82b635e88f282c3c2ae9c7761eeffe20bf782ef3387a4615ab605b91360bcf 0x2d7736b0cc439df96d6716ab9f8ea0737213cb7b2a3cf6ea661e8c1911805649 0x6fd68085cee56e6343b37af56f31871a2fd2b80fdf57f0cb5e0168673a0d5885 0xf029de477e305c96aa32139c65cece6a83955edd7fd9c739d80f6c3e92838111"
+    ],
+    [
+      "4a financiers A and B post sealed offers (terms committed, sealed to the exporter only)",
+      true,
+      "A 0x06e95a0c91ea9f08e156fd363da0c3225851e0a7c851079d9dfe4bc5113a7603 · B 0x4eb1db4bbd9fc84b9e7487784f476741a51f6c3b89d835f22143543a7867470c"
+    ],
+    [
+      "4b exporter opens both offers client-side; terms match the commitments",
+      true,
+      ""
+    ],
+    [
+      "4c financier B cannot read A's sealed offer",
+      true,
+      "OPEN_FAILED / NOT_A_RECIPIENT"
+    ],
+    [
+      "4d exporter accepts A (ML-DSA) → terms hash on chain, status Financed",
+      true,
+      "success 0xcfb053973289ff2f0148806c587c6904189d2c5559c1b65de7c1a3b181e66cf9 termsHash=0x3002d56c959b5b226b471cd0ffcdb028bc4fc2015b376e27ab2a9b59a5f844e7"
+    ],
+    [
+      "4e financier A funds $80,000 from its own account (approve exact + fund)",
+      true,
+      "0xb675aeb8fc0e10d0eada9d7f83b9257d57428588882526a56358646843e9abb5 0x931b74608c0496696fe8c432c98964782a85943a5d023efa8510417ebc7a014b"
+    ],
+    [
+      "T2 exporter seals the FULL pack (invoice + BL) to accepted financier A; logged FULL",
+      true,
+      "0x206c65aaaeeb10bdf1cda30c698d01fc26a0cd9c6c4268bfb0b221cbee712217 · success 0x1cb414e0d90f29d6e646dfe798d6f7e839d3a67a2212c4ec56854b9bfbe2aa95"
+    ],
+    [
+      "2b FIN_A opens the full pack → reads it",
+      true,
+      "1194 ms"
+    ],
+    [
+      "2b FIN_B opens the full pack → fails",
+      true,
+      "OPEN_FAILED / NOT_A_RECIPIENT"
+    ],
+    [
+      "2b OUTSIDER opens the full pack → fails",
+      true,
+      "OPEN_FAILED / NOT_A_RECIPIENT"
+    ],
+    [
+      "T3 auditor requests the full pack (logged), exporter fulfils it once (FULL_ON_REQUEST), auditor opens it",
+      true,
+      "request 0x72811037c2ff135dd6b028ac2b1ceec9e2c315178a5ef1ecdb97f4547d990b94 id=4 · fulfil 0x9c7d59e83378d3da3016ba84a0e3d6951e9b39977c018dc5f8aa798af141ed69"
+    ],
+    [
+      "5a limit at Accepted = $80,000",
+      true,
+      ""
+    ],
+    [
+      "5b draw $30,000 → success",
+      true,
+      "success 0x91d92f05e0c3e842439750b205e470d0c508e7d0bfd64dc4db2c66e88e68fbc0"
+    ],
+    [
+      "5c draw $60,000 → on-chain revert OverLimit($60,000 > $50,000)",
+      true,
+      "reverted 0xe113335a58532886f5aede3560df7b07cb6651e2ef021e1d61c98aba050c791e OverLimit(60000000000, 50000000000)"
+    ],
+    [
+      "6 draw $50,000 → success; limit now $0",
+      true,
+      "success 0x641ff09fadccb7d07fb4de871e432d7f326782fa2d2bde0c705c9b454f890f5b outstanding=$80,000"
+    ],
+    [
+      "7 forged buyer acceptance (signed by the exporter) on a shipped invoice → on-chain revert BadSignature",
+      true,
+      "reverted 0xfd69bd7f7ae9024e501d729d02e8a7ca73f3d63b08a15f1441f16e9a2c5e24c1 BadSignature() (obligation 28)"
+    ],
+    [
+      "8 buyer pays $100,000 → financier $81,600 first, exporter $18,400, status Paid; on-time payment recorded",
+      true,
+      "0x26ca1de039c02dac485c61661d0df29d52cf57a1bf8ae4092450044238fdcd7a 0x3d770b4ec3fc514a06541c707b828060161e93db0564877be74d1664ee410af4 → A +$81,600, exporter +$18,400, Paid, paidOnTime 12"
+    ],
+    [
+      "9a SUPPLIER_B's $100k invoice at Shipped with A's 80% offer → limit $60,000",
+      true,
+      "limit $60,000"
+    ],
+    [
+      "9b draw $65,000 at Shipped → on-chain revert OverLimit($65,000 > $60,000)",
+      true,
+      "reverted 0xca6ef778dd8bbe12c486e6a44d7892c764c3e8216a0cff4fbed9bd3a48923ef6 OverLimit(65000000000, 60000000000)"
+    ],
+    [
+      "9c draw $60,000 → success",
+      true,
+      "success 0x6555ec7423f1a365ecc50ee8633fd52727760bbb14d368362e1a171c62fdabc0"
+    ],
+    [
+      "9d buyer accepts → milestone 80%: $20,000 more headroom",
+      true,
+      "success 0x7399e30064e9e39e3b523322b162146dd3ce52b74286a99c7394b14442a8523c limit $20,000"
+    ],
+    [
+      "9e buyer pays $100,000 → A $61,200 first (60k + 2%), SUPPLIER_B $38,800",
+      true,
+      "0xbbaafb3f1b9adcf7550e099f62c8e404fc88c8a34fd074c8390b22c8333dd1f1 0x1a0cba1e4cf6717c0cf78175d31a3ef9f9fdbf721f256947df523a9de191730c"
+    ],
+    [
+      "10b exporter is Tier 1 (≥3 on time, no defaults): Accepted $100k with a 90% offer → limit +$85,000 (80% + 5%, capped at 85%)",
+      true,
+      "record 12 on time / 0 defaults · rate 8500 · +$85,000"
+    ],
+    [
+      "10c exporter seals its history pack to Financier B and logs consent (HistoryShared)",
+      true,
+      "success 0xc3c970d6037d4fe62aeb263d89650be8c6bba8b8150e3df81ce62789a2dad94d"
+    ],
+    [
+      "10d buyer pays the Tier-1 invoice (nothing drawn → all to the exporter)",
+      true,
+      "0x91a92069c2e23e78ff4e905c8f3cd9705cd2e756c6d64c52d2fe4b0d4c833623 0x5907fd8593a53fa85596ba57fc5cbfe8b6dff7c85daaf13ee25540ed2bd372a2"
+    ],
+    [
+      "11a buyer + financier A create the program (both ML-DSA signatures, terms sealed)",
+      true,
+      "success 0xc5c03b94f3d2816daabadcef24753a2ac1635b08cec6042cc0dcdbdde229ce44 terms 0xca91bf3ffeb7119230e42f3dc707a758c9eaaec1be623163d17708aa776cb227"
+    ],
+    [
+      "11b buyer approves 3 invoices from 2 suppliers in ONE signed transaction",
+      true,
+      "success 0xb1f5c19c5ddfe731408647dbf6edb2476ac7143c04302ab60c59dfd3bc162e22 ids 31,32,33"
+    ],
+    [
+      "11c supplier A takes early payment on $50,000 due in 60 days at 9% → receives $49,260.28 (discount $739.72)",
+      true,
+      "success 0x4687a7c785216d977efb861d45fb413d53a57c9148c0b90844102abeafd07ef3 days 60 · received $49,260.28 · vs standalone 18% discount $1,479.45"
+    ],
+    [
+      "11d buyer pays at maturity: Financier A repaid the full $50,000 face; other payables go to their suppliers",
+      true,
+      "0x77f4f3c08a982004a48f5ad687ce0c03dd55cefae9eba0abfd7d7b66d28ff901 0x575959036c0753da6ef5c2b92a2a088907af8c1305058f7108023869abe56a9c | 0x956e8039bf947f89f6a8947c6b4b02be9155029448ce45cf91bae34e796a43fa 0x0348e0b8fe3909f0e50d8d8616fec9b34fe1eb0b98a6c1b66fcd4a483b58e288 | 0x5ec3899ade7803ff7b962ce44a1a8dd33f0f69e70fa062c54f68c6764e43c7d7 0x7ae520fb69f7253bee30391c7fa9e556957f6d4ff0ea75cb622037bcabed7d02"
+    ],
+    [
+      "12a A deposits $100,000 and B $50,000 into the Asset Kit ERC-4626 pool (shares 2:1)",
+      true,
+      "0x62fb680dce5ffc538407710628dff62580988f6d1416dd1d73be57b7ea5b89a2 0x05825d6dbc5897d08e9a3872db9a4c4a75a50e3efbc8837bea99d616ae3aa5d3 0xf2b9ff3a36e8e510a2b3edb92aa78ddf3df147df6193f510659cd42a2904db32 0xf1f240b4673de50bf45d7754a951de8463f589dccba62080387aa2bbdf4defdb"
+    ],
+    [
+      "12b the pool funds SUPPLIER_B's $50,000 draw (pool offer signed by the pool manager)",
+      true,
+      "success 0x3e9d4512fc61f973afcac9984d483f5e4449b3a19860bd1bbf4ee8301d15670d"
+    ],
+    [
+      "12c repayment with the $1,000 fee: pool +$1,000 (holds $151,000 from $150,000)",
+      true,
+      "0xbcebf3cfd738cd30c4036a4b5b7076c9bbefbc8798716c94c02dacb1e1c02a7c 0xe97e00f376abfbe273fbe61f3721f92ac566b49ebda55379249ce69fca5604bd totalAssets $151,000.01"
+    ],
+    [
+      "12d A redeems $100,666.66 and B $50,333.33 (rounded down; dust stays)",
+      true,
+      "A $100,666.66 · B $50,333.33 · 0xe9a2c7184f670379fb3c491de7df8de14d6957d5b94017c6b92cdfe9d9e6847d 0x216f29823c56033f8aa7767637c2df85505fd87d3e37ad854622f91b0ba9e718"
+    ],
+    [
+      "13a committee (AUDITOR + FIN_B, 2 of 3 ML-DSA) lowers the per-buyer limit to $40,000",
+      true,
+      "success 0xb07090910828386b33603ecda136452acadbaa5cd7a36bcb84cfd461813d0308"
+    ],
+    [
+      "13b pool-backed $50,000 draw → on-chain revert ExposureLimit(buyer, $50,000, $40,000)",
+      true,
+      "reverted 0x7485c864aa9b5cc488153b0e9f840f0ac7cbcb168fb6b3af5d098d2d4323ca98 ExposureLimit(0x6275796572000000000000000000000000000000000000000000000000000000, 50000000000, 40000000000)"
+    ],
+    [
+      "13c committee restores the limit; the buyer pays the invoice (clean-up)",
+      true,
+      "success 0xe2365bda780ac9fbfcbe06b672b0c085234858d9113484a68448e462772ac561 · 0xc0ac4a56d4e1100dc382616edbe23636dd29709d9f9b77e6283fe1d953aa59fc 0x837fdfa4ed06a96fb2e2a3b501a87f007a1860c6fb5a1b7eefa1f222f7a9924f"
+    ],
+    [
+      "14a carrier confirms DELIVERY (sealed proof of delivery, carrier ML-DSA)",
+      true,
+      "success 0x572df9b1d5a14698447e5b0547bd3c6adcab33e2b07ae538108120719be7cc1e pod 0xf98a9b1a4cbc43c8be15fddd9bf4a5e6ba408e2d984204b98f244de8b40acff0"
+    ],
+    [
+      "14b seller AND buyer sign a $10,000 credit note → face $90,000, MarginShortfall($8,000)",
+      true,
+      "success 0xf098731bf9305caf1d6b1a2c6a972c0585cbfc9378f77b60f9cdd3b2cdf49505 shortfall $8,000 · limit $0"
+    ],
+    [
+      "14c new draws blocked until cured: $1 → on-chain revert OverLimit(1, 0)",
+      true,
+      "reverted 0x527854c3deced9b1b49233fab074d59ddbc8e34fac01e6e15aa8625db332eb5d OverLimit(1, 0)"
+    ],
+    [
+      "14d buyer pays the reduced face $90,000",
+      true,
+      "0xf91e4cb610a061d13f0d6682f53af9e4755c5a4b1f06521e60176eda094ebd2e 0x3c284f83fbd82f72c083fe8320f9286161c770a77a61d49aca5247e73fe8075a"
+    ],
+    [
+      "15a buyer opens a dispute; evidence sealed to supplier, financier A and auditor; the obligation leaves the limit",
+      true,
+      "success 0x2f04df11d6d79abda6468a33d9497ee4fdba0e67e106c97e7261b1300ef02aa1 evidence 0x7b4580cd1570ed75f1b87d16a3897695abeb4f0473a743ff292b1d2b30f25bcb"
+    ],
+    [
+      "15b auditor opens the sealed evidence; the outsider cannot",
+      true,
+      "OPEN_FAILED / NOT_A_RECIPIENT"
+    ],
+    [
+      "15c seller AND buyer resolve: resume with a $5,000 adjustment → Financed, face $95,000, limit $76,000",
+      true,
+      "success 0x8b6a77d1c86581d3a92df365f763d4f7097b9634dcc482a0146c3d2dc3ded95b"
+    ],
+    [
+      "15d buyer pays $95,000 (clean-up)",
+      true,
+      "0x01945894c5ed383936c9b5bf1bd5a87514721f70df50531cfeff00a960799315 0x5025170c6d3c712876647a55b96df3952c2177c6fa0a19f4c0785df45e67ba8d"
+    ],
+    [
+      "16a exporter accepts A and B as a 60/40 syndicate in one ML-DSA-signed transaction",
+      true,
+      "success 0xca231acf2d7f9c3acc2dc4ecf95d67bed8cd1c0a9eff338f1bbe5661eb350397"
+    ],
+    [
+      "16b $60,000 draw: A funds $36,000, B $24,000",
+      true,
+      "success 0xd48c051f8effde339515a08c635aea9fe40381df47479f1138108da417a859b0"
+    ],
+    [
+      "16c buyer pays $100,000: A $36,720, B $24,480 (2% fee, pro rata), exporter $38,800",
+      true,
+      "0x7ee2741564f3f127060c6791c7799492ffcfd0f12b67c742e885ac87896e0b28 0x15bd627832008672b2cadb90368181035d83dcdfe458fdb1a2828429dfba0b4a"
+    ],
+    [
+      "run completed without an exception",
+      false,
+      "Error: vault refused: NOT_QORESEAL_ENVELOPE\n    at upload (C:\\Qore harbr\\packages\\demo\\dist\\epochs.js:16:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async Module.scenario17 (C:\\Qore harbr\\packages\\demo\\dist\\epochs.js:43:23)\n    at async <anonymous> (C:\\Qore harbr\\scripts\\demo.ts:270:17)"
+    ]
+  ],
+  "finishedAt": "2026-12-02T00:02:13.012Z"
+}

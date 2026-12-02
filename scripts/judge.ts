@@ -18,13 +18,16 @@ const runsDir = resolve(ROOT, "deployments/demo-runs");
 const runFile = process.env.RUN
   ? `${process.env.RUN}.json`
   : readdirSync(runsDir).filter((f) => f.endsWith(".json") && !f.includes("-ui")).map((f) => ({ f, t: statSync(resolve(runsDir, f)).mtimeMs }))
-      .filter(({ f }) => { const j = JSON.parse(readFileSync(resolve(runsDir, f), "utf8")); return j.version === "v2" && j.pay && j.scenario16 && j.scenario18; })
+      .filter(({ f }) => { const j = JSON.parse(readFileSync(resolve(runsDir, f), "utf8")); return j.version === "v2" && j.pay && j.scenario16; })
       .sort((a, b) => b.t - a.t)[0]?.f;
-if (!runFile) throw new Error("no complete v3 demo run (scenarios 1-16 and 18) in deployments/demo-runs");
+if (!runFile) throw new Error("no complete v3 demo run (scenarios 1-16) in deployments/demo-runs");
 const run = JSON.parse(readFileSync(resolve(runsDir, runFile), "utf8"));
 // scenario 17 (auditor epoch keys) may come from its own run (demo.ts --only=17)
 const epochRun = run.scenario17 ? run : readdirSync(runsDir).filter((f) => f.endsWith(".json")).map((f) => ({ f, t: statSync(resolve(runsDir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(runsDir, f), "utf8")) }))
   .filter(({ j }) => j.scenario17).sort((a, b) => b.t - a.t)[0]?.j;
+// scenario 18 (ERC-3643) may come from its own run (demo.ts --only=18)
+const tokenRun = run.scenario18 ? run : readdirSync(runsDir).filter((f) => f.endsWith(".json")).map((f) => ({ t: statSync(resolve(runsDir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(runsDir, f), "utf8")) }))
+  .filter(({ j }) => j.scenario18).sort((a, b) => b.t - a.t)[0]?.j;
 const USD = 1_000_000n;
 
 let pass = 0, fail = 0;
@@ -106,8 +109,8 @@ await revertProof("Shipped milestone: $65,000 refused, OverLimit($65,000 > $60,0
 await revertProof("pool pull above the buyer exposure limit refused: ExposureLimit(buyer)", run.scenario13?.refused?.txHash, (e) => e.startsWith(`ExposureLimit(0x${Buffer.from("buyer").toString("hex")}`));
 
 await revertProof("credit-note margin shortfall blocks new draws: OverLimit($0.000001 > $0)", run.scenario14?.blocked?.txHash, (e) => e === "OverLimit(1, 0)");
-await revertProof("ERC-3643 agent: forged second ML-DSA signature refused: BadSignature", run.scenario18?.forged?.txHash, (e) => e === "BadSignature()");
-await revertProof("ERC-3643 compliance: transfer to a holder with no PQ key or identity refused", run.scenario18?.refused?.txHash, () => true);
+await revertProof("ERC-3643 agent: forged second ML-DSA signature refused: BadSignature", tokenRun?.scenario18?.forged?.txHash, (e) => e === "BadSignature()");
+await revertProof("ERC-3643 compliance: transfer to a holder with no PQ key or identity refused", tokenRun?.scenario18?.refused?.txHash, () => true);
 
 // 4 ─ money results from receipts
 await safe("waterfall", async () => {
@@ -150,7 +153,7 @@ await safe("syndicate", async () => {
   check("60/40 split lending: lockbox pays A $36,720 and B $24,480 pro rata (MemberPaid events)", amounts.length === 2 && amounts[0] === 36_720n * USD && amounts[1] === 24_480n * USD, amounts.map(String).join(", "));
 });
 await safe("participation token", async () => {
-  const p = run.scenario18;
+  const p = tokenRun.scenario18;
   const erc20 = [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] }] as const;
   const bal = (a: Hex) => pub.readContract({ address: p.token, abi: erc20, functionName: "balanceOf", args: [a] });
   const [a, b] = await Promise.all([bal(getAddress(d.roles.FIN_A.evm)), bal(getAddress(d.roles.FIN_B.evm))]);

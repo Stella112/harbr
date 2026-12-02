@@ -91,10 +91,12 @@ export async function runParticipation(obligationId: string, run: string, financ
     if (forgeB) {
       r = await sendRaw(relayer, agent.address, call, 700_000n); // mined as a revert (no simulation)
       try {
-        await pub.call({ account: relayer.evm, to: agent.address, data: call });
+        // replay on the state just before the mined revert (as the judge does); the latest state can fail for other reasons
+        const rc = await pub.getTransactionReceipt({ hash: r.txHash });
+        await pub.call({ account: relayer.evm, to: agent.address, data: call, gas: 700_000n, blockNumber: rc.blockNumber - 1n });
       } catch (e: any) {
         try {
-          r.decodedError = decodeErrorResult({ abi: Agent.abi, data: e?.cause?.data ?? e?.data }).errorName + "()";
+          r.decodedError = decodeErrorResult({ abi: Agent.abi, data: e?.cause?.data ?? e?.data ?? e?.cause?.cause?.data }).errorName + "()";
         } catch {
           r.decodedError = "revert";
         }

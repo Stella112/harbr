@@ -29,7 +29,7 @@ Built for the QoreChain Developer Fest "Build Before Q-Day" (Encrypted Apps). **
 ```bash
 git clone --recurse-submodules https://github.com/Stella112/harbr && cd harbr
 pnpm install && pnpm --filter "./packages/*" build
-VAULT_URL=https://56.125.248.192.sslip.io/vault npm run judge   # 16 checks → "16/16 PASS"
+VAULT_URL=https://56.125.248.192.sslip.io/vault npm run judge   # 24 checks → "24/24 PASS"
 ```
 
 It re-proves each on-chain refusal by replaying the recorded transaction with `eth_call` at the block before it was mined. It also shows that a freshly generated key cannot open the sealed packs in the vault.
@@ -132,7 +132,7 @@ All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYME
 - **Tests and checks:**
   - `forge test` 153 green (contracts) and 7 (erc3643);
   - TypeScript 92 tests: pq 19, seal 19, chain 22, vault 11, relayer 21;
-  - judge kit;
+  - judge kit 24/24 PASS against the live chain;
   - CI on every push;
   - QoreScan CBOM ([cbom.json](cbom.json)).
 - **Contract Auditor runs** ([docs/AUDIT.md](docs/AUDIT.md), [docs/audit](docs/audit)).

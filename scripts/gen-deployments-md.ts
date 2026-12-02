@@ -52,7 +52,7 @@ ${roles}
 SUPPLIER_B (v2, fictional Nigerian supplier): funded 8 QOR from RELAYER (Cosmos tx \`30525B88ED48528C00FB174DCEF7AE82E324EACCFFAEDFF634FFD370D8DC31A8\`), ML-DSA-87 registered (\`E82BA1BD3494A622A79F669CF2CE24478B2B06A756EC9403A73B09755E8D4378\`), ML-KEM-1024 registered (\`C3723EADB03B82CE410D71C75A248A3DC1762DF3FDFB5AE9FBCDB8642A820B34\`).
 OUTSIDER \`0x104456304833B21508815998df2f8A35d0C7E888\` deliberately has no keys.
 
-## v3 demo run ${ev.run} — ${ev.checks.filter((x: any) => x.ok).length}/${ev.checks.length} checks passed (\`deployments/demo-runs/${ev.run}.json\`)
+## v3 demo runs ${ev.runs?.main} (1–16), ${ev.runs?.epochKeys} (17), ${ev.runs?.participation} (18) — ${ev.checks.filter((x: any) => x.ok).length}/${ev.checks.length} checks passed (\`deployments/demo-runs/\`)
 
 | # | Scenario | Transactions | Expected |
 |---|---|---|---|

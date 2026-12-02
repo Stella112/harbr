@@ -1,0 +1,115 @@
+{
+  "run": "3PN53",
+  "startedAt": "2026-12-02T00:13:54.022Z",
+  "version": "v2",
+  "scenario18": {
+    "token": "0xdF52d1989E977896b6Ab9fa542AB7b73B7Fcd4eA",
+    "identityRegistry": "0x7807055ed0C9B1dC881D716c5596ca78368490FB",
+    "agent": "0x2a4fAfF32F64304bf64417a16F55d097a8e9f9a0",
+    "name": "HARBR receivable #27 participation",
+    "steps": [
+      {
+        "label": "window (unscoped, operator)",
+        "txHash": "D7AF9ABDF89CF47B3928695622AA469EBE2D7CD17D4D14A4CCB5A4DF7B46AC95",
+        "status": "success"
+      },
+      {
+        "label": "deploy MultisigAgent (2-of-3 ML-DSA)",
+        "txHash": "0xfa395ff1fd1ee5f711e2a0df3728d8543745c6a774fda131fff6e749e5e3f852",
+        "status": "success"
+      },
+      {
+        "label": "deployTREXSuite",
+        "txHash": "0x97108ef92bba7bba033ef2ebb288cfb7e8a0498c96b6920e5f0ab92155905cbd",
+        "status": "success"
+      },
+      {
+        "label": "agent.wire(token, identityRegistry)",
+        "txHash": "0x8c954de0789281f28f4b52cdc2581cd6224d935d9471d8e922cf7acae44a211b",
+        "status": "success"
+      },
+      {
+        "label": "createIdentity FIN_A",
+        "txHash": "0xa592fdf26a8eeaeae929c6f949f1afdb27e5bef6c3825828e2267712810e3ed6",
+        "status": "success"
+      },
+      {
+        "label": "createIdentity FIN_B",
+        "txHash": "0xe050b16e264f5d33bac223169562f2da77dd14e884d30d063e874787d8b92e61",
+        "status": "success"
+      },
+      {
+        "label": "register FIN_A identity (AUDITOR + FIN_B)",
+        "txHash": "0xc7e14bee2ba208469aa0e7229dfc30ad73f4fefd20b0a91420e2daff51441bb6",
+        "status": "success"
+      },
+      {
+        "label": "register FIN_B identity (AUDITOR + FIN_A)",
+        "txHash": "0x086d78b2d3c0bcd37c25af1690d0311adbb874e1bb08be64155edce993dd7c17",
+        "status": "success"
+      },
+      {
+        "label": "unpause token (AUDITOR + FIN_A)",
+        "txHash": "0x064386537a3566b9c7594a3128d1525baecad3e5a8e334dcec8edd5d33221a47",
+        "status": "success"
+      },
+      {
+        "label": "mint 80000 units to FIN_A (AUDITOR + FIN_B)",
+        "txHash": "0x73f60b332adf7882815eaa364fedf5ec38c7542e4c9b59a6c9841d8668f11db7",
+        "status": "success"
+      },
+      {
+        "label": "forced transfer 30,000 FIN_A → FIN_B (AUDITOR + FIN_A)",
+        "txHash": "0xcbfcd8eef2177faf461616c0139bcc4d4c58c1ac399e80922998186538b4d288",
+        "status": "success"
+      },
+      {
+        "label": "FORGED: mint to OUTSIDER, FIN_B named but OUTSIDER signs",
+        "txHash": "0x40490d027e9b97137de5cb1fb790bc98db0d5b88f2d21ae03ebe8161787e2619",
+        "status": "reverted",
+        "decodedError": "revert"
+      },
+      {
+        "label": "FIN_A transfers 1 unit to OUTSIDER (compliance)",
+        "txHash": "0x770e9dd019bb3707b0fe8a4e7b7876027c3cabbe863fcff673060f424df327e5",
+        "status": "reverted"
+      }
+    ],
+    "balances": {
+      "FIN_A": "50000",
+      "FIN_B": "30000",
+      "OUTSIDER": "0"
+    },
+    "forged": {
+      "txHash": "0x40490d027e9b97137de5cb1fb790bc98db0d5b88f2d21ae03ebe8161787e2619",
+      "status": "reverted",
+      "gasUsed": "373774",
+      "block": "11116357",
+      "decodedError": "revert"
+    },
+    "refused": {
+      "txHash": "0x770e9dd019bb3707b0fe8a4e7b7876027c3cabbe863fcff673060f424df327e5",
+      "status": "reverted",
+      "gasUsed": "200000",
+      "block": "11116367"
+    }
+  },
+  "checks": [
+    [
+      "18a ERC-3643 token for receivable #27: 2-of-3 ML-DSA agent registers identities, unpauses, mints 80,000 to A, forces 30,000 to B",
+      true,
+      "token 0xdF52d1989E977896b6Ab9fa542AB7b73B7Fcd4eA · agent 0x2a4fAfF32F64304bf64417a16F55d097a8e9f9a0"
+    ],
+    [
+      "18b forged second signature → on-chain revert BadSignature",
+      false,
+      "0x40490d027e9b97137de5cb1fb790bc98db0d5b88f2d21ae03ebe8161787e2619"
+    ],
+    [
+      "18c transfer to the OUTSIDER (no ML-DSA key, no identity) refused on chain by compliance",
+      true,
+      "0x770e9dd019bb3707b0fe8a4e7b7876027c3cabbe863fcff673060f424df327e5"
+    ]
+  ],
+  "finishedAt": "2026-12-02T00:15:50.602Z"
+}

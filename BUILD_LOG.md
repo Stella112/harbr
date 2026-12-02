@@ -490,3 +490,26 @@ Plan approved by Maris ("try everything", host on Maris's VPS). Change orders ad
 
 ## Publish to GitHub (2026-12-01)
 - At Maris's request, the `Co-Authored-By: Claude` line was removed from all 37 commit messages before the first push (git filter-branch, message only). Maris approved this exception to rule 8. Checked afterwards: file tree identical; author and committer dates unchanged on 37/37 commits; 0 trailers left. Old commit ids quoted in 9 files were remapped to the new ones. AI involvement stays disclosed in AI_USAGE.md.
+
+## v3: build what is left of the description (2026-12-01/02)
+Maris compared HARBR with the full product description and asked to "build what is left" (hUSD kept). Plan approved.
+- **Web:** `/pool` (deposit, withdraw, redeem), `/program` (each supplier sees only its own invoices in the app; amounts are public on chain), `/profile` (credit record, sealed history pack, QoreSign message proof via `/api/proof`). Stateless HMAC SIWQ nonces for serverless. Deployed to Vercel (`harbr-trade-finance.vercel.app`); the VPS stays as a mirror.
+- **Contracts v3** (153/153 forge tests): carrier `confirmDelivery`; `issueCreditNote` (seller + buyer) with `MarginShortfall` and blocked draws; disputes with sealed evidence and two-party `resolveDispute`; `acceptSyndicate` (60/40, pro-rata waterfall); `PoolCommittee` as its own contract.
+- **ERC-3643:** `MultisigAgent` (MIT, 2-of-3 ML-DSA) over unmodified T-REX v4.1.6 / ONCHAINID (GPL-3.0) via the Asset Kit submodule, with the Asset Kit hybrid-holder module; 7 tests.
+- **Auditor epoch keys:** QoreSeal `EpochKeyManager` + `sealBatch`; HRBR containers accept signed epoch batches (`harbr/epoch-batch`). New demo role AUDITOR_B (funded, keys registered, bound: `0x2749e7daa942f220b1248790214d557a909c6839721fa5415657c923c70d2267`).
+- **Deploy quirk:** the gas estimator failed on TREXFactory ("contract creation code storage out of gas") despite the 500M block limit; explicit 12M gas worked. `deploy-v3.ts` was made resumable after the first attempt stopped part-way (orphaned contracts, ~3.3 QOR).
+- **Run failures and fixes:**
+  - run 4TGJE: v3 `Lockbox.pay` ran out of gas at the 300k holder-tx cap → default raised to 1.2M; `settle-open.ts` paid the open obligations.
+  - run G7UWK: a transient testnet RPC error (`eth_gasPrice`: "failed to get rpc block") made a carrier confirmation return HTTP 500, so the buyer program step failed `NotEligible(20, 1)`. The demo `relay` now retries HTTP 500 (safe: nonces), and setup stops on any failed step.
+  - run FCCAV: "fetch failed" from this machine's connection → the runner retries network-level fetch failures (3×).
+  - Clean-up between runs: `settle-open.ts`, `pool-exit.ts` (financiers redeem leftover pool shares so scenario 12 is exact), `mint-demo.ts` (labelled hUSD top-up for BUYER: `0xc5fbef285e6881cef79694591546562c4ed7afd5ac89552e3eb3c64679beb9e8`, `0x1b7a05001df7156d96ad9bf4edb679cf8439f0c537756ff8a45b8046bce2840e`).
+- **Judge kit:** v3 checks added (v3 typehashes, SetRisk on PoolCommittee, shortfall revert replay, credit-note and dispute events, 60/40 MemberPaid amounts, ERC-3643 balances and forged-signature replay, epoch-key recipients).
+- **Docs:** README, LIMITS, THREAT_MODEL (T17–T21), AUDIT (v3 not yet audited; flattened source ready), MESSAGE_FORMAT, AI_USAGE.
+- **Phone check:** `/`, `/pool`, `/program`, `/profile`, `/evidence` on Vercel at 375 px: no horizontal page scroll.
+- **Result:**
+  - run 5ZDMR: scenarios 1–16 all PASS (62 checks); it then stopped at 17 because the hosted vault still ran the pre-v3 seal package. Vault restarted.
+  - run TW3GZ: 17 PASS (2/2).
+  - run 3PN53: 18a and 18c PASS. 18b is a mined revert, but the runner decoded it as a generic `revert`; replay at the previous block gives `BadSignature()`. The runner now decodes that way. Not re-run, to save QOR (RELAYER has about 6 QOR left).
+  - **`npm run judge` against the hosted vault: 24/24 PASS.**
+  - EVIDENCE.md is now generated (`scripts/gen-evidence-md.ts`); DEPLOYMENTS.md and evidence.json are regenerated from the v3 runs.
+  - Redeployed: Vercel production and the VPS web; VPS vault restarted.

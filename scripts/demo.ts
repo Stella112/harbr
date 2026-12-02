@@ -9,6 +9,22 @@ import { resolve } from "node:path";
 import * as D from "@harbr/demo";
 import { keysOf, ROOT } from "./lib/env.ts";
 
+// Unreliable links (seen on 2 Dec: connection resets and timeouts from this machine) surface as "TypeError: fetch
+// failed" with no response. Retry those up to 3 times. Safe: nothing reached the server, or a repeat is refused (intent
+// nonces revert WrongNonce in simulation; Cosmos sequences reject a replayed broadcast; vault PUTs are content-addressed).
+const rawFetch = globalThis.fetch;
+globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await rawFetch(input, init);
+    } catch (e) {
+      if (attempt >= 3 || !(e instanceof TypeError)) throw e;
+      console.log(`  (network retry ${attempt}: ${String(input).slice(0, 80)} · ${(e as any).cause?.code ?? e.message})`);
+      await new Promise((r) => setTimeout(r, 3_000 * attempt));
+    }
+  }
+}) as typeof fetch;
+
 const ctx: D.Ctx = {
   keys: (r) => keysOf(r),
   relayer: process.env.RELAYER_URL ?? "http://localhost:8788",
@@ -273,7 +289,7 @@ try {
     check("18c transfer to the OUTSIDER (no ML-DSA key, no identity) refused on chain by compliance", p.refused.status === "reverted" && p.balances.OUTSIDER === 0n, `${p.refused.txHash}`);
   }
 } catch (e) {
-  check("run completed without an exception", false, (e as Error).stack ?? String(e));
+  check("run completed without an exception", false, `${(e as Error).stack ?? String(e)}${(e as any)?.cause ? ` · cause: ${(e as any).cause?.code ?? ""} ${(e as any).cause?.message ?? ""}` : ""}`);
 }
 
 save();

@@ -1,0 +1,43 @@
+{
+  "run": "TW3GZ",
+  "startedAt": "2026-12-02T00:13:11.446Z",
+  "version": "v2",
+  "scenario17": {
+    "epoch1": "1",
+    "epoch2": "2",
+    "members2": [
+      "AUDITOR"
+    ],
+    "ids": {
+      "key1Id": "0x5fb828e3567cd67921d03596f233cbdcde00ab7bf82831469dd8ba5ab5440154",
+      "totals1Id": "0xc7cd07e052bd051ca18c1d84d5a27d4daad8f5ab0b91121a0368c19ddb02996a",
+      "key2Id": "0xaafe2cc89562179b31c4d8a5f87957b4f6f6db6b1bbc4fd3b10bedda2ddd3534",
+      "totals2Id": "0xa25fb185801dc2a8e3aaadcf287d8f382bd2cead547e1558a2001d5d8199b621"
+    },
+    "AUDITOR": {
+      "epoch-1 key": "opened",
+      "epoch-2 key": "opened",
+      "epoch-1 totals": "read: {\"tier\":\"TOTALS\",\"epoch\":1,\"obligations\":3,\"faceUsd\":\"250000.00\",\"note\":\"fictional\"}",
+      "epoch-2 totals": "read: {\"tier\":\"TOTALS\",\"epoch\":2,\"obligations\":5,\"faceUsd\":\"430000.00\",\"note\":\"fictional\"}"
+    },
+    "AUDITOR_B": {
+      "epoch-1 key": "opened",
+      "epoch-2 key": "✗ the envelope has no entry for this key",
+      "epoch-1 totals": "read: {\"tier\":\"TOTALS\",\"epoch\":1,\"obligations\":3,\"faceUsd\":\"250000.00\",\"note\":\"fictional\"}",
+      "epoch-2 totals": "✗ OPEN_FAILED / UNKNOWN_EPOCH"
+    }
+  },
+  "checks": [
+    [
+      "17a epoch 1 = {AUDITOR, AUDITOR_B}: both open the epoch-1 key and read epoch-1 totals (client-side)",
+      true,
+      "key 0x5fb828e3567cd67921d03596f233cbdcde00ab7bf82831469dd8ba5ab5440154 · totals 0xc7cd07e052bd051ca18c1d84d5a27d4daad8f5ab0b91121a0368c19ddb02996a"
+    ],
+    [
+      "17b AUDITOR_B removed → epoch 2: it cannot open the new key nor read epoch-2 totals; AUDITOR can",
+      true,
+      "AUDITOR_B: ✗ the envelope has no entry for this key · ✗ OPEN_FAILED / UNKNOWN_EPOCH"
+    ]
+  ],
+  "finishedAt": "2026-12-02T00:13:29.926Z"
+}
