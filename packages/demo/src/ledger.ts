@@ -83,8 +83,9 @@ export function exposureByExporter(): Promise<Exposure[]> {
         read<bigint>("CollateralController", "limitOf", [e]),
         read<bigint>("CollateralController", "outstanding", [e]),
       ]);
-      const gross = obs.filter((o) => o.exporter.toLowerCase() === e).reduce((a, o) => a + o.cap, 0n);
-      return { exporter: e, limit: gross, outstanding, available };
+      // limitOf = Σ capOf − outstanding (floored at 0), so the total limit is available + outstanding. Both come from the
+      // same block-consistent pair of reads; summing cached per-obligation caps could disagree while a run is in flight.
+      return { exporter: e, limit: available + outstanding, outstanding, available };
     });
   });
 }
