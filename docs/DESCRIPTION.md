@@ -8,6 +8,7 @@ Where global trade meets trusted capital. Full description, version 3 (2 Dec 202
 > - Pool: approved carriers, a 10% first-loss reserve, and new withdrawal numbers ($100,599.99 / $50,299.99) (5.6).
 > - Relayer: anyone can deliver a signed action from their own account; the browser does it automatically if the relayer is down (4.8, 5.8, 8).
 > - Shared duplicate registry: a public on-chain check and a hosted read-only MCP endpoint for other lenders (5.8).
+> - QCAI audit: a third run on the live v4 contracts (7 findings, none needing a code change, 15 regression tests).
 > - The "optional extras" are all built (5.9). The settlement token is hUSD, a labelled test token (5.6, 6).
 
 ## 1. Summary
@@ -97,7 +98,7 @@ HARBR turns every export invoice into a commercial obligation with a verified hi
 - No single point of failure in the relayer: anyone can deliver a signed action from their own account (relay-self), automatically in the browser when the relayer is down.
 - Always on: vault, relayer, MCP endpoint and window renewal on a VPS; app on Vercel; works on phones (checked at 375 px; the QoreX dApp browser is untested).
 - Judge kit: npm run judge PASS/FAIL against the live chain, EVIDENCE.md, "Try it in 5 minutes".
-- Docs and CI: threat model, honest limits, signed message format; tests on every push; QCAI audit run twice.
+- Docs and CI: threat model, honest limits, signed message format; tests on every push; QCAI audit run three times (two stages on v2, a third on the live v4 contracts), every finding triaged with a regression test.
 
 ### 5.9 Also built
 - Credit notes reduce face value; shortfalls block new draws. Disputes with sealed evidence remove the invoice from the limit until both sides resolve. Overdue and default marking with history updates.
@@ -119,7 +120,7 @@ HARBR turns every export invoice into a commercial obligation with a verified hi
 | Scoped EVM windows | Relayer limited to HARBR contracts; self-delivery windows scoped to one contract |
 | @qorechain/sdk | Key registration, chain reads |
 | QoreScan CBOM | Cryptography inventory report |
-| QCAI audit (two stages) | Run, fix, run again |
+| QCAI audit (three runs) | Run, fix, run again; a third run on the live v4 contracts needed no code change |
 | Test token | hUSD, a labelled simulated test token (6 decimals, 1 hUSD = $1) |
 
 ## 7. Architecture
