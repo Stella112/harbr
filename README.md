@@ -2,6 +2,8 @@
 
 [![ci](https://github.com/Stella112/harbr/actions/workflows/ci.yml/badge.svg)](https://github.com/Stella112/harbr/actions/workflows/ci.yml)
 
+![HARBR: quantum-safe trade finance](docs/cover.png)
+
 **Judges: open https://harbr-trade-finance.vercel.app/judges.** It takes 3 minutes in a browser, needs no keys or sign-up, and says what to press, what you should see and what it proves.
 
 Small exporters wait 60–120 days to be paid. Lenders won't advance against their invoices because they can't trust the papers:
@@ -23,6 +25,19 @@ The same rails also carry:
 - an ERC-3643 participation token for a financed receivable, with a 2-of-3 ML-DSA agent.
 
 Built for the QoreChain Developer Fest "Build Before Q-Day" (Encrypted Apps). **QoreChain Diana testnet only** (chain 9800). MIT licence.
+
+## What it looks like
+
+Screenshots taken on 2 Dec 2026 from the live site and the QoreChain explorer (Diana testnet). Every transaction shown is real; the parties are fictional.
+
+| | |
+|---|---|
+| ![Landing page](docs/screenshots/10-landing.jpg) | ![Live test lab, story complete](docs/screenshots/11-lab-story-complete.jpg) |
+| **[The live site](https://harbr-trade-finance.vercel.app).** No sign-up: open it and press *Test it in 3 minutes*. | **Live test lab.** One $100,000 cocoa invoice is sealed, shipped, accepted, financed and paid. Each step is a transaction signed in your browser as that party. The lender is repaid $81,600 first and the exporter gets $18,400. |
+| ![Duplicate refused on the explorer](docs/screenshots/12-explorer-duplicate-refused.jpg) | ![Outsider cannot open the sealed pack](docs/screenshots/13-outsider-cannot-open.jpg) |
+| **Double financing refused on chain.** A second lender registers the same invoice and the contract reverts `DuplicateFingerprint`: [`0xf32006df…399685`](https://dashboard.qorechain.io/explorer/tx/0xf32006df3fbae078f6ae179925940e5e7eac45be171ceaee3e52aff468399685) (explorer: switch to Testnet). | **Sealed documents stay sealed.** Your browser makes its own ML-KEM key and tries to open a pack sealed to the financier. Result: `OPEN_FAILED / NOT_A_RECIPIENT`. The vault holds only ciphertext. |
+| ![Verify in the browser](docs/screenshots/14-verify-in-browser.jpg) | ![Q-Day window race refused](docs/screenshots/15-qday-window-race-refused.jpg) |
+| **Verify it yourself.** On *Trade assets*, the browser re-checks each ML-DSA signature and sealed document against the chain. *Try with one byte changed* makes every check fail. | **Q-Day drill, 12 of 12 attacks refused.** With only an account's stolen classical key, the attacker raced the owner's open window; the transfer reverted `UsePQRoute`: [`0x88609cf6…861481b`](https://dashboard.qorechain.io/explorer/tx/0x88609cf6177271d493cbceed06146fd7e20472711e2b3b7fa0165cb12861481b). Details: [docs/QDAY_DRILL.md](docs/QDAY_DRILL.md). |
 
 ## Try it in 5 minutes
 

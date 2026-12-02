@@ -1,9 +1,10 @@
 // Timeline: each scene lasts its voice segment plus a short tail; scenes cross-fade. Total stays under 3:00.
 import React from "react";
-import { AbsoluteFill, Audio, Composition, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Still, Composition, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import timing from "../public/vo/timing.json";
 import { Hook, Problem, Solution, Live, Duplicate, Limit, Privacy, Waterfall, More, QDay, Verify, Close } from "./scenes";
 import { Footer } from "./ui";
+import { Cover } from "./Cover";
 
 const FPS = 30;
 const LEAD = 0.35;  // silence before each voice line (s)
@@ -45,5 +46,8 @@ export const HarbrDemo: React.FC = () => {
 };
 
 export const Root: React.FC = () => (
-  <Composition id="HarbrDemo" component={HarbrDemo} durationInFrames={TOTAL} fps={FPS} width={1920} height={1080} />
+  <>
+    <Composition id="HarbrDemo" component={HarbrDemo} durationInFrames={TOTAL} fps={FPS} width={1920} height={1080} />
+    <Still id="Cover" component={Cover} width={1920} height={1080} />
+  </>
 );
