@@ -28,12 +28,19 @@ function loadMnemonics() {
   return mnemonics;
 }
 
+// ObligationRegistry caps each exporter at 32 obligations for its lifetime (MAX_OBLIGATIONS_PER_EXPORTER; paid ones
+// count). The original demo EXPORTER and SUPPLIER_B reached 32 on 2 Dec 2026, so the app now acts as "Exporter" with
+// BUYER_B's demo keys: already registered, KEM key bound in KeyBinding, recipient card in the vault, 0 obligations.
+// Its record starts fresh (Tier 0, so the accepted advance is 80%). The old exporter's history stays on chain.
+const KEYS_FOR: Partial<Record<Role, Role>> = { EXPORTER: "BUYER_B" };
+
 const cache = new Map<Role, Promise<RoleKeys>>();
 export function keysOf(role: Role): Promise<RoleKeys> {
   if (!cache.has(role)) {
+    const source = KEYS_FOR[role] ?? role;
     cache.set(role, loadMnemonics().then((m) => {
-      if (!m[role]) throw new Error(`demo key for ${role} missing: run "npx tsx scripts/web-env.ts"`);
-      return roleKeys(m[role]);
+      if (!m[source]) throw new Error(`demo key for ${source} missing: run "npx tsx scripts/web-env.ts"`);
+      return roleKeys(m[source]);
     }));
   }
   return cache.get(role)!;
