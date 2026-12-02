@@ -56,6 +56,25 @@ export function normaliseInvoice(inv: InvoiceIdentity) {
 
 const ZERO32 = ("0x" + "00".repeat(32)) as Hex;
 
+/**
+ * v4 split-invoice guard: keccak256(abi.encode(sellerIdHash, buyerIdHash, normalised invoice number)), with NO amount,
+ * currency or date. The same invoice split into two amounts has two fingerprints but one invoiceKey, so the registry
+ * refuses the second part (DuplicateInvoiceKey). A genuinely new invoice needs a new number, as in real invoicing.
+ */
+export function invoiceKey(inv: Pick<InvoiceIdentity, "sellerId" | "buyerId" | "invoiceNumber">): Hex {
+  return keccak256(
+    encodeAbiParameters(
+      [{ type: "bytes32" }, { type: "bytes32" }, { type: "string" }],
+      [idHash(inv.sellerId), idHash(inv.buyerId), normText(inv.invoiceNumber)],
+    ),
+  );
+}
+
+/** v4: the IRN's own uniqueness key (bytes32(0) when the invoice has no IRN). Same normalisation as the fingerprint. */
+export function irnKey(inv: Pick<InvoiceIdentity, "irn">): Hex {
+  return inv.irn && inv.irn.trim() ? idHash(inv.irn) : ZERO32;
+}
+
 export function fingerprint(inv: InvoiceIdentity): Hex {
   const n = normaliseInvoice(inv);
   return keccak256(

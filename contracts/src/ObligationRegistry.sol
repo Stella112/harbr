@@ -33,7 +33,7 @@ interface IPaidOf {
 contract ObligationRegistry is PQAuth {
     // Must equal packages/pq INTENT_TYPES exactly (locked by test/IntentVectors.t.sol).
     bytes32 public constant REGISTER_TYPEHASH = keccak256(
-        "RegisterObligation(bytes32 fingerprint,address exporter,address buyer,address carrier,uint256 amount,uint64 dueDate,bytes32 docHash,uint256 nonce,uint64 deadline)"
+        "RegisterObligation(bytes32 fingerprint,bytes32 invoiceKey,bytes32 irnHash,address exporter,address buyer,address carrier,uint256 amount,uint64 dueDate,bytes32 docHash,uint256 nonce,uint64 deadline)"
     );
     bytes32 public constant CONFIRM_BUYER_TYPEHASH = keccak256(
         "ConfirmByBuyer(uint256 obligationId,bytes32 fingerprint,bytes32 docHash,address buyer,uint256 nonce,uint64 deadline)"
@@ -104,6 +104,12 @@ contract ObligationRegistry is PQAuth {
     uint256 public obligationCount;
     mapping(uint256 => Obligation) internal _obligations;
     mapping(bytes32 => uint256) public obligationOfFingerprint;
+    /// @notice v4 split-invoice guard: invoiceKey = keccak256(abi.encode(sellerIdHash, buyerIdHash, normalised invoice
+    ///         number)), WITHOUT the amount, date or currency (packages/pq invoiceKey). Splitting one invoice into two
+    ///         amounts changes the fingerprint but not this key, so the second part is refused.
+    mapping(bytes32 => uint256) public obligationOfInvoiceKey;
+    /// @notice v4: an e-invoice reference (IRN hash) can back only one obligation, whatever the other fields say.
+    mapping(bytes32 => uint256) public obligationOfIrn;
     mapping(address => uint256[]) internal _byExporter;
 
     event ObligationRegistered(
@@ -120,6 +126,8 @@ contract ObligationRegistry is PQAuth {
     event DisputeResolved(uint256 indexed id, uint8 outcome, uint256 amountAdjust, uint256 newFace, bytes32 resolutionHash);
 
     error DuplicateFingerprint(bytes32 fingerprint, uint256 existingId);
+    error DuplicateInvoiceKey(bytes32 invoiceKey, uint256 existingId);
+    error DuplicateIrn(bytes32 irnHash, uint256 existingId);
     error InvalidParties();
     error InvalidAmount();
     error InvalidHash();
@@ -158,8 +166,12 @@ contract ObligationRegistry is PQAuth {
 
     // ---------------------------------------------------------------- signed actions (relayed)
 
+    /// @param invoiceKey hash of (seller, buyer, invoice number) without the amount: the split-invoice guard. Required.
+    /// @param irnHash    hash of the normalised e-invoice reference, or bytes32(0) when the invoice has none.
     function registerObligation(
         bytes32 fingerprint,
+        bytes32 invoiceKey,
+        bytes32 irnHash,
         address exporter,
         address buyer,
         address carrier,
@@ -170,22 +182,25 @@ contract ObligationRegistry is PQAuth {
         uint64 deadline,
         bytes calldata sig
     ) external returns (uint256 id) {
-        if (fingerprint == bytes32(0) || docHash == bytes32(0)) revert InvalidHash();
+        if (fingerprint == bytes32(0) || invoiceKey == bytes32(0) || docHash == bytes32(0)) revert InvalidHash();
         if (exporter == address(0) || buyer == address(0) || carrier == address(0) || exporter == buyer) revert InvalidParties();
         if (amount == 0 || amount > type(uint128).max) revert InvalidAmount();
-        uint256 existing = obligationOfFingerprint[fingerprint];
-        if (existing != 0) revert DuplicateFingerprint(fingerprint, existing);
+        _requireUnique(fingerprint, invoiceKey, irnHash);
         keyBinding.requireBound(exporter);
         keyBinding.requireBound(buyer);
         keyBinding.requireBound(carrier);
         if (_byExporter[exporter].length >= MAX_OBLIGATIONS_PER_EXPORTER) revert TooManyObligations(exporter);
 
         bytes32 structHash = keccak256(
-            abi.encode(REGISTER_TYPEHASH, fingerprint, exporter, buyer, carrier, amount, dueDate, docHash, nonce, deadline)
+            abi.encode(
+                REGISTER_TYPEHASH, fingerprint, invoiceKey, irnHash, exporter, buyer, carrier, amount, dueDate, docHash, nonce, deadline
+            )
         );
         _authorize(exporter, REGISTER_TYPEHASH, structHash, nonce, deadline, sig);
 
         id = ++obligationCount;
+        obligationOfInvoiceKey[invoiceKey] = id;
+        if (irnHash != bytes32(0)) obligationOfIrn[irnHash] = id;
         Obligation storage o = _obligations[id];
         o.exporter = exporter;
         o.buyer = buyer;
@@ -405,6 +420,31 @@ contract ObligationRegistry is PQAuth {
 
     // ---------------------------------------------------------------- views
 
+    /// @notice Public duplicate check (the shared-registry / MonetaGo model): any lender, here or on another platform,
+    ///         can ask whether an invoice is already registered by fingerprint, by (seller, buyer, number) key or by
+    ///         IRN, without learning anything else. Returns the existing obligation id per check (0 = free).
+    function checkDuplicate(bytes32 fingerprint, bytes32 invoiceKey, bytes32 irnHash)
+        external
+        view
+        returns (uint256 byFingerprint, uint256 byInvoiceKey, uint256 byIrn)
+    {
+        byFingerprint = fingerprint == bytes32(0) ? 0 : obligationOfFingerprint[fingerprint];
+        byInvoiceKey = invoiceKey == bytes32(0) ? 0 : obligationOfInvoiceKey[invoiceKey];
+        byIrn = irnHash == bytes32(0) ? 0 : obligationOfIrn[irnHash];
+    }
+
+    function buyerOf(uint256 id) external view returns (address) {
+        return _obligations[id].buyer;
+    }
+
+    function carrierOf(uint256 id) external view returns (address) {
+        return _obligations[id].carrier;
+    }
+
+    function defaultedOf(uint256 id) external view returns (bool) {
+        return _obligations[id].defaulted;
+    }
+
     function getObligation(uint256 id) external view returns (Obligation memory) {
         if (_obligations[id].status == Status.None) revert UnknownObligation(id);
         return _obligations[id];
@@ -432,6 +472,17 @@ contract ObligationRegistry is PQAuth {
     }
 
     // ---------------------------------------------------------------- internal
+
+    function _requireUnique(bytes32 fingerprint, bytes32 invoiceKey, bytes32 irnHash) internal view {
+        uint256 existing = obligationOfFingerprint[fingerprint];
+        if (existing != 0) revert DuplicateFingerprint(fingerprint, existing);
+        existing = obligationOfInvoiceKey[invoiceKey];
+        if (existing != 0) revert DuplicateInvoiceKey(invoiceKey, existing);
+        if (irnHash != bytes32(0)) {
+            existing = obligationOfIrn[irnHash];
+            if (existing != 0) revert DuplicateIrn(irnHash, existing);
+        }
+    }
 
     function _get(uint256 id) internal view returns (Obligation storage o) {
         o = _obligations[id];

@@ -6,7 +6,7 @@ import {PQAuth} from "../src/PQAuth.sol";
 import {KeyBinding} from "../src/KeyBinding.sol";
 import {ObligationRegistry} from "../src/ObligationRegistry.sol";
 import {CollateralController} from "../src/CollateralController.sol";
-import {CreditHistory} from "../src/CreditHistory.sol";
+import {CreditHistory, IAllowedBuyers} from "../src/CreditHistory.sol";
 import {BuyerProgram} from "../src/BuyerProgram.sol";
 import {DisclosureLog} from "../src/DisclosureLog.sol";
 import {HarbrPoolVault} from "../src/HarbrPoolVault.sol";
@@ -142,7 +142,7 @@ contract V2FeaturesTest is HarbrTestBase {
         ch.recordDefault(exporter, 1);
         vm.stopPrank();
         vm.expectRevert(CreditHistory.AlreadyWired.selector);
-        ch.wire(address(1), address(2));
+        ch.wire(address(1), address(2), IAllowedBuyers(address(pool)));
     }
 
     function test_9_2_share_history_needs_exporter_signature_and_logs_consent() public {
@@ -211,12 +211,9 @@ contract V2FeaturesTest is HarbrTestBase {
     function test_9_3_approval_rejections() public {
         _create(buyer, finA, buyer, finA, 500 * U);
         // another buyer's invoice: register with a different buyer (supplierB as buyer)
-        uint256 n = reg.nonces(exporter);
-        uint64 dl = deadline();
-        uint64 due = uint64(block.timestamp + 30 days);
         bytes32 fp = keccak256("other buyer");
-        bytes32 sh = keccak256(abi.encode(reg.REGISTER_TYPEHASH(), fp, exporter, supplierB, carrier, 10 * U, due, DOC, n, dl));
-        uint256 other = reg.registerObligation(fp, exporter, supplierB, carrier, 10 * U, due, DOC, n, dl, sign(exporter, reg.intentDigest(reg.REGISTER_TYPEHASH(), sh)));
+        uint256 other = registerKeys(exporter, exporter, supplierB, fp, ikOf(fp), bytes32(0), 10 * U, uint64(block.timestamp + 30 days));
+        uint64 dl = deadline();
         expectNext(abi.encodeWithSelector(BuyerProgram.WrongBuyer.selector, other, supplierB));
         _approve(_one(other), buyer);
 

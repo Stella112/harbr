@@ -57,6 +57,8 @@ contract IntentVectorsTest is Test {
             n,
             abi.encode(
                 _b32(n, "fingerprint"),
+                _b32(n, "invoiceKey"),
+                _b32(n, "irnHash"),
                 _addr(n, "exporter"),
                 _addr(n, "buyer"),
                 _addr(n, "carrier"),
@@ -138,6 +140,11 @@ contract IntentVectorsTest is Test {
     function test_SetRisk() public view {
         string memory n = "SetRisk";
         _check(n, abi.encode(_uint(n, "maxPerExporter"), _uint(n, "maxPerBuyer"), _uint(n, "maxSingle"), _b32(n, "buyersHash"), _uint(n, "riskNonce"), uint64(_uint(n, "deadline"))));
+    }
+
+    function test_SetCarriers() public view {
+        string memory n = "SetCarriers";
+        _check(n, abi.encode(_b32(n, "carriersHash"), _uint(n, "riskNonce"), uint64(_uint(n, "deadline"))));
     }
 
     function test_Disclose() public view {

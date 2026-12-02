@@ -9,6 +9,8 @@ import {IHolderEligibility} from "./vendor/asset-kit/interfaces/IHolderEligibili
 
 interface IRegistryMilestone {
     function milestoneOf(uint256 id) external view returns (uint8);
+    function carrierOf(uint256 id) external view returns (address);
+    function defaultedOf(uint256 id) external view returns (bool);
 }
 
 /// @title HarbrPoolVault — lender pool on the QoreChain Asset Kit ERC-4626 vault (change order 9.4)
@@ -22,6 +24,12 @@ interface IRegistryMilestone {
 ///         - Risk limits (per exporter, per buyer, single pull, allowed buyers) change only through PoolCommittee
 ///           (v3: a separate contract; 2 distinct ML-DSA signatures of 3 members — demo keys AUDITOR, FIN_A, FIN_B).
 ///         - Offers from the pool are signed by the pool manager's ML-DSA key (a contract cannot sign).
+///         v4:
+///         - Approved carriers: the pool lends only when the obligation's carrier is on a committee-kept list, the same
+///           way buyers are approved. This narrows, but cannot remove, the risk of a colluding fake carrier.
+///         - First-loss reserve: reserveBps of every repayment's income (fees) is set aside. A defaulted obligation's
+///           unpaid principal is written off against the reserve first; only the rest reduces the share price.
+///           The reserve is not lendable and not withdrawable: totalAssets = idle (excluding the reserve) + lent.
 contract HarbrPoolVault is QoreChainRwaVault {
     using SafeERC20 for IERC20;
 
@@ -32,6 +40,8 @@ contract HarbrPoolVault is QoreChainRwaVault {
     bytes32 public constant KIND_BUYER = "buyer";
     bytes32 public constant KIND_SINGLE = "single";
     bytes32 public constant KIND_BUYER_NOT_ALLOWED = "buyerNotAllowed";
+    bytes32 public constant KIND_CARRIER_NOT_ALLOWED = "carrierNotAllowed";
+    uint16 public constant MAX_RESERVE_BPS = 5000;
 
     struct Limits {
         uint256 maxPerExporter;
@@ -50,6 +60,8 @@ contract HarbrPoolVault is QoreChainRwaVault {
     address public immutable deployer;
     /// @notice The PoolCommittee contract: the only caller of applyRisk.
     address public immutable committee;
+    /// @notice v4: share of each repayment's income (above principal) that goes to the first-loss reserve.
+    uint16 public immutable reserveBps;
 
     address public controller;
     address public buyerProgram;
@@ -61,11 +73,17 @@ contract HarbrPoolVault is QoreChainRwaVault {
     mapping(uint256 => Loan) public loans;
     mapping(address => uint256) public exposureOfExporter;
     mapping(address => uint256) public exposureOfBuyer;
+    mapping(address => bool) public allowedCarrier;
+    /// @notice v4: first-loss reserve (hUSD held by the vault, excluded from idle() and totalAssets()).
+    uint256 public reserve;
 
     event RiskApplied(uint256 maxPerExporter, uint256 maxPerBuyer, uint256 maxSingle);
     event BuyerAllowed(address indexed buyer, bool allowed);
     event Lent(uint256 indexed obligationId, address indexed exporter, address indexed buyer, uint256 amount, address to);
     event Repaid(uint256 indexed obligationId, uint256 amount, uint256 principal, uint256 income);
+    event CarrierAllowed(address indexed carrier, bool allowed);
+    event ReserveFunded(uint256 indexed obligationId, uint256 amount, uint256 reserveAfter);
+    event WrittenOff(uint256 indexed obligationId, uint256 principal, uint256 coveredByReserve, uint256 lossToLenders);
 
     error ExposureLimit(bytes32 kind, uint256 wouldBe, uint256 limit);
     error InsufficientLiquidity(uint256 available, uint256 needed);
@@ -73,6 +91,9 @@ contract HarbrPoolVault is QoreChainRwaVault {
     error AlreadyWired();
     error NotAccepted(uint256 obligationId);
     error LengthMismatch();
+    error NotDefaulted(uint256 obligationId);
+    error NothingToWriteOff(uint256 obligationId);
+    error InvalidReserveBps(uint16 bps);
 
     constructor(
         IERC20 asset_,
@@ -81,8 +102,16 @@ contract HarbrPoolVault is QoreChainRwaVault {
         address manager_,
         address committee_,
         Limits memory limits_,
-        address[] memory allowedBuyers_
+        address[] memory allowedBuyers_,
+        address[] memory allowedCarriers_,
+        uint16 reserveBps_
     ) QoreChainRwaVault(asset_, "HARBR Pool Share (simulated hUSD)", "hPOOL", eligibility_) {
+        if (reserveBps_ > MAX_RESERVE_BPS) revert InvalidReserveBps(reserveBps_);
+        reserveBps = reserveBps_;
+        for (uint256 i; i < allowedCarriers_.length; ++i) {
+            allowedCarrier[allowedCarriers_[i]] = true;
+            emit CarrierAllowed(allowedCarriers_[i], true);
+        }
         registry = registry_;
         manager = manager_;
         deployer = msg.sender;
@@ -105,8 +134,10 @@ contract HarbrPoolVault is QoreChainRwaVault {
 
     // ---------------------------------------------------------------- ERC-4626 accounting
 
+    /// @notice Lendable and withdrawable hUSD: the vault's balance minus the first-loss reserve.
     function idle() public view returns (uint256) {
-        return IERC20(asset()).balanceOf(address(this));
+        uint256 bal = IERC20(asset()).balanceOf(address(this));
+        return bal > reserve ? bal - reserve : 0;
     }
 
     function totalAssets() public view override returns (uint256) {
@@ -149,6 +180,7 @@ contract HarbrPoolVault is QoreChainRwaVault {
         if (registry.milestoneOf(obligationId) != MILESTONE_ACCEPTED) revert NotAccepted(obligationId);
         Limits memory l = limits;
         if (!allowedBuyer[buyer]) revert ExposureLimit(KIND_BUYER_NOT_ALLOWED, amount, 0);
+        if (!allowedCarrier[registry.carrierOf(obligationId)]) revert ExposureLimit(KIND_CARRIER_NOT_ALLOWED, amount, 0);
         if (amount > l.maxSingle) revert ExposureLimit(KIND_SINGLE, amount, l.maxSingle);
         uint256 e = exposureOfExporter[exporter] + amount;
         if (e > l.maxPerExporter) revert ExposureLimit(KIND_EXPORTER, e, l.maxPerExporter);
@@ -179,7 +211,29 @@ contract HarbrPoolVault is QoreChainRwaVault {
             exposureOfExporter[loan.exporter] -= p;
             exposureOfBuyer[loan.buyer] -= p;
         }
-        emit Repaid(obligationId, amount, p, amount - p);
+        uint256 income = amount - p;
+        uint256 toReserve = income * reserveBps / 10_000;
+        if (toReserve != 0) {
+            reserve += toReserve;
+            emit ReserveFunded(obligationId, toReserve, reserve);
+        }
+        emit Repaid(obligationId, amount, p, income);
+    }
+
+    /// @notice v4: anyone may write off a defaulted obligation's unpaid pool principal. The first-loss reserve absorbs
+    ///         it first; only the remainder lowers totalAssets (the share price). Exposure is released.
+    function writeOff(uint256 obligationId) external {
+        if (!registry.defaultedOf(obligationId)) revert NotDefaulted(obligationId);
+        Loan storage loan = loans[obligationId];
+        uint256 p = loan.principal;
+        if (p == 0) revert NothingToWriteOff(obligationId);
+        uint256 covered = p < reserve ? p : reserve;
+        loan.principal = 0;
+        lent -= p;
+        exposureOfExporter[loan.exporter] -= p;
+        exposureOfBuyer[loan.buyer] -= p;
+        reserve -= covered; // that reserve hUSD becomes idle: lenders lose only p - covered
+        emit WrittenOff(obligationId, p, covered, p - covered);
     }
 
     // ---------------------------------------------------------------- risk limits (PoolCommittee only)
@@ -193,6 +247,16 @@ contract HarbrPoolVault is QoreChainRwaVault {
             emit BuyerAllowed(buyers[i], allowed[i]);
         }
         emit RiskApplied(l.maxPerExporter, l.maxPerBuyer, l.maxSingle);
+    }
+
+    /// @notice v4: approved carriers, changed only through PoolCommittee (2 distinct ML-DSA signatures).
+    function applyCarriers(address[] calldata carriers, bool[] calldata allowed) external {
+        if (msg.sender != committee) revert NotAuthorized(msg.sender);
+        if (carriers.length != allowed.length) revert LengthMismatch();
+        for (uint256 i; i < carriers.length; ++i) {
+            allowedCarrier[carriers[i]] = allowed[i];
+            emit CarrierAllowed(carriers[i], allowed[i]);
+        }
     }
 
     /// @notice Price of one whole share (10^decimals base units) in asset base units, for the UI.

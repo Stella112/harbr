@@ -16,6 +16,10 @@ contract PoolCommittee is PQAuth {
         "SetRisk(uint256 maxPerExporter,uint256 maxPerBuyer,uint256 maxSingle,bytes32 buyersHash,uint256 riskNonce,uint64 deadline)"
     );
 
+    /// @dev v4. Must equal packages/pq INTENT_TYPES.SetCarriers exactly. Shares riskNonce with SetRisk.
+    bytes32 public constant SET_CARRIERS_TYPEHASH =
+        keccak256("SetCarriers(bytes32 carriersHash,uint256 riskNonce,uint64 deadline)");
+
     address public immutable member0;
     address public immutable member1;
     address public immutable member2;
@@ -24,6 +28,8 @@ contract PoolCommittee is PQAuth {
     uint256 public riskNonce;
 
     event RiskSet(uint256 maxPerExporter, uint256 maxPerBuyer, uint256 maxSingle, address signerA, address signerB, uint256 riskNonce);
+
+    event CarriersSet(bytes32 carriersHash, address signerA, address signerB, uint256 riskNonce);
 
     error NotCommittee(address signer);
     error SameSigner();
@@ -74,5 +80,31 @@ contract PoolCommittee is PQAuth {
         riskNonce = n + 1;
         pool.applyRisk(l, buyers, allowed);
         emit RiskSet(l.maxPerExporter, l.maxPerBuyer, l.maxSingle, signerA, signerB, n);
+    }
+
+    /// @notice v4: approve or remove carriers for pool lending, with two distinct member signatures.
+    function setCarriers(
+        address[] calldata carriers,
+        bool[] calldata allowed,
+        address signerA,
+        address signerB,
+        uint64 deadline,
+        bytes calldata sigA,
+        bytes calldata sigB
+    ) external {
+        if (carriers.length != allowed.length) revert LengthMismatch();
+        if (signerA == signerB) revert SameSigner();
+        if (!isMember(signerA)) revert NotCommittee(signerA);
+        if (!isMember(signerB)) revert NotCommittee(signerB);
+        if (block.timestamp > deadline) revert Expired(deadline);
+        uint256 n = riskNonce;
+        bytes32 carriersHash = keccak256(abi.encode(carriers, allowed));
+        bytes32 structHash = keccak256(abi.encode(SET_CARRIERS_TYPEHASH, carriersHash, n, deadline));
+        bytes32 digest = intentDigest(SET_CARRIERS_TYPEHASH, structHash);
+        _verifyPQ(_registeredKey(signerA), digest, sigA);
+        _verifyPQ(_registeredKey(signerB), digest, sigB);
+        riskNonce = n + 1;
+        pool.applyCarriers(carriers, allowed);
+        emit CarriersSet(carriersHash, signerA, signerB, n);
     }
 }

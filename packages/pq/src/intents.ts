@@ -7,8 +7,9 @@ export const INTENT_TYPES = {
   // v2 (change order 8.2.2): validUntil — bindings expire; clients refuse to seal to an expired key.
   BindKey:
     "BindKey(address party,bytes32 kemKeyHash,bytes32 dsaPubkeyHash,uint64 validUntil,uint256 nonce,uint64 deadline)",
+  // v4: invoiceKey (seller, buyer, number; no amount) and irnHash get their own uniqueness checks (split invoices).
   RegisterObligation:
-    "RegisterObligation(bytes32 fingerprint,address exporter,address buyer,address carrier,uint256 amount,uint64 dueDate,bytes32 docHash,uint256 nonce,uint64 deadline)",
+    "RegisterObligation(bytes32 fingerprint,bytes32 invoiceKey,bytes32 irnHash,address exporter,address buyer,address carrier,uint256 amount,uint64 dueDate,bytes32 docHash,uint256 nonce,uint64 deadline)",
   ConfirmByBuyer:
     "ConfirmByBuyer(uint256 obligationId,bytes32 fingerprint,bytes32 docHash,address buyer,uint256 nonce,uint64 deadline)",
   ConfirmShipment:
@@ -32,6 +33,8 @@ export const INTENT_TYPES = {
     "RequestEarlyPayment(uint256 obligationId,bytes32 programId,address supplier,uint256 nonce,uint64 deadline)",
   // 9.4 HarbrPoolVault committee: 2 of 3 sign the same message; riskNonce is the pool's proposal counter.
   // buyersHash = keccak256(abi.encode(address[] buyers, bool[] allowed))
+  // v4: the committee approves carriers for pool lending (2 distinct members; shares riskNonce with SetRisk).
+  SetCarriers: "SetCarriers(bytes32 carriersHash,uint256 riskNonce,uint64 deadline)",
   SetRisk:
     "SetRisk(uint256 maxPerExporter,uint256 maxPerBuyer,uint256 maxSingle,bytes32 buyersHash,uint256 riskNonce,uint64 deadline)",
   // 8.2.1 DisclosureLog: kind 1 FULL, 2 SUMMARY, 3 TOTALS, 4 FULL_ON_REQUEST (requestId != 0 only for 4).

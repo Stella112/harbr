@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { keccak256, stringToHex } from "viem";
 import {
   INTENT_NAMES, INTENT_TYPES, intentFields, typehash, structHash, intentDigest,
-  fingerprint, toCents, isoDate, normText,
+  fingerprint, invoiceKey, irnKey, toCents, isoDate, normText,
   signDigest, verifyDigest, dsaKeygen, ML_DSA_87_SIGNATURE_BYTES, ML_DSA_87_PUBLIC_KEY_BYTES,
   roleKeys, kemKeyHash,
 } from "../src/index.js";
@@ -42,13 +42,13 @@ describe("fingerprint normalisation (CLAUDE.md required test)", () => {
 describe("intents", () => {
   it("typehash = keccak256(type string), stable", () => {
     for (const n of INTENT_NAMES) expect(typehash(n)).toBe(keccak256(stringToHex(INTENT_TYPES[n])));
-    // locked value from spike S10 (same RegisterObligation string)
-    expect(typehash("RegisterObligation")).toBe("0x283d27be32c8a2b1119356818977c9f2f712aa1081f98371e64b5eb257277b58");
+    // v4 changed the RegisterObligation string (invoiceKey, irnHash); the spike S10 value 0x283d27be… is the v1-v3 one.
+    expect(typehash("RegisterObligation")).not.toBe("0x283d27be32c8a2b1119356818977c9f2f712aa1081f98371e64b5eb257277b58");
   });
   it("every single-signer intent ends with nonce and deadline; multi-signer ones carry their own replay guard", () => {
     // CreateProgram: both signers' nonces are inside the message; SetRisk: the pool's riskNonce (2-of-3 committee).
     const multi: Record<string, string[]> = {
-      CreateProgram: ["financierNonce", "deadline"], SetRisk: ["riskNonce", "deadline"],
+      CreateProgram: ["financierNonce", "deadline"], SetRisk: ["riskNonce", "deadline"], SetCarriers: ["riskNonce", "deadline"],
       IssueCreditNote: ["buyerNonce", "deadline"], ResolveDispute: ["buyerNonce", "deadline"], AgentCall: ["agentNonce", "deadline"],
     };
     for (const n of INTENT_NAMES) {
@@ -63,12 +63,21 @@ describe("intents", () => {
     expect(fingerprint({ ...base, irn: "NGIRN-1" })).not.toBe(fingerprint(base));
     expect(fingerprint({ ...base, irn: "  " })).toBe(fingerprint(base));
   });
-  it("matches the spike S10 vector digest", () => {
+  it("spike S10 vector is the v1-v3 RegisterObligation; v4 adds invoiceKey and irnHash only", () => {
     const v = JSON.parse(readFileSync(resolve(__dirname, "../../../fixtures/vectors.json"), "utf8"));
-    const f = v.fields;
-    const values = { ...f, amount: f.amount, dueDate: f.dueDate, nonce: f.nonce, deadline: f.deadline };
-    expect(structHash("RegisterObligation", values)).toBe(v.structHash);
-    expect(intentDigest("RegisterObligation", values, { chainId: v.chainId, verifyingContract: v.verifyingContract })).toBe(v.digest);
+    expect(INTENT_TYPES.RegisterObligation).toBe(
+      v.typeString.replace("bytes32 fingerprint,", "bytes32 fingerprint,bytes32 invoiceKey,bytes32 irnHash,"),
+    );
+  });
+  it("invoiceKey ignores amount, currency and date (split-invoice guard); irnKey normalises", () => {
+    const a = { sellerId: "S", buyerId: "B", invoiceNumber: "INV-009", amount: "60000.00", currency: "USD", issueDate: "2026-12-01" };
+    const b = { ...a, invoiceNumber: " inv-009", amount: "40000.00", issueDate: "2026-12-02" };
+    expect(fingerprint(a)).not.toBe(fingerprint(b));
+    expect(invoiceKey(a)).toBe(invoiceKey(b));
+    expect(invoiceKey({ ...a, invoiceNumber: "INV-010" })).not.toBe(invoiceKey(a));
+    expect(invoiceKey({ ...a, buyerId: "B2" })).not.toBe(invoiceKey(a));
+    expect(irnKey({ irn: " ngirn-1 " })).toBe(irnKey({ irn: "NGIRN-1" }));
+    expect(irnKey({})).toBe("0x" + "00".repeat(32));
   });
   it("missing / unknown fields and non-integer amounts are rejected", () => {
     const ok = { exporter: "0x0000000000000000000000000000000000000001", amount: 1n, to: "0x0000000000000000000000000000000000000002", nonce: 0n, deadline: 1n };

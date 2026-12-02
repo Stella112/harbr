@@ -18,21 +18,23 @@
       "digest": "0x36f27bbab3c5fcf9944a66f603842e59c877df2dad266a5c58174861462bbf49"
     },
     "RegisterObligation": {
-      "typeString": "RegisterObligation(bytes32 fingerprint,address exporter,address buyer,address carrier,uint256 amount,uint64 dueDate,bytes32 docHash,uint256 nonce,uint64 deadline)",
-      "typehash": "0x283d27be32c8a2b1119356818977c9f2f712aa1081f98371e64b5eb257277b58",
+      "typeString": "RegisterObligation(bytes32 fingerprint,bytes32 invoiceKey,bytes32 irnHash,address exporter,address buyer,address carrier,uint256 amount,uint64 dueDate,bytes32 docHash,uint256 nonce,uint64 deadline)",
+      "typehash": "0xbd41f0692e1f056e05d2b6b9188bc77373e088aec71bf1d817f320e419bd71e1",
       "values": {
         "fingerprint": "0xb7c0f632b62f221c044508eddac97494947a54b393019c0f739cc020e7c193e7",
-        "exporter": "0x0000000000000000000000000000000000001001",
-        "buyer": "0x0000000000000000000000000000000000001002",
-        "carrier": "0x0000000000000000000000000000000000001003",
-        "amount": "100000000004",
-        "dueDate": "1798675205",
-        "docHash": "0xf89d129fa5c59ca040db2887c21f0118bfa2203dfa5d1cb781c615869a46198e",
-        "nonce": "100000000007",
-        "deadline": "1798675208"
+        "invoiceKey": "0xad14fc58362bb92df8d64cd1b4b2d19214817855c151f894722da8c38566f117",
+        "irnHash": "0x5e38066771e7a0fc09e29073218b48a82279a553bd8ba66ae20496497b08af32",
+        "exporter": "0x0000000000000000000000000000000000001003",
+        "buyer": "0x0000000000000000000000000000000000001004",
+        "carrier": "0x0000000000000000000000000000000000001005",
+        "amount": "100000000006",
+        "dueDate": "1798675207",
+        "docHash": "0x5204684d58d4ada40d583a46042b91f3bf14d43d52901e0a1da715c004415c28",
+        "nonce": "100000000009",
+        "deadline": "1798675210"
       },
-      "structHash": "0xd5d66d83e3ae033616a9c5d64b06595b0540b768d0572b8a4b32f53b031c7cf1",
-      "digest": "0xe7aff061aad0bfd23a428911b32a3202d3b21e1c7f796d0c219cd2147243ab64"
+      "structHash": "0xa214ee0050329ebf8ebb3805b56e082a2e4259c96e772c894ba48cd50eb8a041",
+      "digest": "0x3ef6b9a5af5300c8207e6ec5442aebfdc668d356e57d44f6449f68c31af7a6e3"
     },
     "ConfirmByBuyer": {
       "typeString": "ConfirmByBuyer(uint256 obligationId,bytes32 fingerprint,bytes32 docHash,address buyer,uint256 nonce,uint64 deadline)",
@@ -174,6 +176,17 @@
       },
       "structHash": "0xf87ed55580683fb95509f0b187dd815307e322583d8ca93548a509be9bad41be",
       "digest": "0x2693dc659d73752cc17ac52e852b134053b80cfd41868c27194253f02883fe68"
+    },
+    "SetCarriers": {
+      "typeString": "SetCarriers(bytes32 carriersHash,uint256 riskNonce,uint64 deadline)",
+      "typehash": "0x80d92d137393711bb642257551a95360dca35a637975773cdf8a0267415e40fb",
+      "values": {
+        "carriersHash": "0xb7c0f632b62f221c044508eddac97494947a54b393019c0f739cc020e7c193e7",
+        "riskNonce": "100000000001",
+        "deadline": "1798675202"
+      },
+      "structHash": "0x4f12f0ddc9cc44e01d57c1356d994e937a37206a69a08da9e1b61e83052de073",
+      "digest": "0x35a8b974ad7343c2f43e7c38bd0344b12ff97ecd5b2197ca20f99e57cf8d2678"
     },
     "SetRisk": {
       "typeString": "SetRisk(uint256 maxPerExporter,uint256 maxPerBuyer,uint256 maxSingle,bytes32 buyersHash,uint256 riskNonce,uint64 deadline)",

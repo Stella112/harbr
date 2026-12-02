@@ -9,7 +9,7 @@ import {ObligationRegistry} from "../../src/ObligationRegistry.sol";
 import {OfferBook} from "../../src/OfferBook.sol";
 import {CollateralController} from "../../src/CollateralController.sol";
 import {Lockbox} from "../../src/Lockbox.sol";
-import {CreditHistory} from "../../src/CreditHistory.sol";
+import {CreditHistory, IAllowedBuyers} from "../../src/CreditHistory.sol";
 import {BuyerProgram} from "../../src/BuyerProgram.sol";
 import {DisclosureLog} from "../../src/DisclosureLog.sol";
 import {NaiveInvoiceRegistry} from "../../src/NaiveInvoiceRegistry.sol";
@@ -31,6 +31,8 @@ abstract contract HarbrTestBase is Test {
     uint64 internal constant DEFAULT_AFTER = 7 days;
     uint16 internal constant SHIPPED_BPS = 6000;
     uint16 internal constant ACCEPTED_BPS = 8000;
+    /// @dev 0 keeps the change-order 9.4 share numbers exact; V4Fixes.t.sol overrides it with a 10% reserve.
+    uint16 internal POOL_RESERVE_BPS = 0;
 
     address internal exporter = makeAddr("exporter");
     address internal buyer = makeAddr("buyer");
@@ -41,6 +43,9 @@ abstract contract HarbrTestBase is Test {
     address internal outsider = makeAddr("outsider");
     address internal relayer = makeAddr("relayer");
     address internal supplierB = makeAddr("supplierB");
+    /// @dev v4: a second allowed buyer, so demo history has 2 distinct counterparties (Tier 1 wash-trading guard).
+    address internal buyer2 = makeAddr("buyer2");
+    uint256 internal histCount;
 
     MockPQCKeyStatus internal keyStatus = MockPQCKeyStatus(PQC_KEY_STATUS);
     HarbrTestUSD internal usd;
@@ -79,7 +84,7 @@ abstract contract HarbrTestBase is Test {
         vm.warp(1_798_675_200); // 2026-12-31, any fixed time
         vm.etch(PQC_VERIFY, address(new MockPQCVerify()).code);
         vm.etch(PQC_KEY_STATUS, address(new MockPQCKeyStatus()).code);
-        address[9] memory all = [exporter, buyer, carrier, finA, finB, auditor, outsider, relayer, supplierB];
+        address[10] memory all = [exporter, buyer, carrier, finA, finB, auditor, outsider, relayer, supplierB, buyer2];
         for (uint256 i; i < all.length; ++i) {
             keyStatus.set(all[i], true, 1, pk(all[i]), true);
         }
@@ -90,8 +95,9 @@ abstract contract HarbrTestBase is Test {
         reg = new ObligationRegistry(kb, ch, DEFAULT_AFTER);
         ob = new OfferBook(reg);
         committee = new PoolCommittee([auditor, finA, finB]); // 2-of-3 risk committee (demo keys)
-        address[] memory allowed = new address[](1);
+        address[] memory allowed = new address[](2);
         allowed[0] = buyer;
+        allowed[1] = buyer2;
         pool = new HarbrPoolVault(
             IERC20(address(usd)),
             new PqHolderEligibility(),
@@ -99,7 +105,9 @@ abstract contract HarbrTestBase is Test {
             finA, // pool manager key (demo: Financier A's desk)
             address(committee),
             HarbrPoolVault.Limits(100 * U, 150 * U, 100 * U),
-            allowed
+            allowed,
+            _oneAddr(carrier),
+            POOL_RESERVE_BPS
         );
         cc = new CollateralController(IERC20Min(address(usd)), reg, ob, ch, address(pool), SHIPPED_BPS, ACCEPTED_BPS);
         prog = new BuyerProgram(IERC20Min(address(usd)), reg, address(pool));
@@ -110,9 +118,14 @@ abstract contract HarbrTestBase is Test {
         committee.wire(pool);
         ob.wire(address(pool));
         cc.wire(address(lb));
-        ch.wire(address(lb), address(reg));
+        ch.wire(address(lb), address(reg), IAllowedBuyers(address(pool)));
         prog.wire(address(lb));
         pool.wire(address(cc), address(prog), address(lb));
+    }
+
+    function _oneAddr(address a) internal pure returns (address[] memory r) {
+        r = new address[](1);
+        r[0] = a;
     }
 
     // ------------------------------------------------------------ mock ML-DSA
@@ -154,6 +167,7 @@ abstract contract HarbrTestBase is Test {
         bindAs(finB);
         bindAs(auditor);
         bindAs(supplierB);
+        bindAs(buyer2);
     }
 
     function registerSigned(address signer, bytes32 fp, uint256 amount) internal returns (uint256) {
@@ -165,13 +179,25 @@ abstract contract HarbrTestBase is Test {
     }
 
     function registerDue(address signer, address exp, bytes32 fp, uint256 amount, uint64 due) internal returns (uint256) {
+        return registerKeys(signer, exp, buyer, fp, ikOf(fp), bytes32(0), amount, due);
+    }
+
+    /// @dev Test invoice key: one per fingerprint unless a test sets it explicitly (split-invoice tests).
+    function ikOf(bytes32 fp) internal pure returns (bytes32) {
+        return keccak256(abi.encode("invoiceKey:", fp));
+    }
+
+    function registerKeys(address signer, address exp, address buy, bytes32 fp, bytes32 ik, bytes32 irn, uint256 amount, uint64 due)
+        internal
+        returns (uint256)
+    {
         uint256 n = reg.nonces(exp);
         uint64 dl = deadline();
-        bytes32 sh = keccak256(abi.encode(reg.REGISTER_TYPEHASH(), fp, exp, buyer, carrier, amount, due, DOC, n, dl));
+        bytes32 sh = keccak256(abi.encode(reg.REGISTER_TYPEHASH(), fp, ik, irn, exp, buy, carrier, amount, due, DOC, n, dl));
         bytes memory s = sign(signer, reg.intentDigest(reg.REGISTER_TYPEHASH(), sh));
         _arm();
         vm.prank(relayer);
-        return reg.registerObligation(fp, exp, buyer, carrier, amount, due, DOC, n, dl, s);
+        return reg.registerObligation(fp, ik, irn, exp, buy, carrier, amount, due, DOC, n, dl, s);
     }
 
     function register(uint256 amount) internal returns (uint256) {
@@ -179,9 +205,10 @@ abstract contract HarbrTestBase is Test {
     }
 
     function confirmBuyerSigned(uint256 id, address signer) internal {
-        uint256 n = reg.nonces(buyer);
+        address b = reg.getObligation(id).buyer;
+        uint256 n = reg.nonces(b);
         uint64 dl = deadline();
-        bytes32 sh = keccak256(abi.encode(reg.CONFIRM_BUYER_TYPEHASH(), id, reg.getObligation(id).fingerprint, DOC, buyer, n, dl));
+        bytes32 sh = keccak256(abi.encode(reg.CONFIRM_BUYER_TYPEHASH(), id, reg.getObligation(id).fingerprint, DOC, b, n, dl));
         bytes memory s = sign(signer, reg.intentDigest(reg.CONFIRM_BUYER_TYPEHASH(), sh));
         _arm();
         vm.prank(relayer);
@@ -313,8 +340,12 @@ abstract contract HarbrTestBase is Test {
     }
 
     /// @dev Pays an Accepted (unfinanced) obligation in full, on time: builds credit history.
+    ///      v4: alternates buyer / buyer2 (both allowed), so three payments come from two distinct buyers.
     function paidHistoryObligation(address exp, bytes32 fp) internal returns (uint256 id) {
-        id = acceptedObligation(exp, fp, 1 * U, 30 days);
-        payAs(buyer, id, 1 * U);
+        address b = histCount++ % 2 == 0 ? buyer : buyer2;
+        id = registerKeys(exp, exp, b, fp, ikOf(fp), bytes32(0), 1 * U, uint64(block.timestamp) + 30 days);
+        confirmShipmentSigned(id, carrier);
+        confirmBuyerSigned(id, b);
+        payAs(b, id, 1 * U);
     }
 }
