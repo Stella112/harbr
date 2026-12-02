@@ -121,18 +121,24 @@ Formats: [MESSAGE_FORMAT.md](MESSAGE_FORMAT.md) · threats: [THREAT_MODEL.md](TH
 | 9 | Draw $65k at Shipped | **reverts** `OverLimit(65000, 60000)`; $60k ok |
 | 10 | Exporter reaches Tier 1 after labelled demo history | Accepted limit $85,000 |
 | 11 | Buyer program at 9%: early payment on a $50k invoice due in 60 days | supplier receives **$49,260.28** (its own 18% offer would cost $1,479.45 vs $739.72) |
-| 12 | Pool (A $100k, B $50k) funds a $50k draw at a 2% fee | pool $151,000; A redeems **$100,666.66**, B **$50,333.33** |
+| 12 | Pool (A $100k, B $50k) funds a $50k draw at a 2% fee | $100 of the fee to the first-loss reserve (v4); A redeems **$100,599.99**, B **$50,299.99** |
 | 13 | Pool pull above the buyer exposure limit | **reverts** `ExposureLimit("buyer", 50000, 40000)` |
 | 14 | Carrier confirms delivery; $10k credit note on a $100k invoice with $80k drawn | face $90k; `MarginShortfall` $8k; new draws refused until cured |
 | 15 | Buyer opens a dispute with sealed evidence; seller and buyer resolve it together | obligation leaves the limit; resumes with a $5k adjustment |
 | 16 | $60k draw split 60/40, repaid at a 2% fee | A funds $36,000, B $24,000; A gets **$36,720**, B **$24,480** |
 | 17 | Auditor group keys: AUDITOR_B removed at rotation | B reads epoch-1 totals, fails on epoch 2 (client-side) |
 | 18 | ERC-3643 participation token, 2-of-3 ML-DSA agent | mint with 2 signatures; forged signature **reverts** `BadSignature`; non-eligible holder refused |
+| 19 | v4: the same invoice number split into $60k + $40k; an IRN reused under a new number | **reverts** `DuplicateInvoiceKey`; **reverts** `DuplicateIrn` |
+| 20 | v4: credit-history wash trading | Tier 1 needs ≥2 distinct allowed buyers; a supplier paid only by one buyer stays Tier 0 |
+| 21 | v4: the committee removes a carrier | a pool draw for its shipment **reverts** `ExposureLimit("carrierNotAllowed")`; restored → ok |
+| 22 | v4: a pool-financed invoice is never paid | Overdue → Defaulted (anyone can mark); `writeOff` takes the first-loss reserve first |
 
 All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYMENTS.md).
 
 ## Built and live on testnet
 - **Contracts on Diana** (addresses in [DEPLOYMENTS.md](DEPLOYMENTS.md)): KeyBinding (with expiry), ObligationRegistry (milestones, delivery, credit notes, disputes, overdue/default), OfferBook (single and syndicated), CollateralController, Lockbox, CreditHistory, BuyerProgram, HarbrPoolVault (Asset Kit ERC-4626), PoolCommittee (2-of-3 ML-DSA), PqHolderEligibility, DisclosureLog, NaiveInvoiceRegistry (weak control), HarbrTestUSD (simulated).
+- **v4 limitation fixes (live):** split-invoice and IRN uniqueness, Tier 1 only from ≥2 committee-allowed buyers, committee-approved carriers for pool lending, and a first-loss reserve (10% of pool income) that absorbs defaults first. Scenarios 19–22; details in [LIMITS.md](LIMITS.md).
+- **Shared duplicate registry for other lenders:** the public `checkDuplicate` view and a read-only MCP server ([apps/mcp](apps/mcp/src/server.ts), tool `check_duplicate`; `claude mcp add harbr -- node apps/mcp/dist/server.js`). Invoice fields are hashed locally; only hashes reach the chain.
 - **ERC-3643 participation token:** the T-REX suite (unmodified, GPL-3.0) deployed on Diana through the Asset Kit, with HARBR's MIT `MultisigAgent` (2-of-3 ML-DSA) as agent and the Asset Kit hybrid-holder compliance module.
 - **9 parties** with on-chain ML-DSA-87 and ML-KEM-1024 keys, bound in KeyBinding.
 - **Client-side** sealing, opening, signing, auditor epoch keys, QoreSign login and QoreSign message proofs.
@@ -183,7 +189,7 @@ All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYME
 - **Stage 1** (1 Dec, [PDF](docs/audit/2026-12-01-stage1.pdf), 72/100, 5 findings): every finding triaged, with 8 regression tests; no code change was needed.
 - **Stage 2** (1 Dec, [PDF](docs/audit/2026-12-01-stage2.pdf), 72/100, 6 findings, run on the v2 contracts): 4 handled in code or false positives, with 6 regression tests; 1 denial-of-service nuance documented as an accepted risk (programId squatting); no code change needed.
 
-- **v3** (the contracts changed on 2 Dec): a third run on the flattened v3 source ([docs/audit/HARBR-v3-audit.sol](docs/audit/HARBR-v3-audit.sol)) is pending; its triage will be added here.
+- **v4** (the contracts changed on 2 Dec, twice): a third run on the live v4 source ([docs/audit/HARBR-v4-audit.sol](docs/audit/HARBR-v4-audit.sol)) is pending; its triage will be added here.
 
 The Contract Auditor is an AI tool, so these reports are an aid, not a formal audit.
 

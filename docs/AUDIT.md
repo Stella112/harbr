@@ -65,6 +65,12 @@ Regression tests: `contracts/test/AuditStage2.t.sol` (6 tests, including a 256-r
 - The v2 contracts on Diana are the audited code (DEPLOYMENTS.md), so nothing was redeployed.
 - The one real nuance, programId squatting, is denial of service only and is documented above and in LIMITS.md.
 
+## v4 (2 Dec) — limitation fixes, live
+v4 changes four contracts (ObligationRegistry, CreditHistory, HarbrPoolVault, PoolCommittee; see LIMITS.md "Business-logic
+limits and the v4 fixes") and redeploys the nine that reference them. Every Stage 1 and Stage 2 regression test still passes
+(`forge test` 167/167). The third run should use `docs/audit/HARBR-v4-audit.sol` (built by `scripts/make-audit-v4.ts`
+from the v3 bundle with the four changed contracts replaced).
+
 ## v3 (2 Dec) — contracts changed after both stages
 
 Maris asked for the remaining description features, which changed audited code: carrier delivery, credit notes with

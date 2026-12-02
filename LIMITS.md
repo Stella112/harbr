@@ -36,9 +36,9 @@
 - The relayer is a liveness dependency, not a trust dependency. It cannot forge or alter an intent; tampered intents revert on chain.
 
 ## Business-logic limits and the v4 fixes
-These fixes are **built and tested** (`contracts/test/V4Fixes.t.sol`, 13 tests; all 167 Foundry tests green), but **not deployed to Diana yet**. Until they are, the live v3 contracts still have the limits below.
+These fixes are **live on Diana in v4** (deployed 2 Dec 2026; addresses in DEPLOYMENTS.md, demo scenarios 19–22 in EVIDENCE.md) and tested (`contracts/test/V4Fixes.t.sol`, 13 tests; 167 Foundry tests green). The v3 contracts, which had these limits, are recorded as superseded in `deployments/diana.json`.
 
-| Limit in v3 (live) | v4 fix | What it can't fix |
+| Limit in v3 | v4 fix (live) | What it can't fix |
 |---|---|---|
 | **Split-invoice duplicates.** The fingerprint includes the amount, so one invoice registered as $60k + $40k gets two fingerprints. | A second uniqueness check on `invoiceKey` = (seller, buyer, invoice number) without the amount (`DuplicateInvoiceKey`), and one on the IRN by itself (`DuplicateIrn`). Both are inside the exporter's ML-DSA signature. | An exporter who issues a genuinely new invoice number for the same goods. That needs the buyer's confirmation, which HARBR already requires. |
 | **Credit-history wash trading.** Three on-time payments from a buyer the exporter controls reached Tier 1. | Tier 1 counts only on-time payments from buyers on the committee's allowed list, and needs at least 2 distinct counterparties. The raw record still shows every payment. | Two colluding allowed buyers. The allow list moves the trust to the committee, and real credit bureaus have the same problem. |
@@ -51,9 +51,10 @@ These fixes are **built and tested** (`contracts/test/V4Fixes.t.sol`, 13 tests; 
 - `MAX_OBLIGATIONS_PER_EXPORTER = 32` bounds the limit loop (worst case ≈ 1.43M gas in v2, 849,638 gas in v3; audits S1-4, S2-5). Clean-up payments in the demo keep later runs exact.
 - **Pool redemption amounts are exact on a fresh pool.** After earlier runs, up to one cent of rounding dust remains in the vault, so later runs can differ by ±$0.01. This is checked and reported.
 - **Foundry cannot execute QoreChain precompiles**, so unit tests mock them (`vm.etch`). The real precompile path is proven by the live tests and demo runs on Diana.
+- **Grace and default windows are 10 minutes each in v4** (`GRACE_SECONDS` / `DEFAULT_AFTER_SECONDS`), so overdue, default and the pool write-off can be shown live on testnet. A real deployment would use days.
 - **The relayer window** lasts at most 17,280 blocks (about 6 h) and 100 transactions. A timer renews it every 5 h on the VPS.
 - **The hosted demo is open to everyone and serves the testnet demo keys to the browser** (`/api/demo-keys`) so that signing and decryption stay client-side. They are never in the static bundle or in git. Anyone can act as any demo role and read every demo document; the relayer's rate limit and testnet-only, valueless funds bound the impact. The keys can be rotated after judging.
-- **The Contract Auditor is an AI tool.** Its reports are an aid, not a formal audit. Stages 1 and 2 ran on v2; the v3 contracts await a third run.
+- **The Contract Auditor is an AI tool.** Its reports are an aid, not a formal audit. Stages 1 and 2 ran on v2; the live v4 contracts await a third run (`docs/audit/HARBR-v4-audit.sol`).
 - **On-chain amounts are public.** In the buyer program each supplier's *app view* shows only its own invoices and rate, but amounts, rates and approvals are readable on chain by anyone.
 - **Dispute resolution `resume` moves status backwards** (to the pre-dispute state). It is the one documented exception to forward-only status and needs both seller and buyer ML-DSA signatures.
 - **`/try` uses a test identity.** HARBR needs ML-DSA-87 signatures and QoreChain needs a registered post-quantum key before an account can send EVM transactions, but browser wallets sign with secp256k1 only. So the wallet signs one fixed message and the browser derives the visitor's keys from that signature (SHA-256 → BIP-39 mnemonic). The identity's root is therefore a classical signature: fine for trying HARBR, not a quantum-safe key ceremony. The derived mnemonic is kept in that browser's localStorage. Buyer, carrier and financier on `/try` are the fictional demo parties. QoreX is found first (EIP-6963 rdns `network.qore.qorex`, or `window.qorex.evm`). Tested with stand-in providers in the browser pane, not with a real wallet extension or the QoreX app.
