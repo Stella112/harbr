@@ -16,6 +16,15 @@ const read = <T,>(c: keyof typeof ADDRESSES, fn: string, args: unknown[] = []) =
   publicClient.readContract({ address: ADDRESSES[c], abi: ABIS[c], functionName: fn, args } as never) as Promise<T>;
 const short = (h?: string) => (h ? `${h.slice(0, 10)}…${h.slice(-6)}` : "—");
 const SUPPLIERS: Role[] = ["EXPORTER", "SUPPLIER_B"];
+const SPAN = 9_999n; // the Diana RPC caps eth_getLogs at 10,000 blocks per query
+/** eth_getLogs from FROM_BLOCK to the head, in windows the RPC accepts, oldest first. */
+async function logsSince<E>(event: E): Promise<{ args: unknown }[]> {
+  const head = await publicClient.getBlockNumber();
+  const windows: [bigint, bigint][] = [];
+  for (let from = FROM_BLOCK; from <= head; from += SPAN + 1n) windows.push([from, from + SPAN < head ? from + SPAN : head]);
+  const parts = await Promise.all(windows.map(([fromBlock, toBlock]) => publicClient.getLogs({ address: ADDRESSES.BuyerProgram, event: event as never, fromBlock, toBlock })));
+  return parts.flat() as { args: unknown }[];
+}
 
 export default function ProgramPage() {
   const { role, setRole, session, signedIn } = useActingRole("BUYER");
@@ -31,16 +40,10 @@ export default function ProgramPage() {
     setOpened(null);
     (async () => {
       const me = await keysOf(role);
-      const created = await publicClient.getLogs({
-        address: ADDRESSES.BuyerProgram,
-        event: parseAbiItem("event ProgramCreated(bytes32 indexed programId, address indexed buyer, address indexed financier, uint16 rateBpsPerYear, uint256 programLimit, uint16 maxTenorDays, bytes32 termsHash)"),
-        fromBlock: FROM_BLOCK,
-      });
-      const approved = await publicClient.getLogs({
-        address: ADDRESSES.BuyerProgram,
-        event: parseAbiItem("event PayablesApproved(bytes32 indexed programId, uint256[] obligationIds, uint256 totalFace, uint256 used)"),
-        fromBlock: FROM_BLOCK,
-      });
+      const [created, approved] = await Promise.all([
+        logsSince(parseAbiItem("event ProgramCreated(bytes32 indexed programId, address indexed buyer, address indexed financier, uint16 rateBpsPerYear, uint256 programLimit, uint16 maxTenorDays, bytes32 termsHash)")),
+        logsSince(parseAbiItem("event PayablesApproved(bytes32 indexed programId, uint256[] obligationIds, uint256 totalFace, uint256 used)")),
+      ]);
       const programs = await Promise.all(created.slice(-3).reverse().map(async (l) => {
         const a = l.args as any;
         const p = await read<any>("BuyerProgram", "getProgram", [a.programId]);
