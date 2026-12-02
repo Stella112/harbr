@@ -1,0 +1,126 @@
+{
+  "run": "4C56W",
+  "startedAt": "2026-12-02T10:48:28.382Z",
+  "version": "v4",
+  "scenario23": {
+    "ok": {
+      "tx": {
+        "http": 200,
+        "intent": "RegisterObligation",
+        "txHash": "0x74c3246c55c350ef3a3c92aa17e34fa44cd4490bf2fbf8f59c788753ad6c3b4d",
+        "status": "success",
+        "gasUsed": "461729",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x74c3246c55c350ef3a3c92aa17e34fa44cd4490bf2fbf8f59c788753ad6c3b4d",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "20",
+              "fingerprint": "0x3ea67b35ad89de510ddc5b0b0936d444d6f772b945bf21eac98aec2b6b37d44b",
+              "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "25000000000",
+              "docHash": "0x330eccab0e00f515ae6ff68022bef75d15444041b6027e12af8d5e8fd4c2892b"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "20",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ],
+        "route": "direct",
+        "fallbackReason": "relayer unreachable (fetch failed)",
+        "from": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+        "windowTx": "2FA8C442B1B06E6395A9097183F07438920CAA97E3B29FC9526F0F81F959B40E"
+      },
+      "id": "20",
+      "invoiceKey": "0xf82cd7ff7b6af6912f3f2888017f60719b75edc97688d0b79da0e7f0f17bc306",
+      "irnHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "fingerprint": "0x3ea67b35ad89de510ddc5b0b0936d444d6f772b945bf21eac98aec2b6b37d44b",
+      "sentBy": "0xbe6393dbaad7b4985069655f333283304641f7a7"
+    },
+    "exporterEvm": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+    "reasons": [
+      "relayer unreachable (fetch failed)"
+    ],
+    "tampered": {
+      "http": 200,
+      "intent": "RegisterObligation",
+      "txHash": "0x9250efe80d1bb82f88f9b5e6cbead07b9c9c36169b373e6ccba873798f545dda",
+      "status": "reverted",
+      "decodedError": "BadSignature()",
+      "gasUsed": "600000",
+      "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0x9250efe80d1bb82f88f9b5e6cbead07b9c9c36169b373e6ccba873798f545dda",
+      "route": "direct",
+      "fallbackReason": "relayer down (tamper test)",
+      "from": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+      "windowTx": "17690C6D42DEC2CCD19DA99E1C30E677797F189A5183C07B8D5CED964741D391"
+    },
+    "byOther": {
+      "tx": {
+        "http": 200,
+        "intent": "RegisterObligation",
+        "txHash": "0xd462e1da3469e725e659182cd4cb3cd19f9c03526964b4ab9b2bd1ac245529b6",
+        "status": "success",
+        "gasUsed": "461777",
+        "explorerUrl": "https://dashboard.qorechain.io/explorer/tx/0xd462e1da3469e725e659182cd4cb3cd19f9c03526964b4ab9b2bd1ac245529b6",
+        "events": [
+          {
+            "contract": "ObligationRegistry",
+            "event": "ObligationRegistered",
+            "args": {
+              "id": "21",
+              "fingerprint": "0x73e54912655df108f19cc3528085c8c7be6eee382105819b0c654674284dfa46",
+              "exporter": "0xbE6393dbAaD7B4985069655F333283304641f7a7",
+              "buyer": "0xA90167966c33fc0a256228288f1D71f5F778624b",
+              "carrier": "0xd7E8aEFB22b720505e7336e1448294A5943E7689",
+              "amount": "12000000000",
+              "docHash": "0x3d79c43e0a0595c684de38b5aab932ceeb3dc14bc2fa29f8ff3ef0493400c5cc"
+            }
+          },
+          {
+            "contract": "ObligationRegistry",
+            "event": "StatusChanged",
+            "args": {
+              "id": "21",
+              "from": "0",
+              "to": "1"
+            }
+          }
+        ],
+        "route": "direct",
+        "fallbackReason": "relay-self by another account",
+        "from": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+        "windowTx": "4F177E087E92C2FA0D51D51CE06299B485EBCDA3E44591BACD43C2720E608632"
+      },
+      "from": "0xa455dd04d8e4adfe4a1b63dd79ecb4115fa707d0",
+      "submitter": "0xA455dd04d8E4AdFE4a1b63Dd79ECb4115fA707D0",
+      "id": "21"
+    }
+  },
+  "checks": [
+    [
+      "23a relayer unreachable → the exporter's own account submits the same signed registration (own scoped window); obligation registered",
+      true,
+      "success 0x74c3246c55c350ef3a3c92aa17e34fa44cd4490bf2fbf8f59c788753ad6c3b4d from 0xbe6393dbaad7b4985069655f333283304641f7a7 · window 2FA8C442B1B06E6395A9097183F07438920CAA97E3B29FC9526F0F81F959B40E · #20 · relayer unreachable (fetch failed)"
+    ],
+    [
+      "23b the direct route adds no trust: an intent changed after signing, sent the same way → on-chain revert BadSignature",
+      true,
+      "reverted 0x9250efe80d1bb82f88f9b5e6cbead07b9c9c36169b373e6ccba873798f545dda BadSignature()"
+    ],
+    [
+      "23c relay-self by a different account: the AUDITOR's account submits the EXPORTER's signed registration → registered (the relayer cannot censor)",
+      true,
+      "success 0xd462e1da3469e725e659182cd4cb3cd19f9c03526964b4ab9b2bd1ac245529b6 from 0xa455dd04d8e4adfe4a1b63dd79ecb4115fa707d0 · #21"
+    ]
+  ],
+  "finishedAt": "2026-12-02T10:50:06.018Z"
+}

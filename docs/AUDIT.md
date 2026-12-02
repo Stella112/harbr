@@ -65,10 +65,29 @@ Regression tests: `contracts/test/AuditStage2.t.sol` (6 tests, including a 256-r
 - The v2 contracts on Diana are the audited code (DEPLOYMENTS.md), so nothing was redeployed.
 - The one real nuance, programId squatting, is denial of service only and is documented above and in LIMITS.md.
 
+## Stage 3 — the live v4 contracts (2 Dec)
+
+**Source pasted:** `docs/audit/HARBR-v4-audit.sol` (the v4 contracts as deployed on Diana, DEPLOYMENTS.md).
+
+Report: [`docs/audit/2026-12-02-stage3-v4.pdf`](audit/2026-12-02-stage3-v4.pdf), run 2 Dec 2026 at 11:36. Score 65/100, risk HIGH, 7 findings.
+Regression tests: `contracts/test/AuditStage3.t.sol` (15 tests, including a 256-run fuzz). Full suite: **182/182 green**.
+
+| ID | Severity | Finding (auditor's words, shortened) | Decision | Fix / regression test / reason | Commit |
+|---|---|---|---|---|---|
+| S3-1 | HIGH | `CollateralController.draw` has no access control on `msg.sender` | **By design** | A draw is authorised by the exporter's ML-DSA-87 signature over (exporter, amount, to, nonce, deadline), checked on chain through 0x0A01 against the key in 0x0A02. A `msg.sender` check would add nothing and would break the relayer and relay-self. Tests: `test_S3_1_draw_signed_by_anyone_but_the_exporter_is_refused`, `test_S3_1_exporter_signed_draw_works_from_any_sender_and_pays_the_signed_recipient`, `test_S3_1_changing_the_recipient_after_signing_is_refused` | this commit |
+| S3-2 | HIGH | Integer overflow in `HarbrPoolVault.lend` | **Not applicable** | Solidity 0.8.28 checked arithmetic, no `unchecked` blocks in `contracts/src`; `lend` is callable only by the controller or the buyer program; every amount is bounded by the committee's limits before it is added. Tests: `test_S3_2_lend_is_callable_only_by_the_controller_or_the_buyer_program`, `testFuzz_S3_2_lend_amount_above_the_single_limit_reverts_before_any_addition` | this commit |
+| S3-3 | MEDIUM | Race condition between concurrent draws | **Not applicable** | EVM transactions execute one at a time; each draw consumes the exporter's next nonce and re-reads the limit. Tests: `test_S3_3_the_same_signed_draw_cannot_land_twice`, `test_S3_3_sequential_draws_cannot_exceed_the_limit_together` | this commit |
+| S3-4 | MEDIUM | `SafeToken` may not handle non-standard return values | **False positive** | It checks the call succeeded, that the token has code, and that any returned data decodes to `true`. Tests: false, reverting and code-less tokens refused (`TokenTransferFailed`); a token that returns nothing is accepted. (The library's comment still names fUSD; the deployed source is left unchanged.) | this commit |
+| S3-5 | MEDIUM | Unbounded loop in `draw` | **Already fixed** | The loop runs over `obligationsOf(exporter)`, capped at 32 by the registry since S1-4. Test: `test_S3_5_draw_loop_is_bounded_by_the_registry_cap` | this commit |
+| S3-6 | LOW | Possible reentrancy in `Lockbox.pay` | **Already safe** | Checks-effects-interactions: `paidOf` and `paidToFinancier` are written before any transfer; hUSD has no transfer hooks. Tests: `test_S3_6_pay_updates_state_before_transfers_and_settles_once`, `test_S3_6_waterfall_moves_exactly_the_paid_amount` | this commit |
+| S3-7 | LOW | No emergency pause or admin functions | **By design** | No owner and no pause key: nothing is upgradeable and no single key can freeze users' money. Pool parameters change only through the 2-of-3 ML-DSA PoolCommittee. Test: `test_S3_7_pool_parameters_change_only_through_the_committee` | this commit |
+
+**Outcome:** no Stage 3 finding needed a contract change, so the live v4 contracts are the audited code and nothing was redeployed.
+
 ## v4 (2 Dec) — limitation fixes, live
 v4 changes four contracts (ObligationRegistry, CreditHistory, HarbrPoolVault, PoolCommittee; see LIMITS.md "Business-logic
 limits and the v4 fixes") and redeploys the nine that reference them. Every Stage 1 and Stage 2 regression test still passes
-(`forge test` 167/167). The third run should use `docs/audit/HARBR-v4-audit.sol` (built by `scripts/make-audit-v4.ts`
+(`forge test` 167/167). The third run (Stage 3 above) used `docs/audit/HARBR-v4-audit.sol` (built by `scripts/make-audit-v4.ts`
 from the v3 bundle with the four changed contracts replaced).
 
 ## v3 (2 Dec) — contracts changed after both stages

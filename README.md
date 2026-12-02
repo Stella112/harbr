@@ -29,7 +29,7 @@ Built for the QoreChain Developer Fest "Build Before Q-Day" (Encrypted Apps). **
 ```bash
 git clone --recurse-submodules https://github.com/Stella112/harbr && cd harbr
 pnpm install && pnpm --filter "./packages/*" build
-VAULT_URL=https://56.125.248.192.sslip.io/vault npm run judge   # 24 checks → "24/24 PASS"
+VAULT_URL=https://56.125.248.192.sslip.io/vault npm run judge   # 34 checks → "34/34 PASS"
 ```
 
 It re-proves each on-chain refusal by replaying the recorded transaction with `eth_call` at the block before it was mined. It also shows that a freshly generated key cannot open the sealed packs in the vault.
@@ -147,9 +147,9 @@ All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYME
 - **Try it as yourself (`/try`, test):** a visitor's own identity, derived in the browser from a wallet signature (or generated), registers its keys on chain, binds them, registers its own invoice and sees the double-financing refusal. Tested end to end on Diana from the browser.
 - **Services:** relayer with a scoped window and vault storing ciphertext only, on a VPS with systemd units and a 5-hour window-renewal timer ([deploy/vps](deploy/vps)). Web app on Vercel with the VPS as mirror.
 - **Tests and checks:**
-  - `forge test` 153 green (contracts) and 7 (erc3643);
-  - TypeScript 92 tests: pq 19, seal 19, chain 22, vault 11, relayer 21;
-  - judge kit 24/24 PASS against the live chain;
+  - `forge test` 182 green (contracts) and 7 (erc3643);
+  - TypeScript 93 tests: pq 20, seal 19, chain 22, vault 11, relayer 21;
+  - judge kit 34/34 PASS against the live chain;
   - CI on every push;
   - QoreScan CBOM ([cbom.json](cbom.json)).
 - **Contract Auditor runs** ([docs/AUDIT.md](docs/AUDIT.md), [docs/audit](docs/audit)).
@@ -191,7 +191,7 @@ All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYME
 - **Stage 1** (1 Dec, [PDF](docs/audit/2026-12-01-stage1.pdf), 72/100, 5 findings): every finding triaged, with 8 regression tests; no code change was needed.
 - **Stage 2** (1 Dec, [PDF](docs/audit/2026-12-01-stage2.pdf), 72/100, 6 findings, run on the v2 contracts): 4 handled in code or false positives, with 6 regression tests; 1 denial-of-service nuance documented as an accepted risk (programId squatting); no code change needed.
 
-- **v4** (the contracts changed on 2 Dec, twice): a third run on the live v4 source ([docs/audit/HARBR-v4-audit.sol](docs/audit/HARBR-v4-audit.sol)) is pending; its triage will be added here.
+- **Stage 3** (2 Dec, [PDF](docs/audit/2026-12-02-stage3-v4.pdf), 65/100, 7 findings, run on the live v4 contracts): 2 by design (signature-authorised draws, no admin key), 4 not applicable or already handled, 1 false positive, with 15 regression tests; no code change needed.
 
 The Contract Auditor is an AI tool, so these reports are an aid, not a formal audit.
 

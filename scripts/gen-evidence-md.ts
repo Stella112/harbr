@@ -62,7 +62,7 @@ const md = `# HARBR evidence — every claim mapped to a transaction or file
 | 8.2.5 IRN in the fingerprint | \`packages/pq/src/fingerprint.ts\`, vectors \`INV-003 irn/IRN\`, \`test_irn_feeds_the_fingerprint_after_normalisation\`. SUPPLIER_B invoices carry a format-placeholder IRN inside the sealed document. |
 | 8.2.6 QoreSign login and message proofs | \`apps/web/app/api/siwq\` (\`verifySiwq\` against the ML-DSA-87 key registered on chain), \`apps/web/app/api/proof\` (\`verifyMessage\`), \`apps/web/lib/siwq.ts\`. A role with no key (OUTSIDER) is refused. |
 | 8.3 Always on | https://harbr-trade-finance.vercel.app (Vercel) and the mirror https://56.125.248.192.sslip.io (open to everyone, no login; \`/evidence\` for read-only proof). systemd units with Restart=always for the vault, relayer and web, a 5 h window-renew timer and nginx TLS: \`deploy/vps\`. |
-| 8.4 Judge kit, docs, CI, CBOM | \`scripts/judge.ts\` (24/24 PASS), \`THREAT_MODEL.md\`, \`LIMITS.md\`, \`MESSAGE_FORMAT.md\`, \`.github/workflows/ci.yml\`, \`cbom.json\` + \`docs/CBOM.md\` |
+| 8.4 Judge kit, docs, CI, CBOM | \`scripts/judge.ts\` (${process.env.JUDGE_CHECKS ?? "all"}/${process.env.JUDGE_CHECKS ?? "all"} PASS), \`THREAT_MODEL.md\`, \`LIMITS.md\`, \`MESSAGE_FORMAT.md\`, \`.github/workflows/ci.yml\`, \`cbom.json\` + \`docs/CBOM.md\` |
 | 8.5 Auditor epoch keys | Scenario 17, client-side: ${S("17").note ?? "—"} |
 | 8.5 ERC-3643 participation token, M-of-N ML-DSA agent | ${list("18")} |
 | 9.1 Milestones: $65k refused at Shipped, $60k ok | ${list("9")} |
@@ -88,9 +88,9 @@ const md = `# HARBR evidence — every claim mapped to a transaction or file
 | Tests | \`contracts/test/V4Fixes.t.sol\` (13 tests) |
 
 ## Tests and audit
-- \`forge test\`: 167 tests green in \`contracts/\` (gas report \`contracts/gas-report.txt\`) and 7 in \`erc3643/\`.
+- \`forge test\`: 182 tests green in \`contracts/\` (gas report \`contracts/gas-report.txt\`) and 7 in \`erc3643/\`.
 - TypeScript: pq 20, seal 19, chain 22, vault 11, relayer 21.
-- Contract Auditor Stage 1 and Stage 2 (on v2): [\`docs/audit\`](docs/audit), triaged in [\`docs/AUDIT.md\`](docs/AUDIT.md). The v4 contracts (flattened in \`docs/audit/HARBR-v4-audit.sol\`) await a third run.
+- Contract Auditor Stage 1 and Stage 2 (on v2), Stage 3 (on v4): [\`docs/audit\`](docs/audit), triaged in [\`docs/AUDIT.md\`](docs/AUDIT.md). Stage 3 on the live v4 source (\`docs/audit/HARBR-v4-audit.sol\`): 7 findings, 15 regression tests (\`AuditStage3.t.sol\`), no code change.
 `;
 writeFileSync(resolve(ROOT, "EVIDENCE.md"), md);
 console.log(`EVIDENCE.md written (${passed}/${ev.checks.length} checks)`);

@@ -525,10 +525,23 @@ Maris asked for wallet connection, keeping the demo-role mode, with the wallet a
 - **QOR moved between demo roles:** BUYER was down to 0.41 QOR (its payments open their own windows), so AUDITOR → BUYER 6 QOR and CARRIER → FIN_A 4 QOR; AUDITOR_B funded the test identities.
 - **QoreX first (2026-12-02):** `/try` lists QoreX first, found by EIP-6963 rdns `network.qore.qorex` or `window.qorex.evm` (QoreX never sets `window.ethereum`; details from the BRONT project, commit 837e3c9). Tested with stand-in providers: QoreX listed before MetaMask; `window.qorex.evm` alone is found.
 
-## v4 limitation fixes (2026-12-02, branch `fix/limitations`, NOT deployed)
+## v4 limitation fixes (2026-12-02, branch `fix/limitations`, deployed — see "v4 on Diana" below)
 - **Asked by Maris:** fix the six limitations from the review table (split invoices, wash trading, fake carrier, cross-platform duplicates, pool defaults, relayer).
 - **Contracts:** `ObligationRegistry` adds `invoiceKey` + `irnHash` uniqueness (`DuplicateInvoiceKey`, `DuplicateIrn`, signed by the exporter) and a public `checkDuplicate` view. `CreditHistory` Tier 1 counts only on-time payments from committee-allowed buyers and needs 2 distinct counterparties. `HarbrPoolVault` adds approved carriers (`PoolCommittee.setCarriers`, 2-of-3) and a first-loss reserve (`reserveBps` of income; `writeOff` draws on it first).
 - **TypeScript:** `packages/pq` `invoiceKey`/`irnKey`, new `RegisterObligation` string, `SetCarriers`; vectors regenerated; `packages/chain` intents + ABIs; `packages/demo` registers with both keys. New `apps/mcp` read-only duplicate registry (4 tools), smoke-tested over stdio against the live v3 registry (obligation 1 found as a duplicate, a new invoice not).
 - **Proof:** forge test 167/167 (13 new in `V4Fixes.t.sol`); pq 20/20, chain 22/22, relayer 21/21; tsc clean.
 - **Changes to demo numbers:** with a 10% reserve, scenario 12 redemptions become $100,599.99 / $50,299.99. Demo history needs 2 allowed buyers to reach Tier 1 (the history flow in `packages/demo/src/flows2.ts` must alternate buyers before a v4 demo run).
-- **Not done:** v4 deploy to Diana (every address and tx hash would change: DEPLOYMENTS, EVIDENCE, judge, and the v3 audit bundle), and the relayer fix (no BRONT relayer fix found to copy; waiting for Maris).
+- **Not done at that point:** v4 deploy (done below), and the relayer fix (no BRONT relayer fix found to copy; waiting for Maris).
+
+## v4 on Diana (2026-12-02)
+- **Deploy:** 9 contracts redeployed (commit 46cee85), reserve 10%, allowed buyers BUYER + BUYER_B, approved carrier CARRIER, grace/default 600 s; 35/35 deploy checks. BUYER_B demo party added (keys registered, bound `0xebd81070…`). Addresses and tx hashes in DEPLOYMENTS.md.
+- **Full demo run `MXGQF`:** 77/77 checks PASS, scenarios 1–22 (22b: the $100 reserve absorbed first, lenders lost $9,900 on the written-off default).
+- **Relayer limitation fixed (BRONT's relay-self):** contracts authorise by ML-DSA signature + nonce, never msg.sender, so anyone can deliver a signed intent.
+  - Browser: if the relayer is unreachable, rate-limited or failing, the signer's own account submits the same intent through its own scoped window (`submitDirect`); "My account" switch in the dashboard; the route is shown per transaction.
+  - CLI `scripts/relay-self.ts`: CARRIER delivered an EXPORTER-signed registration, `0x242fc0e6fdfec9c17579f16cf2a62c59161e53806b8ad01502dda5931cfb1a57` (#19); the replay was refused `DuplicateFingerprint`.
+  - Scenario 23, run `4C56W`, 3/3 PASS: own account with the relayer down `0x74c3246c…`; tampered intent **reverted** `BadSignature` `0x9250efe8…`; AUDITOR delivers the exporter's intent `0xd462e1da…` (#21).
+- **Hosted MCP duplicate registry:** `https://56.125.248.192.sslip.io/mcp` (stateless Streamable HTTP, `harbr-mcp.service`, nginx route, 60 req/min per IP, 64 KB body cap). `check_duplicate` finds #19 live.
+- **Web:** landing page at `/` (own design: dark frame, halftone cocoa branch in canvas), demo moved to `/dashboard`, all pages restyled; Verifiable panel shows whether the carrier and buyer are committee-approved and survives a missing demo key.
+- **Contract Auditor Stage 3** on the live v4 source (`docs/audit/2026-12-02-stage3-v4.pdf`, 65/100, 7 findings): 2 by design, 4 not applicable or already handled, 1 false positive; no code change, no redeploy. 15 regression tests in `contracts/test/AuditStage3.t.sol`; triage in docs/AUDIT.md.
+- **Proof:** forge test 182/182; pq 20, chain 22, seal 19, relayer 21, vault 11; tsc clean; `npm run judge` 34/34 PASS against the live chain and hosted vault; EVIDENCE.md 80/80 run checks.
+- **Not done or risky:** the QoreX dApp browser is still untested on a phone; the video needs re-recording with the v4 numbers; `fix/limitations` is not merged or pushed (waiting for Maris).
