@@ -132,13 +132,15 @@ Formats: [MESSAGE_FORMAT.md](MESSAGE_FORMAT.md) · threats: [THREAT_MODEL.md](TH
 | 20 | v4: credit-history wash trading | Tier 1 needs ≥2 distinct allowed buyers; a supplier paid only by one buyer stays Tier 0 |
 | 21 | v4: the committee removes a carrier | a pool draw for its shipment **reverts** `ExposureLimit("carrierNotAllowed")`; restored → ok |
 | 22 | v4: a pool-financed invoice is never paid | Overdue → Defaulted (anyone can mark); `writeOff` takes the first-loss reserve first |
+| 23 | v4: the relayer is down | the exporter's own account delivers its signed registration; a tampered intent sent that way **reverts** `BadSignature`; another account delivers the exporter's intent (relay-self) |
 
 All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYMENTS.md).
 
 ## Built and live on testnet
 - **Contracts on Diana** (addresses in [DEPLOYMENTS.md](DEPLOYMENTS.md)): KeyBinding (with expiry), ObligationRegistry (milestones, delivery, credit notes, disputes, overdue/default), OfferBook (single and syndicated), CollateralController, Lockbox, CreditHistory, BuyerProgram, HarbrPoolVault (Asset Kit ERC-4626), PoolCommittee (2-of-3 ML-DSA), PqHolderEligibility, DisclosureLog, NaiveInvoiceRegistry (weak control), HarbrTestUSD (simulated).
-- **v4 limitation fixes (live):** split-invoice and IRN uniqueness, Tier 1 only from ≥2 committee-allowed buyers, committee-approved carriers for pool lending, and a first-loss reserve (10% of pool income) that absorbs defaults first. Scenarios 19–22; details in [LIMITS.md](LIMITS.md).
-- **Shared duplicate registry for other lenders:** the public `checkDuplicate` view and a read-only MCP server ([apps/mcp](apps/mcp/src/server.ts), tool `check_duplicate`; `claude mcp add harbr -- node apps/mcp/dist/server.js`). Invoice fields are hashed locally; only hashes reach the chain.
+- **v4 limitation fixes (live):** split-invoice and IRN uniqueness, Tier 1 only from ≥2 committee-allowed buyers, committee-approved carriers for pool lending, a first-loss reserve (10% of pool income) that absorbs defaults first, and no single point of failure in the relayer (relay-self). Scenarios 19–23; details in [LIMITS.md](LIMITS.md).
+- **The relayer can't block anyone (relay-self, as in BRONT):** contracts check the ML-DSA signature, never the sender, so if the relayer is down the browser delivers the same signed intent from the signer's own account (own scoped window). The dashboard's "My account" switch does it on purpose; [`scripts/relay-self.ts`](scripts/relay-self.ts) does it from the command line (`submit <intent.json> --as=ROLE`).
+- **Shared duplicate registry for other lenders:** the public `checkDuplicate` view and a read-only MCP server ([apps/mcp](apps/mcp/src/server.ts), tool `check_duplicate`), hosted at **`https://56.125.248.192.sslip.io/mcp`** (`claude mcp add --transport http harbr https://56.125.248.192.sslip.io/mcp`) or local (`claude mcp add harbr -- node apps/mcp/dist/server.js`). Invoice fields are hashed locally; only hashes reach the chain.
 - **ERC-3643 participation token:** the T-REX suite (unmodified, GPL-3.0) deployed on Diana through the Asset Kit, with HARBR's MIT `MultisigAgent` (2-of-3 ML-DSA) as agent and the Asset Kit hybrid-holder compliance module.
 - **9 parties** with on-chain ML-DSA-87 and ML-KEM-1024 keys, bound in KeyBinding.
 - **Client-side** sealing, opening, signing, auditor epoch keys, QoreSign login and QoreSign message proofs.

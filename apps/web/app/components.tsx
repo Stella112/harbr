@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import * as D from "@harbr/demo";
-import { NET, ADDRESSES } from "@harbr/chain";
+import { NET, ADDRESSES, publicClient, HarbrPoolVaultAbi } from "@harbr/chain";
 import { keysOf, ROLES, ROLE_LABEL, RELAYER_URL, VAULT_URL, ALLOWED_HOSTS, type Role } from "../lib/keys";
 import type { RunState, StepResult } from "../lib/run";
 import { Nav } from "./shell";
@@ -154,7 +154,12 @@ export function Verifiable({ state, tick }: { state: RunState; tick: number }) {
       const lim = await D.limitOf(exporter.evm);
       const lb = id ? await D.lockboxPaid(id) : null;
       const [credit, rates, pool] = await Promise.all([D.creditRecord(exporter.evm), D.milestoneRates(), D.poolState()]);
-      if (live) setData({ parties, ob, acc, lim, lb, credit, rates, pool });
+      // v4: is this obligation's carrier / buyer on the pool committee's approved lists? (any lender can check)
+      const approved = ob ? await Promise.all([
+        publicClient.readContract({ address: ADDRESSES.HarbrPoolVault, abi: HarbrPoolVaultAbi, functionName: "allowedCarrier", args: [ob.carrier] }),
+        publicClient.readContract({ address: ADDRESSES.HarbrPoolVault, abi: HarbrPoolVaultAbi, functionName: "allowedBuyer", args: [ob.buyer] }),
+      ]).then(([carrier, buyer]) => ({ carrier: carrier as boolean, buyer: buyer as boolean })) : null;
+      if (live) setData({ parties, ob, acc, lim, lb, credit, rates, pool, approved });
     })().catch((e) => live && setData({ error: String(e) }));
     return () => { live = false; };
   }, [state.obligationId, tick]);
@@ -174,6 +179,8 @@ export function Verifiable({ state, tick }: { state: RunState; tick: number }) {
             {row("Amount", D.fmtUsd(ob.amount))}
             {row("Fingerprint (double-financing key)", <span className="mono">{short(ob.fingerprint, 14)}</span>)}
             {row("Carrier shipped (ML-DSA)", ob.milestone >= 2 ? "✓ yes" : "no")}
+            {data.approved && row("Carrier on the committee's approved list", data.approved.carrier ? "✓ approved (pool will lend)" : "✗ not approved (pool refuses; direct lenders decide)")}
+            {data.approved && row("Buyer on the allowed list", data.approved.buyer ? "✓ allowed (counts toward Tier 1)" : "✗ not allowed")}
             {row("Buyer accepted (ML-DSA)", ob.milestone >= 3 ? "✓ yes" : "no")}
             {row("docHash = invoice container", <span className="mono">{short(ob.docHash, 14)} {state.invoice && (state.invoice.id === ob.docHash ? "✓ matches vault" : "✗")}</span>)}
             {row("blHash = bill of lading container", <span className="mono">{short(ob.blHash, 14)} {state.bl && (state.bl.id === ob.blHash ? "✓ matches vault" : "✗")}</span>)}

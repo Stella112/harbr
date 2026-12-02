@@ -16,7 +16,7 @@
 | T4 | Harvest-now-decrypt-later of documents | QoreSeal ML-KEM-1024 (+X25519 hybrid) to recipients' on-chain keys; sealing in the client | packages/seal tests; outsider decrypt fails (scenario 2, /evidence) |
 | T5 | Substituted recipient key (sealing to an attacker's KEM key) | KEM key read from chain and its hash must equal the ML-DSA-signed binding in KeyBinding; expired or stale bindings refused (contract `KeyExpired` / `StaleBinding`, client refuses to seal) | KeyBinding tests; run check K1 |
 | T6 | Vault tampers with or swaps a document | Content-addressed (`sha256` id = on-chain hash); ML-DSA envelope signature checked against the sender's on-chain key before decrypting | seal tests (changed byte fails); vault refuses non-envelopes |
-| T7 | Relayer forges, alters, replays or censors | Relayer cannot sign; contracts verify the signer's ML-DSA signature, nonce and deadline; allow-listed calls only, scoped window; censorship is a liveness risk (anyone can run a relayer) | P4 smoke: tampered intent reverts on chain |
+| T7 | Relayer forges, alters, replays or censors | Relayer cannot sign; contracts verify the signer's ML-DSA signature, nonce and deadline; allow-listed calls only, scoped window; censorship is not possible for long: anyone can deliver the same signed intent from their own account (browser fallback, `scripts/relay-self.ts`) | P4 smoke: tampered intent reverts on chain; demo scenario 23 (relayer down → own account; tampered → `BadSignature`; another account delivers) |
 | T8 | Borrowing above collateral | `limitOf` on chain: milestone rate (60/80%, Tier 1 +5% capped 85%) × face, capped by the accepted offer; `OverLimit` | Scenarios 5, 9; worked-example tests |
 | T9 | Collateral that went bad still counts | Only `Financed` obligations count; Disputed / Overdue / Paid drop out | controller tests |
 | T10 | Financier peeks at rival offers or terms change after selection | Offers sealed to the exporter only; on-chain commit (`termsHash`) revealed only for the accepted offer; signature binds offerId + termsHash | Scenario 4c; audit S1-3 test |
@@ -36,5 +36,5 @@
 - Metadata is visible (LIMITS.md).
 - EVM transaction signatures are classical.
 - The hosted demo is open: it hands the testnet demo keys to any visitor's browser, so anyone can act as a demo role (bounded by the relayer rate limit and valueless testnet funds).
-- Single relayer instance.
+- Single relayer instance, but not a single point of failure: when it is down, the browser delivers the signed intent from the signer's own account (it then pays its own QOR gas).
 - AI-generated audit, not a formal one.
