@@ -157,3 +157,5 @@
   .lp-ledger div { flex-direction: column; align-items: flex-start; gap: 4px; }
   .lp-foot { margin-top: 100px; }
 }
+.lp-ctas { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.lp-pill.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); box-shadow: none; }

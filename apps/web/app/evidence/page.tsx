@@ -6,6 +6,8 @@ import { generateSealKeys } from "@qorechain/qoreseal";
 import { verifyEnvelope, openDoc, isHarbrSealError } from "@harbr/seal";
 import { VAULT_URL } from "../../lib/public";
 import { AppShell } from "../shell";
+import type { Hex } from "viem";
+import { verifyRefusal, verifyCollateral, verifySettlement, type Check } from "../../lib/verify";
 
 type Ev = any;
 const short = (h?: string, n = 10) => (h ? `${h.slice(0, n)}…${h.slice(-6)}` : "—");
@@ -42,8 +44,8 @@ export default function Evidence() {
   const tx = (h?: string) => (h ? <a className="mono" href={`${ev.explorerTx}${h}`} target="_blank" rel="noreferrer">{short(h)}</a> : "—");
   const passed = ev.checks.filter((c: any) => c.ok).length;
   return (
-    <AppShell here="/evidence" title="Evidence" subtitle={<>Every claim, mapped to a transaction on QoreChain Diana (chain {ev.chainId}). No keys needed: re-check it all with <code>npm run judge</code>.</>}
-      footer={<>HARBR · QoreChain Diana testnet · hUSD is a <b>simulated</b> test token · all parties are <b>fictional</b> · IRN is a <b>format placeholder</b></>}>
+    <AppShell here="/evidence" title="Verify & evidence" subtitle={<>Every claim, mapped to a transaction on QoreChain Diana (chain {ev.chainId}). No keys needed: re-check it all with <code>npm run judge</code>.</>}
+      footer={<>HARBR · QoreChain Diana testnet · hUSD is a <b>testnet token with no value</b> · all parties are <b>fictional</b> · IRN is a <b>format placeholder</b></>}>
       <div className="evidence">
         <div className="card">
           <h3>Try it: open a sealed full pack as a visitor</h3>
@@ -51,6 +53,7 @@ export default function Evidence() {
           <button className="primary" onClick={tryOpen}>Try to open it in this browser</button>
           {tryRes && <div className={tryRes.startsWith("✗") ? "denied" : "muted"} style={{ marginTop: 10 }}>{tryRes}</div>}
         </div>
+        <VerifyPanel ev={ev} />
         <div className="card">
           <h3>Demo run {ev.run} · {passed}/{ev.checks.length} checks passed</h3>
           <p className="muted small">Started {ev.runStartedAt}. Every refusal below is a mined on-chain revert. Re-verify everything yourself: <code>npm run judge</code>.</p>
@@ -66,27 +69,47 @@ export default function Evidence() {
             <div className="expect">Expected: {s.expected}</div>
             {s.note && <p className="muted small">{s.note}</p>}
             {s.txs.length > 0 && (
-              <table className="docs"><tbody>
+              <div className="table-wrap"><table className="docs"><tbody>
                 {s.txs.map((t: any, i: number) => (
                   <tr key={i}><td>{t.label}</td><td>{tx(t.hash)}</td><td className={t.status === "reverted" ? "rev" : ""}>{t.status ?? "—"}</td><td className="mono">{t.error ?? ""}</td></tr>
                 ))}
-              </tbody></table>
+              </tbody></table></div>
             )}
           </div>
         ))}
         <div className="card">
           <h3>Contracts (deployed {ev.deployedAt})</h3>
-          <table className="docs"><tbody>
+          <div className="table-wrap"><table className="docs"><tbody>
             {Object.entries(ev.contracts).map(([k, v]: [string, any]) => <tr key={k}><td>{k}</td><td className="mono">{v.address}</td><td>{tx(v.txHash)}</td></tr>)}
-          </tbody></table>
+          </tbody></table></div>
         </div>
         <div className="card">
           <h3>Parties (testnet demo keys)</h3>
-          <table className="docs"><tbody>
+          <div className="table-wrap"><table className="docs"><tbody>
             {Object.entries(ev.roles).map(([k, v]: [string, any]) => <tr key={k}><td>{k}</td><td className="mono">{v.qor1}</td><td className="mono">{v.evm}</td><td>{tx(v.bindTx)}</td></tr>)}
-          </tbody></table>
+          </tbody></table></div>
         </div>
       </div>
     </AppShell>
+  );
+}
+
+/** Independent checks run in this browser against the public chain and vault (lib/verify.ts). */
+function VerifyPanel({ ev }: { ev: Ev }) {
+  const [rows, setRows] = useState<Check[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const refusals = (ev.scenarios as any[]).flatMap((s) => (s.txs as any[]).filter((t) => t.status === "reverted" && t.hash).map((t) => ({ hash: t.hash as Hex, error: String(t.error ?? ""), label: `${s.n}. ${t.label}` })));
+  const run = async (label: string, f: () => Promise<Check[]>) => { setBusy(label); setRows(null); try { setRows(await f()); } finally { setBusy(null); } };
+  return (
+    <div className="card" id="refusals">
+      <h3>Verify it yourself, in this browser</h3>
+      <p className="muted small">These checks read the public chain and vault directly. Nothing is trusted from a HARBR server. Per-asset signature and document checks are on <a href="/assets">Trade assets</a> (open an asset, press &ldquo;Verify in this browser&rdquo;).</p>
+      <div className="actions">
+        <button className="primary" disabled={!!busy} onClick={() => run("refusals", async () => (await Promise.all(refusals.map((r) => verifyRefusal(r.hash, r.error)))).map((c, i) => ({ ...c, name: refusals[i]!.label })))}>{busy === "refusals" ? "Replaying…" : `Re-check ${refusals.length} recorded refusals`}</button>
+        <button disabled={!!busy} onClick={() => run("collateral", verifyCollateral)}>{busy === "collateral" ? "Recomputing…" : "Recompute collateral limits"}</button>
+        <button disabled={!!busy} onClick={() => run("settlement", verifySettlement)}>{busy === "settlement" ? "Checking…" : "Check settlement waterfall"}</button>
+      </div>
+      {rows && <div style={{ marginTop: 8 }}>{rows.map((c, i) => <div key={i} className="check-row"><i className={c.ok ? "ok" : c.ok === false ? "bad" : ""}>{c.ok ? "✓" : c.ok === false ? "✗" : "–"}</i><div>{c.name}<small>{c.detail}</small></div></div>)}</div>}
+    </div>
   );
 }

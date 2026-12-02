@@ -97,7 +97,7 @@ export default function TryPage() {
 
   return (
     <AppShell here="/try" title="Try with your wallet" subtitle="You are the exporter, with your own post-quantum keys derived in this browser. Test identity."
-      footer={<>HARBR · QoreChain Diana testnet · <b>test identity</b> · buyer, carrier and financier are <b>fictional</b> demo parties · hUSD is a <b>simulated</b> test token</>}>
+      footer={<>HARBR · QoreChain Diana testnet · <b>test identity</b> · buyer, carrier and financier are <b>fictional</b> demo parties · hUSD is a <b>testnet token with no value</b></>}>
       <div className="narrow">
         <p className="muted">
           The <a href="/dashboard">Story</a> and <a href="/desk">My desk</a> pages let you act as any fictional party. Here you are the <b>exporter</b>, with your own keys.

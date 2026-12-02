@@ -1,7 +1,8 @@
 "use client";
 // My desk: pick who you are, see only what that party sees and does. A to-do list (actions that party can take now),
 // what it is waiting for, what it has done, and the sealed documents it can try to open in this browser.
-// Shares one run with the story (/dashboard) and the 16 scenarios (/scenarios).
+// Shares one run with the story (/lab) and the 16 scenarios (/scenarios).
+import { useEffect } from "react";
 import * as D from "@harbr/demo";
 import { NET } from "@harbr/chain";
 import { ROLE_LABEL, type Role } from "../../lib/keys";
@@ -18,12 +19,29 @@ const PEOPLE: [Role, string, string][] = [
   ["AUDITOR", "AU", "Checks totals; sees full documents only on a logged request."],
   ["OUTSIDER", "OU", "Not a party. Shows that sealed documents stay closed."],
 ];
+/** What each party does in HARBR (the contracts enforce it: each action needs that party's ML-DSA-87 signature). */
+const WORKSPACE: Partial<Record<Role, { title: string; can: string[]; links: [string, string][] }>> = {
+  EXPORTER: { title: "Exporter / supplier workspace", can: ["Register obligations (sealed invoice, ML-DSA signature)", "Open sealed offers and accept one", "Draw against the on-chain limit", "Track repayment and build a credit history"], links: [["/assets", "My trade assets"], ["/collateral", "My limit"], ["/profile", "Credit profile"]] },
+  SUPPLIER_B: { title: "Exporter / supplier workspace", can: ["Register obligations", "Take early payment in a buyer program", "Draw against the on-chain limit"], links: [["/program", "Buyer programs"], ["/collateral", "My limit"]] },
+  BUYER: { title: "Buyer / importer workspace", can: ["Open the sealed invoice and accept it (ML-DSA)", "Approve payables in a buyer program", "Pay into the Lockbox (ML-DSA authorised, no window)", "Open a dispute with sealed evidence"], links: [["/program", "Buyer programs"], ["/settlement", "Payments"], ["/disputes", "Disputes"]] },
+  BUYER_B: { title: "Buyer / importer workspace", can: ["Accept invoices and pay them", "Approve payables"], links: [["/settlement", "Payments"]] },
+  CARRIER: { title: "Logistics workspace", can: ["Seal the bill of lading and confirm shipment (ML-DSA)", "Confirm delivery with a sealed proof of delivery"], links: [["/assets", "Shipments"]] },
+  FIN_A: { title: "Lender workspace", can: ["Read the documents sealed to you", "Post sealed offers", "Fund the credit line or the pool (ML-DSA authorised)", "Manage exposure through the pool committee"], links: [["/market", "Marketplace"], ["/pool", "Lender pool"], ["/collateral", "Collateral"]] },
+  FIN_B: { title: "Lender workspace", can: ["Post competing sealed offers", "Deposit into the pool", "Join a syndicate"], links: [["/market", "Marketplace"], ["/pool", "Lender pool"]] },
+  AUDITOR: { title: "Auditor workspace", can: ["Open the totals-only envelope", "Request the full pack (logged on chain)", "Verify signatures, collateral and refusals"], links: [["/evidence", "Verify & evidence"], ["/disputes", "Disputes"]] },
+  OUTSIDER: { title: "Not a party", can: ["Try to open a sealed document: it fails, visibly"], links: [["/evidence", "Verify & evidence"]] },
+};
 const short = (h?: string) => (h ? `${h.slice(0, 10)}…${h.slice(-6)}` : "");
 const txOf = (r?: { tx?: { txHash?: string }; txs?: { txHash: string }[] }) => r?.tx?.txHash ?? r?.txs?.at(-1)?.txHash;
 
 export default function Desk() {
   const h = useHarbr("EXPORTER");
   const chain = useChain(h.state, h.tick);
+  // deep links from the Overview and other pages: /desk?as=BUYER
+  useEffect(() => {
+    const as = new URLSearchParams(window.location.search).get("as") as Role | null;
+    if (as && PEOPLE.some(([r]) => r === as)) h.setRole(as);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!h.state || !h.ctx) return <LocalOnlyGuard><main className="loading">Loading…</main></LocalOnlyGuard>;
   const s = h.state;
   const me = h.role;
@@ -45,7 +63,7 @@ export default function Desk() {
         role={me}
         session={h.session}
         notice={h.error && <div className="error-bar" onClick={() => h.setError(null)}>⚠ {h.error}</div>}
-        footer={<>HARBR · QoreChain Diana testnet · all parties are <b>fictional</b> · hUSD is a <b>simulated</b> test token · testnet demo keys</>}
+        footer={<>HARBR · QoreChain Diana testnet · all parties are <b>fictional</b> · hUSD is a <b>testnet token with no value</b> · testnet demo keys</>}
       >
         <div className="desk">
           <section>
@@ -59,6 +77,15 @@ export default function Desk() {
               ))}
             </div>
           </section>
+
+          {WORKSPACE[me] && (
+            <section className="card ws">
+              <h3>{WORKSPACE[me]!.title}</h3>
+              <ul>{WORKSPACE[me]!.can.map((c) => <li key={c}>{c}</li>)}</ul>
+              <div className="ws-links">{WORKSPACE[me]!.links.map(([href, label]) => <a key={href} href={href}>{label} →</a>)}</div>
+              <p className="muted small">Permissions are enforced by the contracts: each action needs this party&apos;s ML-DSA-87 signature, checked on chain against its registered key.</p>
+            </section>
+          )}
 
           <div className="desk-grid">
             <div className="desk-main">

@@ -137,7 +137,7 @@ const REFUSALS: [string, string][] = [
 export function Landing() {
   return (
     <div className="lp">
-      <div className="lp-announce">Live on QoreChain Diana testnet · all parties are fictional · hUSD is a simulated test token</div>
+      <div className="lp-announce">Live on QoreChain Diana testnet · all parties are fictional · hUSD is a testnet token with no value</div>
 
       <header className="lp-nav">
         <a className="lp-brand" href="/"><Anchor /> harbr</a>
@@ -159,9 +159,10 @@ export function Landing() {
           HARBR seals your trade documents in the browser, has the carrier and buyer sign with post-quantum keys, and lets
           lenders advance cash against a limit the chain enforces.
         </p>
-        <a className="lp-pill" href="/dashboard">
-          <Anchor /> Open the dashboard
-        </a>
+        <div className="lp-ctas">
+          <a className="lp-pill" href="/dashboard"><Anchor /> Open the platform</a>
+          <a className="lp-pill ghost" href="/lab">Live test lab</a>
+        </div>
         <span className="lp-note">No sign-up · runs on testnet with demo keys · or <ConnectLink /> to act as yourself</span>
         <div className="lp-stage">
           <Doodles side="l" />
@@ -263,7 +264,7 @@ export function Landing() {
         <div className="lp-foot-cta">
           <h2>Run the cocoa demo</h2>
           <p>Register a $100,000 invoice, finance it and see it repaid on QoreChain testnet in about five minutes.</p>
-          <a className="lp-pill" href="/dashboard"><Anchor /> Open the dashboard</a>
+          <a className="lp-pill" href="/dashboard"><Anchor /> Open the platform</a>
         </div>
         <div className="lp-foot-links">
           <a className="lp-brand" href="/"><Anchor /> harbr</a>

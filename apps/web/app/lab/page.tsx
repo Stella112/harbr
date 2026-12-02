@@ -1,5 +1,5 @@
 "use client";
-// Story player: the cocoa invoice from sealing to repayment, one step at a time. One sentence and one button per
+// Live test lab (moved from /dashboard, which is now the Overview). Story player: the cocoa invoice from sealing to repayment, one step at a time. One sentence and one button per
 // step; the button switches to the right party, signs in this browser and sends the action. The full 16 scenarios
 // are on /scenarios; the role-by-role view is /desk. All three share one run.
 import { useEffect, useState } from "react";
@@ -62,8 +62,8 @@ export default function Story() {
   return (
     <LocalOnlyGuard>
       <AppShell
-        here="/dashboard"
-        title="The cocoa invoice story"
+        here="/lab"
+        title="Live test lab · the cocoa invoice story"
         subtitle="Watch a $100,000 invoice get sealed, shipped, financed and paid on QoreChain testnet. Press the button; each step signs as the right party in this browser."
         tools={<>
           <span className="muted small">{next ? `Step ${doneCount + 1} of ${steps.length}` : `All ${steps.length} steps done`}</span>
@@ -73,8 +73,8 @@ export default function Story() {
             options={[["fallback", "Relayer", "HARBR's relayer; your own account if it is down"], ["direct", "My account", "Skip the relayer; the signer's account pays gas"]]} />
           <button className="ghost" style={{ marginLeft: "auto" }} disabled={!!h.busy} onClick={() => { if (confirm("Start the story again with a new invoice? Past transactions stay on chain.")) h.reset(); }}>Start again</button>
         </>}
-        notice={h.error && <div className="error-bar" onClick={() => h.setError(null)}>⚠ {h.error}</div>}
-        footer={<>HARBR · QoreChain Diana testnet · all parties are <b>fictional</b> · hUSD is a <b>simulated</b> test token · testnet demo keys</>}
+        notice={<><div className="lab-links">Also in the lab: <a href="/scenarios">all scenarios</a> · <a href="/try">your own wallet as the exporter</a> · <a href="https://github.com/Stella112/harbr/blob/main/docs/QDAY_DRILL.md" target="_blank" rel="noreferrer">the Q-Day drill</a> · <a href="/evidence">verify in your browser</a></div>{h.error && <div className="error-bar" onClick={() => h.setError(null)}>⚠ {h.error}</div>}</>}
+        footer={<>HARBR · QoreChain Diana testnet · all parties are <b>fictional</b> · hUSD is a <b>testnet token with no value</b> · testnet demo keys</>}
       >
         <div className="story">
           {/* the invoice */}

@@ -358,7 +358,7 @@ export default function Home() {
           {busy && <div className="busy">⏳ {busy} <span>(signing in this browser · {submit === "direct" ? "your own account" : "relayer, or your own account if it is down"} → QoreChain Diana)</span></div>}
           {error && <div className="error-bar" onClick={() => setError(null)}>⚠ {error}</div>}
         </>}
-        footer={<>HARBR · QoreChain Diana testnet (chain {NET.chainId}) · registry <span className="mono">{ADDRESSES.ObligationRegistry.slice(0, 10)}…</span> · hUSD is a <b>simulated</b> test token · all parties and documents are <b>fictional</b> · IRN is a <b>format placeholder</b> · testnet demo keys</>}
+        footer={<>HARBR · QoreChain Diana testnet (chain {NET.chainId}) · registry <span className="mono">{ADDRESSES.ObligationRegistry.slice(0, 10)}…</span> · hUSD is a <b>testnet token with no value</b> · all parties and documents are <b>fictional</b> · IRN is a <b>format placeholder</b> · testnet demo keys</>}
       >
         <div className="guide">
           <nav className="chapters" aria-label="Scenarios">

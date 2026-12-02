@@ -127,7 +127,7 @@ export function ConnectModal({ onClose }: { onClose: () => void }) {
             That root is a classical signature, so treat it as a test identity, not a quantum-safe key ceremony (LIMITS.md).
           </p>
         </details>
-        <p className="cw-foot">QoreChain Diana testnet · hUSD is a simulated test token · your keys stay in this browser</p>
+        <p className="cw-foot">QoreChain Diana testnet · hUSD is a testnet token with no value · your keys stay in this browser</p>
       </div>
     </div>,
     document.body,

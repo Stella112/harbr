@@ -9,9 +9,12 @@ import { ThemeToggle } from "./theme";
 import { ConnectButton } from "./connect";
 
 export const NAV_GROUPS: [string, [string, string][]][] = [
-  ["Start here", [["/dashboard", "Story"], ["/desk", "My desk"]]],
-  ["Explore", [["/pool", "Lender pool"], ["/program", "Buyer program"], ["/profile", "Credit profile"], ["/scenarios", "All 16 scenarios"]]],
-  ["Check", [["/evidence", "Evidence"], ["/try", "Try with your wallet"]]],
+  ["Workspace", [["/dashboard", "Overview"], ["/desk", "My desk"], ["/assets", "Trade assets"]]],
+  ["Financing", [["/market", "Marketplace"], ["/pool", "Lender pool"], ["/program", "Buyer programs"], ["/profile", "Credit profile"]]],
+  ["Risk & compliance", [["/collateral", "Collateral"], ["/disputes", "Disputes"], ["/evidence", "Verify & evidence"]]],
+  ["Settlement", [["/settlement", "Payments & repayments"]]],
+  ["Explore", [["/industries", "Industries"], ["/lab", "Live test lab"], ["/scenarios", "All scenarios"]]],
+  ["Settings", [["/try", "QoreX wallet"], ["/account", "Account"]]],
 ];
 export const NAV: [string, string][] = NAV_GROUPS.flatMap(([, items]) => items);
 
@@ -117,7 +120,7 @@ export function AppShell(p: {
           <div><span>Network</span><b>Diana · {NET.chainId}</b></div>
           <div title="If the relayer is down, actions go from the signer's own account (same signed intent)"><span>Relayer</span><b><Dot on={h.relayer} />{h.relayer === null ? "…" : h.relayer ? "up" : "down · own account"}</b></div>
           <div><span>Vault</span><b><Dot on={h.vault} />{h.vault === null ? "…" : h.vault ? "up" : "down"}</b></div>
-          <div><span>Token</span><b className="sim">hUSD · simulated</b></div>
+          <div title="HarbrTestUSD: a deployed testnet token with real on-chain balances and no monetary value. It stands in for fUSD (OPEN_QUESTIONS Q7)."><span>Token</span><b className="sim">hUSD · testnet, no value</b></div>
           <div><span>Keys</span><b>testnet demo</b></div>
         </div>
       </aside>
@@ -146,7 +149,7 @@ export function AppShell(p: {
         {p.notice}
         <main className="content">{p.children}</main>
         <footer className="foot">
-          {p.footer ?? <>HARBR · QoreChain Diana testnet · hUSD is a <b>simulated</b> test token · all parties are <b>fictional</b> · testnet demo keys</>}
+          {p.footer ?? <>HARBR · QoreChain Diana testnet · hUSD is a <b>testnet token with no value</b> (stands in for fUSD) · all parties are <b>fictional</b> · testnet demo keys</>}
         </footer>
       </div>
     </div>
