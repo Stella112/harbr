@@ -3,12 +3,13 @@
 //  1. EXPORTER signs RegisterObligation (client-side ML-DSA-87) → relayer → success, ObligationRegistered decoded
 //  2. tampered signature + submitOnRevert → mined on-chain revert, BadSignature()
 //  3. same tampered intent without submitOnRevert → 409, nothing sent
-//  4. holder path: FIN_A approves exactly 1 hUSD and funds the controller through its own scoped window
+//  4. v5 token move: FIN_A signs FundCredit (ML-DSA receive authorisation on hUSD) for 1 hUSD; the relayer delivers it
+//     to CollateralController.fundPQ. No holder window is opened (Q-Day drill W1, docs/QDAY_DRILL.md).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { keccak256, stringToHex, type Hex } from "viem";
+import { keccak256, stringToHex, toHex, type Hex } from "viem";
 import { roleKeys, fingerprint } from "@harbr/pq";
-import { publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, CollateralControllerAbi, holderTx, fundCalls } from "@harbr/chain";
+import { publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, CollateralControllerAbi, HarbrTestUSDAbi } from "@harbr/chain";
 
 const RELAYER = process.env.RELAYER_URL ?? "http://localhost:8788";
 const env = readFileSync(resolve(import.meta.dirname, "../../../.env"), "utf8");
@@ -60,15 +61,21 @@ out.tamperedMined = { http: rev.http, txHash: rev.txHash, status: rev.status, de
 const refused = await post(tampered);
 out.tamperedRefused = { http: refused.http, error: refused.error, decodedError: refused.decodedError, submitted: refused.submitted };
 
-// 4. holder path (not relayed): FIN_A funds 1 hUSD
+// 4. v5 token move through the relayer: FIN_A funds 1 hUSD with an ML-DSA receive authorisation
 const liq = () => publicClient.readContract({ address: ADDRESSES.CollateralController, abi: CollateralControllerAbi, functionName: "liquidity", args: [finA.evm] }) as Promise<bigint>;
 const before = await liq();
-const h = await holderTx(finA, fundCalls(1_000_000n));
-out.holderFund = { windowTx: h.windowTx, txs: h.txs.map((x) => ({ txHash: x.txHash, status: x.status, gasUsed: x.gasUsed })), liquidityDelta: ((await liq()) - before).toString() };
+const tokNonce = (await publicClient.readContract({ address: ADDRESSES.HarbrTestUSD, abi: HarbrTestUSDAbi, functionName: "nonces", args: [finA.evm] })) as bigint;
+const fb = await publicClient.getBlock();
+const fundFields = {
+  from: finA.evm, to: ADDRESSES.CollateralController, value: "1000000", purpose: keccak256(toHex("harbr.fund")),
+  nonce: tokNonce.toString(), deadline: (fb.timestamp + 3600n).toString(),
+};
+const fund = await post({ intent: "FundCredit", fields: fundFields, sig: signIntent("FundCredit", fundFields, finA.dsa.secretKey).sig });
+out.pqFund = { http: fund.http, txHash: fund.txHash, status: fund.status, decodedError: fund.decodedError, gasUsed: fund.gasUsed, liquidityDelta: ((await liq()) - before).toString() };
 
 console.log(JSON.stringify(out, null, 1));
 const pass = ok.status === "success" && (out.validEvents as string[] | undefined)?.includes("ObligationRegistry.ObligationRegistered")
   && rev.status === "reverted" && rev.decodedError === "BadSignature()" && refused.http === 409 && refused.submitted === false
-  && h.txs.every((x) => x.status === "success") && out.holderFund && (out.holderFund as any).liquidityDelta === "1000000";
+  && fund.status === "success" && (out.pqFund as any).liquidityDelta === "1000000";
 console.log(pass ? "RELAYER SMOKE PASS" : "RELAYER SMOKE FAIL");
 process.exit(pass ? 0 : 1);

@@ -287,6 +287,87 @@
       "structHash": "0x900dcf5f7398de54110d17c93737f8eceedbb4284e2309ce4c2f1cef2cae5244",
       "digest": "0xfdd7d09601198c4d2ebd71ab23028faaea2529c40d8f5034081c28a35577b799"
     },
+    "FundCredit": {
+      "typeString": "ReceiveWithAuthorization(address from,address to,uint256 value,bytes32 purpose,uint256 nonce,uint64 deadline)",
+      "typehash": "0x521b27dcc6362235feadb0524792c64307940db521e2c63226e17cd74ffc73cd",
+      "values": {
+        "from": "0x0000000000000000000000000000000000001000",
+        "to": "0x0000000000000000000000000000000000001001",
+        "value": "100000000002",
+        "purpose": "0xe95710583c9bbfec3c7869e99f2c1ac9c0ac728d376f0af217cf6bf400f8a718",
+        "nonce": "100000000004",
+        "deadline": "1798675205"
+      },
+      "structHash": "0x2989064a7c44842957331c54ee5e4f56cff98d499b6ed15756b777c313a1a6fd",
+      "digest": "0x743e07fd1c608dedb3d82ef8873001da8d8d3caa5532c17c0f8ae36238b6ff0c"
+    },
+    "FundProgram": {
+      "typeString": "ReceiveWithAuthorization(address from,address to,uint256 value,bytes32 purpose,uint256 nonce,uint64 deadline)",
+      "typehash": "0x521b27dcc6362235feadb0524792c64307940db521e2c63226e17cd74ffc73cd",
+      "values": {
+        "from": "0x0000000000000000000000000000000000001000",
+        "to": "0x0000000000000000000000000000000000001001",
+        "value": "100000000002",
+        "purpose": "0xe95710583c9bbfec3c7869e99f2c1ac9c0ac728d376f0af217cf6bf400f8a718",
+        "nonce": "100000000004",
+        "deadline": "1798675205"
+      },
+      "structHash": "0x2989064a7c44842957331c54ee5e4f56cff98d499b6ed15756b777c313a1a6fd",
+      "digest": "0x743e07fd1c608dedb3d82ef8873001da8d8d3caa5532c17c0f8ae36238b6ff0c"
+    },
+    "PayInvoice": {
+      "typeString": "ReceiveWithAuthorization(address from,address to,uint256 value,bytes32 purpose,uint256 nonce,uint64 deadline)",
+      "typehash": "0x521b27dcc6362235feadb0524792c64307940db521e2c63226e17cd74ffc73cd",
+      "values": {
+        "from": "0x0000000000000000000000000000000000001000",
+        "to": "0x0000000000000000000000000000000000001001",
+        "value": "100000000002",
+        "purpose": "0xe95710583c9bbfec3c7869e99f2c1ac9c0ac728d376f0af217cf6bf400f8a718",
+        "nonce": "100000000004",
+        "deadline": "1798675205"
+      },
+      "structHash": "0x2989064a7c44842957331c54ee5e4f56cff98d499b6ed15756b777c313a1a6fd",
+      "digest": "0x743e07fd1c608dedb3d82ef8873001da8d8d3caa5532c17c0f8ae36238b6ff0c"
+    },
+    "PoolDeposit": {
+      "typeString": "ReceiveWithAuthorization(address from,address to,uint256 value,bytes32 purpose,uint256 nonce,uint64 deadline)",
+      "typehash": "0x521b27dcc6362235feadb0524792c64307940db521e2c63226e17cd74ffc73cd",
+      "values": {
+        "from": "0x0000000000000000000000000000000000001000",
+        "to": "0x0000000000000000000000000000000000001001",
+        "value": "100000000002",
+        "purpose": "0xe95710583c9bbfec3c7869e99f2c1ac9c0ac728d376f0af217cf6bf400f8a718",
+        "nonce": "100000000004",
+        "deadline": "1798675205"
+      },
+      "structHash": "0x2989064a7c44842957331c54ee5e4f56cff98d499b6ed15756b777c313a1a6fd",
+      "digest": "0x743e07fd1c608dedb3d82ef8873001da8d8d3caa5532c17c0f8ae36238b6ff0c"
+    },
+    "TokenTransfer": {
+      "typeString": "TokenTransfer(address from,address to,uint256 value,uint256 nonce,uint64 deadline)",
+      "typehash": "0x472a80191cb083d2ee86e5d2329b54b21c28ef14a1da89581fabe7f8453d6a5a",
+      "values": {
+        "from": "0x0000000000000000000000000000000000001000",
+        "to": "0x0000000000000000000000000000000000001001",
+        "value": "100000000002",
+        "nonce": "100000000003",
+        "deadline": "1798675204"
+      },
+      "structHash": "0x89c88dd85d6dd14fc237facb129f967262448d57efd33f9ae8455cfc2e2b29a3",
+      "digest": "0x0d8bc5676ff248eb6a366acd1671280730e96f1978dc80a885c0a2952ea44251"
+    },
+    "PoolRedeem": {
+      "typeString": "PoolRedeem(address owner,uint256 shares,uint256 nonce,uint64 deadline)",
+      "typehash": "0xb204b1a01511a07b67cff96b9f39074f236eaa13247c980a559756e0eca15c88",
+      "values": {
+        "owner": "0x0000000000000000000000000000000000001000",
+        "shares": "100000000001",
+        "nonce": "100000000002",
+        "deadline": "1798675203"
+      },
+      "structHash": "0x6ad7dd09f9fa05d789f38a3c250253f479333cfec4a435e7336de1e7ade7017d",
+      "digest": "0x15056e5b1de0fe4a745c2416acd84be619f25eb0106eca887757a3f64224a92f"
+    },
     "AgentCall": {
       "typeString": "AgentCall(address target,bytes32 dataHash,uint256 agentNonce,uint64 deadline)",
       "typehash": "0x7fc3b26dc301fe31629b956ad8c3c72f7f75820b6a7b1797d301aad36419d4f8",

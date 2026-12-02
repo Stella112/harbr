@@ -278,7 +278,7 @@ abstract contract HarbrTestBase is Test {
     function receiveSig(address from, address to, uint256 value, bytes32 purpose) internal view returns (uint256 n, uint64 dl, bytes memory s) {
         n = usd.nonces(from);
         dl = deadline();
-        bytes32 sh = keccak256(abi.encode(from, to, value, purpose, n, dl));
+        bytes32 sh = keccak256(abi.encode(usd.RECEIVE_TYPEHASH(), from, to, value, purpose, n, dl));
         s = sign(from, usd.intentDigest(usd.RECEIVE_TYPEHASH(), sh));
     }
 
@@ -335,7 +335,7 @@ abstract contract HarbrTestBase is Test {
     function redeemAs(address owner, uint256 shares) internal returns (uint256) {
         uint256 n = pool.nonces(owner);
         uint64 dl = deadline();
-        bytes memory s = sign(owner, pool.intentDigest(pool.POOL_REDEEM_TYPEHASH(), keccak256(abi.encode(owner, shares, n, dl))));
+        bytes memory s = sign(owner, pool.intentDigest(pool.POOL_REDEEM_TYPEHASH(), keccak256(abi.encode(pool.POOL_REDEEM_TYPEHASH(), owner, shares, n, dl))));
         _arm();
         vm.prank(relayer);
         return pool.redeemPQ(owner, shares, n, dl, s);

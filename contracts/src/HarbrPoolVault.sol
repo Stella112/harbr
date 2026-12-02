@@ -178,7 +178,7 @@ contract HarbrPoolVault is QoreChainRwaVault, PQAuth {
 
     /// @notice Redeem `shares` of `owner`, authorised by `owner`'s ML-DSA signature; assets always go to `owner`.
     function redeemPQ(address owner, uint256 shares, uint256 nonce, uint64 deadline, bytes calldata sig) external returns (uint256 assets) {
-        _authorize(owner, POOL_REDEEM_TYPEHASH, keccak256(abi.encode(owner, shares, nonce, deadline)), nonce, deadline, sig);
+        _authorize(owner, POOL_REDEEM_TYPEHASH, keccak256(abi.encode(POOL_REDEEM_TYPEHASH, owner, shares, nonce, deadline)), nonce, deadline, sig);
         // same order as the classical redeem: the liquidity rule first, then ERC-4626's own max check
         assets = previewRedeem(shares);
         uint256 i = idle();

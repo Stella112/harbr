@@ -8,7 +8,7 @@ import { sealDoc, openDoc, verifyEnvelope, registeredKeyFromChain, isHarbrSealEr
 import type { RecipientCard } from "@qorechain/qoreseal";
 import {
   publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, OfferBookAbi, CollateralControllerAbi, LockboxAbi, HarbrTestUSDAbi, type RelayedIntent,
-  INTENT_CALLS, ABIS, holderTx, fundCalls, payCalls, NET,
+  INTENT_CALLS, ABIS, holderTx, NET, type SentTx,
   encodeIntentCall, IntentError, decodeHarbrError, decodeHarbrEvents, type IntentRequest,
 } from "@harbr/chain";
 import { evmToQor } from "@qorechain/sdk";
@@ -153,6 +153,70 @@ export interface TxResult {
   from?: Hex;
   /** The window the signer opened for a direct submission. */
   windowTx?: string;
+}
+
+// ------------------------------------------------------------------ v5: post-quantum token moves (Q-Day drill W1)
+// Funding, paying and pool deposits are ML-DSA-signed pulls (HarbrTestUSD.receiveWithPQAuth) relayed like any other
+// intent, so a token holder never opens an EVM window that a stolen classical key could race. The purpose binds each
+// signature to one action; it must equal the receiving contract's constant (contracts/src: FUND_PURPOSE, payPurpose,
+// DEPOSIT_PURPOSE), otherwise the token refuses it with BadSignature.
+const purposeOf = (s: string) => keccak256(stringToHex(s));
+export const PURPOSE = {
+  fund: purposeOf("harbr.fund"),
+  programFund: purposeOf("harbr.program.fund"),
+  poolDeposit: purposeOf("harbr.pool.deposit"),
+  pay: (obligationId: bigint) => keccak256(encodeAbiParameters([{ type: "string" }, { type: "uint256" }], ["harbr.pay", obligationId])),
+};
+type Moved = { windowTx: string; txs: (SentTx & { decodedError?: string; route?: TxResult["route"] })[]; relayed: TxResult[] };
+/** The relayed result in the shape the old holder-window calls returned, so callers and checks stay the same. */
+function asSent(r: TxResult): SentTx & { decodedError?: string; route?: TxResult["route"] } {
+  return {
+    txHash: (r.txHash ?? "0x") as Hex, status: (r.status ?? "reverted") as SentTx["status"], gasUsed: r.gasUsed ?? "0", block: "",
+    decodedError: r.decodedError ?? r.error, route: r.route,
+  } as SentTx & { decodedError?: string; route?: TxResult["route"] };
+}
+async function pqPull(ctx: Ctx, who: Role, intent: "FundCredit" | "FundProgram" | "PayInvoice" | "PoolDeposit", to: keyof typeof ADDRESSES, value: bigint, purpose: Hex, extra?: Record<string, unknown>) {
+  const k = await ctx.keys(who);
+  return relay(ctx, intent, {
+    from: k.evm, to: ADDRESSES[to], value: value.toString(), purpose,
+    nonce: (await nonceOf("HarbrTestUSD", k.evm)).toString(), deadline: (await deadline()).toString(),
+  }, { signer: who, extra });
+}
+/** Financier → CollateralController.fundPQ. */
+export async function fundPQ(ctx: Ctx, who: Role, amount: bigint): Promise<Moved> {
+  const r = await pqPull(ctx, who, "FundCredit", "CollateralController", amount, PURPOSE.fund);
+  return { windowTx: "", txs: [asSent(r)], relayed: [r] };
+}
+/** Program financier → BuyerProgram.fundPQ. */
+export async function programFundPQ(ctx: Ctx, who: Role, amount: bigint): Promise<Moved> {
+  const r = await pqPull(ctx, who, "FundProgram", "BuyerProgram", amount, PURPOSE.programFund);
+  return { windowTx: "", txs: [asSent(r)], relayed: [r] };
+}
+/** Buyer → Lockbox.payPQ (waterfall in the same call). */
+export async function payPQ(ctx: Ctx, who: Role, obligationId: bigint, amount: bigint): Promise<Moved> {
+  const r = await pqPull(ctx, who, "PayInvoice", "Lockbox", amount, PURPOSE.pay(obligationId), { obligationId: obligationId.toString() });
+  return { windowTx: "", txs: [asSent(r)], relayed: [r] };
+}
+/** Lender → HarbrPoolVault.depositPQ (shares minted to the lender). */
+export async function poolDepositPQ(ctx: Ctx, who: Role, amount: bigint): Promise<Moved> {
+  const r = await pqPull(ctx, who, "PoolDeposit", "HarbrPoolVault", amount, PURPOSE.poolDeposit);
+  return { windowTx: "", txs: [asSent(r)], relayed: [r] };
+}
+/** Lender → HarbrPoolVault.redeemPQ (assets always go to the lender). */
+export async function poolRedeemPQ(ctx: Ctx, who: Role, shares: bigint): Promise<Moved> {
+  const k = await ctx.keys(who);
+  const r = await relay(ctx, "PoolRedeem", {
+    owner: k.evm, shares: shares.toString(), nonce: (await nonceOf("HarbrPoolVault", k.evm)).toString(), deadline: (await deadline()).toString(),
+  }, { signer: who });
+  return { windowTx: "", txs: [asSent(r)], relayed: [r] };
+}
+/** Any holder → HarbrTestUSD.transferPQ. */
+export async function transferPQ(ctx: Ctx, who: Role, to: Hex, amount: bigint): Promise<Moved> {
+  const k = await ctx.keys(who);
+  const r = await relay(ctx, "TokenTransfer", {
+    from: k.evm, to, value: amount.toString(), nonce: (await nonceOf("HarbrTestUSD", k.evm)).toString(), deadline: (await deadline()).toString(),
+  }, { signer: who });
+  return { windowTx: "", txs: [asSent(r)], relayed: [r] };
 }
 
 export async function nonceOf(contract: keyof typeof ADDRESSES, who: Hex): Promise<bigint> {
@@ -378,7 +442,7 @@ export async function acceptOffer(ctx: Ctx, offerId: string, terms: OfferTerms, 
 
 /** A financier pre-funds its balance in the controller from its OWN account (approve exact + fund), own window. */
 export async function financierFunds(ctx: Ctx, amount: bigint = DEMO.fund, fin: Role = "FIN_A") {
-  return holderTx(await ctx.keys(fin), fundCalls(amount));
+  return fundPQ(ctx, fin, amount); // v5: ML-DSA-signed pull, relayed (no holder window)
 }
 
 // ------------------------------------------------------------------ scenarios 5 & 6
@@ -413,7 +477,7 @@ export async function buyerPays(ctx: Ctx, obligationId: string, amount: bigint =
   const fa = who.financier ?? (await ctx.keys("FIN_A")).evm;
   const ex = who.exporter ?? (await ctx.keys("EXPORTER")).evm;
   const before = { financier: await balanceOf(fa), exporter: await balanceOf(ex) };
-  const tx = await holderTx(await ctx.keys("BUYER"), payCalls(BigInt(obligationId), amount));
+  const tx = await payPQ(ctx, "BUYER", BigInt(obligationId), amount); // v5: ML-DSA-signed pull, relayed
   const after = { financier: await balanceOf(fa), exporter: await balanceOf(ex) };
   return { tx, before, after, toFinancier: after.financier - before.financier, toExporter: after.exporter - before.exporter };
 }

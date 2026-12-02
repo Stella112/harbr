@@ -39,5 +39,12 @@ contract IntentTypehashesTest is HarbrTestBase {
         assertEq(reg.CREDIT_NOTE_TYPEHASH(), _th("IssueCreditNote"), "IssueCreditNote");
         assertEq(reg.RESOLVE_DISPUTE_TYPEHASH(), _th("ResolveDispute"), "ResolveDispute");
         assertEq(ob.ACCEPT_SYNDICATE_TYPEHASH(), _th("AcceptSyndicate"), "AcceptSyndicate");
+        // v5: four relayed names share the token's ReceiveWithAuthorization struct
+        assertEq(usd.RECEIVE_TYPEHASH(), _th("FundCredit"), "FundCredit");
+        assertEq(usd.RECEIVE_TYPEHASH(), _th("FundProgram"), "FundProgram");
+        assertEq(usd.RECEIVE_TYPEHASH(), _th("PayInvoice"), "PayInvoice");
+        assertEq(usd.RECEIVE_TYPEHASH(), _th("PoolDeposit"), "PoolDeposit");
+        assertEq(usd.TRANSFER_TYPEHASH(), _th("TokenTransfer"), "TokenTransfer");
+        assertEq(pool.POOL_REDEEM_TYPEHASH(), _th("PoolRedeem"), "PoolRedeem");
     }
 }

@@ -7,9 +7,10 @@
 //   23 relayer outage: the signer's own account submits the same signed intent (fallback); a tampered one still reverts.
 import { encodeAbiParameters, encodeFunctionData, keccak256, getAddress, type Hex } from "viem";
 import { invoiceKey, irnKey, type InvoiceIdentity } from "@harbr/pq";
-import { publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, HarbrPoolVaultAbi, CreditHistoryAbi, holderTx, poolDepositCalls, poolRedeemCall } from "@harbr/chain";
+import { publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, HarbrPoolVaultAbi, CreditHistoryAbi, holderTx } from "@harbr/chain";
 import {
   type Ctx, type Role, USD, ev, relay, submitDirect, deadline, sealAndUpload, registerFields, invoiceText, draw, invoiceIdentity,
+  poolDepositPQ, poolRedeemPQ,
 } from "./flows.js";
 import { newObligation, offerAndAccept, poolState, poolPosition, nowChain } from "./flows2.js";
 
@@ -88,7 +89,7 @@ async function waitChainTime(t: bigint, log: (s: string) => void) {
 export async function scenario21and22(ctx: Ctx, log: (s: string) => void = () => {}) {
   const [fa, sb, carrier, anyone] = await Promise.all([ctx.keys("FIN_A"), ctx.keys("SUPPLIER_B"), ctx.keys("CARRIER"), ctx.keys("AUDITOR")]);
   const pool = ADDRESSES.HarbrPoolVault as Hex;
-  const dep = await holderTx(fa, poolDepositCalls(20_000n * USD, fa.evm));
+  const dep = await poolDepositPQ(ctx, "FIN_A", 20_000n * USD);
   const ob = await newObligation(ctx, { who: "SUPPLIER_B", n: 22, amount: 20_000n * USD, dueInDays: 0, dueInSeconds: 120, tag: "D22", buyer: "BUYER_B" });
   const oa = await offerAndAccept(ctx, "FIN_A", "SUPPLIER_B", ob.id, { maxAmount: 10_000n * USD, rateBps: 5000, feeBps: 200 }, { financier: pool, label: "HARBR lender pool" });
   const removed = await setCarrier(ctx, carrier.evm, false);
@@ -108,7 +109,7 @@ export async function scenario21and22(ctx: Ctx, log: (s: string) => void = () =>
   const status = Number(await publicClient.readContract({ ...reg, functionName: "statusOf", args: [BigInt(ob.id)] }));
   // clean-up: Financier A redeems what is left (the pool keeps no stray shares for the next run)
   const pos = await poolPosition(fa.evm);
-  const exit = pos.shares ? await holderTx(fa, [poolRedeemCall(pos.shares, fa.evm)]) : undefined;
+  const exit = pos.shares ? await poolRedeemPQ(ctx, "FIN_A", pos.shares) : undefined;
   return {
     obligationId: ob.id, dueDate: ob.dueDate, deposit: dep, setup: [...ob.txs, oa.post, oa.accept], removed, refused, restored, drawn,
     beforeDefault, overdue, defaulted, writeOff, afterDefault, statusAfter: status, exporterRecord: await tier1Inputs(sb.evm), exit,

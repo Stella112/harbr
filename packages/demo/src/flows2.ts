@@ -4,12 +4,13 @@
 import { keccak256, encodePacked, encodeAbiParameters, toHex, getAddress, type Hex } from "viem";
 import { type InvoiceIdentity } from "@harbr/pq";
 import {
-  publicClient, ADDRESSES, ABIS, holderTx, payCalls, programFundCalls, poolDepositCalls, poolRedeemCall, naiveRegisterCall, naiveFinanceCall,
+  publicClient, ADDRESSES, ABIS, holderTx, naiveRegisterCall, naiveFinanceCall,
 } from "@harbr/chain";
 import {
   type Ctx, type Role, type TxResult, type DocMeta, type OfferTerms, USD, ev, relay, nonceOf, deadline, sealAndUpload, openFromVault,
   registerFields, carrierSealsBlAndConfirms, confirmByBuyer, postSealedOffer, exporterOpensOffer, acceptOffer, financierFunds, draw,
   buyerPays, invoiceText, blBytes, invoiceIdentity, getObligation, limitOf, balanceOf, DEMO,
+  payPQ, programFundPQ, poolDepositPQ, poolRedeemPQ,
 } from "./flows.js";
 
 const enc = (o: unknown) => new TextEncoder().encode(JSON.stringify(o, null, 2));
@@ -214,7 +215,7 @@ export async function seedHistory(ctx: Ctx, who: Role = "EXPORTER", count = 3) {
   for (let i = 1; i <= count; i++) {
     const buyer: Role = i % 2 === 0 ? "BUYER_B" : "BUYER";
     const ob = await newObligation(ctx, { who, n: 900 + i, amount: 1_000n * USD, dueInDays: 30, tag: `H${i}`, buyer });
-    const pay = await holderTx(await ctx.keys(buyer), payCalls(BigInt(ob.id), 1_000n * USD));
+    const pay = await payPQ(ctx, buyer, BigInt(ob.id), 1_000n * USD);
     out.push({ id: ob.id, buyer, txs: ob.txs, pay });
   }
   return out;
@@ -267,7 +268,7 @@ export async function scenario11(ctx: Ctx) {
     buyerNonce: (await nonceOf("BuyerProgram", b.evm)).toString(), financierNonce: (await nonceOf("BuyerProgram", fa.evm)).toString(),
     deadline: (await deadline()).toString(),
   }, { signer: "BUYER", signer2: "FIN_A" });
-  const fund = await holderTx(fa, programFundCalls(p.fund));
+  const fund = await programFundPQ(ctx, "FIN_A", p.fund);
 
   const obs = [];
   for (const [i, inv] of DEMO2.programInvoices.entries()) {
@@ -328,8 +329,8 @@ export async function poolPosition(holder: Hex) {
 export async function scenario12(ctx: Ctx) {
   const [fa, fb, sb] = await Promise.all([ctx.keys("FIN_A"), ctx.keys("FIN_B"), ctx.keys("SUPPLIER_B")]);
   const start = await poolState();
-  const depA = await holderTx(fa, poolDepositCalls(DEMO2.pool.depositA, fa.evm));
-  const depB = await holderTx(fb, poolDepositCalls(DEMO2.pool.depositB, fb.evm));
+  const depA = await poolDepositPQ(ctx, "FIN_A", DEMO2.pool.depositA);
+  const depB = await poolDepositPQ(ctx, "FIN_B", DEMO2.pool.depositB);
   const afterDeposits = await poolState();
   const ob = await newObligation(ctx, { who: "SUPPLIER_B", n: 12, amount: DEMO2.sbInvoice, dueInDays: 90, tag: "L12" });
   const pool = ADDRESSES.HarbrPoolVault as Hex;
@@ -339,8 +340,8 @@ export async function scenario12(ctx: Ctx) {
   const pay = await buyerPays(ctx, ob.id, DEMO2.sbInvoice, { financier: pool, exporter: sb.evm });
   const afterRepay = await poolState();
   const posA = await poolPosition(fa.evm), posB = await poolPosition(fb.evm);
-  const redeemA = await holderTx(fa, [poolRedeemCall(posA.shares, fa.evm)]);
-  const redeemB = await holderTx(fb, [poolRedeemCall(posB.shares, fb.evm)]);
+  const redeemA = await poolRedeemPQ(ctx, "FIN_A", posA.shares);
+  const redeemB = await poolRedeemPQ(ctx, "FIN_B", posB.shares);
   return {
     freshPool: start.supply === 0n, obligationId: ob.id, depA, depB, afterDeposits, setup: [...ob.txs, oa.post, oa.accept], draw: d, afterDraw, pay, afterRepay,
     redeemable: { A: posA.value, B: posB.value }, redeemA, redeemB, end: await poolState(),

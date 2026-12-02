@@ -14,7 +14,8 @@ import {
 
 export type RelayedContract =
   | "KeyBinding" | "ObligationRegistry" | "OfferBook" | "CollateralController"
-  | "CreditHistory" | "BuyerProgram" | "PoolCommittee" | "DisclosureLog";
+  | "CreditHistory" | "BuyerProgram" | "PoolCommittee" | "DisclosureLog"
+  | "Lockbox" | "HarbrPoolVault" | "HarbrTestUSD";
 
 interface CallSpec {
   contract: RelayedContract;
@@ -27,6 +28,9 @@ interface CallSpec {
   signer: string;
   /** Two-signature intents (CreateProgram, SetRisk): the request carries `sig2` as well. */
   twoSigs?: true;
+  /** v5: the contract whose address the signature is made for, when it is not `contract` (the token checks
+   *  receiveWithPQAuth signatures while the relayer calls the receiving contract). */
+  domain?: RelayedContract;
   /** Builds the argument list when it is not a flat list of names (tuples, arrays, derived checks). */
   build?: (v: Record<string, unknown>) => unknown[];
 }
@@ -145,6 +149,17 @@ export const INTENT_CALLS: Record<RelayedIntent, CallSpec> = {
       big(v.sellerNonce, "sellerNonce"), big(v.buyerNonce, "buyerNonce"), big(v.deadline, "deadline"), v.sig, v.sig2,
     ],
   },
+  // ---- v5: ML-DSA token moves (no holder EVM window) ----
+  FundCredit: { contract: "CollateralController", domain: "HarbrTestUSD", fn: "fundPQ", args: ["from", "value", "nonce", "deadline", "sig"], signer: "from" },
+  FundProgram: { contract: "BuyerProgram", domain: "HarbrTestUSD", fn: "fundPQ", args: ["from", "value", "nonce", "deadline", "sig"], signer: "from" },
+  // obligationId is revealed, bound by the signed purpose = Lockbox.payPurpose(obligationId)
+  PayInvoice: {
+    contract: "Lockbox", domain: "HarbrTestUSD", fn: "payPQ", args: ["obligationId", "from", "value", "nonce", "deadline", "sig"],
+    extra: ["obligationId"], signer: "from",
+  },
+  PoolDeposit: { contract: "HarbrPoolVault", domain: "HarbrTestUSD", fn: "depositPQ", args: ["from", "value", "nonce", "deadline", "sig"], signer: "from" },
+  TokenTransfer: { contract: "HarbrTestUSD", fn: "transferPQ", args: ["from", "to", "value", "nonce", "deadline", "sig"], signer: "from" },
+  PoolRedeem: { contract: "HarbrPoolVault", fn: "redeemPQ", args: ["owner", "shares", "nonce", "deadline", "sig"], signer: "owner" },
   AcceptSyndicate: {
     contract: "OfferBook", fn: "acceptSyndicate", args: [], extra: ["reveals"], signer: "exporter",
     build: (v) => {
@@ -182,6 +197,7 @@ export const ABIS: Record<string, Abi> = {
 };
 export const RELAYED_CONTRACTS = [
   "KeyBinding", "ObligationRegistry", "OfferBook", "CollateralController", "CreditHistory", "BuyerProgram", "PoolCommittee", "DisclosureLog",
+  "Lockbox", "HarbrPoolVault", "HarbrTestUSD",
 ] as const satisfies readonly RelayedContract[];
 export const RELAYED_TARGETS: Hex[] = RELAYED_CONTRACTS.map((n) => getAddress(ADDRESSES[n]));
 
@@ -219,6 +235,9 @@ export function encodeIntentCall(req: IntentRequest): { to: Hex; data: Hex; sign
   if (spec.twoSigs && !isSig(req.sig2)) throw new IntentError("BAD_SIGNATURE_LENGTH", "this intent needs a second 4,627-byte ML-DSA-87 signature (sig2)");
   if (!spec.twoSigs && req.sig2 !== undefined) throw new IntentError("BAD_FIELDS", "sig2 not allowed for this intent");
 
+  // v5 receive intents: the signed `to` must be the contract the relayer will call (it is the token's msg.sender)
+  if (spec.domain && getAddress(String(req.fields.to)) !== getAddress(ADDRESSES[spec.contract]))
+    throw new IntentError("BAD_FIELDS", `to must be ${spec.contract}`);
   const abi = ABIS[spec.contract]!;
   const fnAbi = abi.find((x) => x.type === "function" && x.name === spec.fn) as unknown as { inputs: { type: string }[] };
   const pool: Record<string, unknown> = { ...req.fields, ...(req.extra ?? {}), sig: req.sig, sig2: req.sig2 };
@@ -278,7 +297,8 @@ export function decodeHarbrEvents(logs: Log[]) {
 
 /** Client side: digest + ML-DSA-87 signature for an intent on the deployed contract (runs in the browser). */
 export function signIntent(intent: RelayedIntent, fields: IntentValues, dsaSecretKey: Uint8Array): { digest: Hex; sig: Hex } {
-  const to = ADDRESSES[INTENT_CALLS[intent].contract];
+  const spec = INTENT_CALLS[intent];
+  const to = ADDRESSES[spec.domain ?? spec.contract];
   const digest = intentDigest(intent, fields, { chainId: NET.chainId, verifyingContract: to as Hex });
   return { digest, sig: signDigest(dsaSecretKey, digest) };
 }

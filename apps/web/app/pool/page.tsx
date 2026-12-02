@@ -1,11 +1,12 @@
 "use client";
 // Lender pool page (description 5.6): HARBR's Asset Kit ERC-4626 vault. Live reads; deposit / withdraw / redeem as the
-// acting financier from its OWN account (holder transactions through its own QoreChain authorisation window).
+// acting financier. v5: deposit and redeem are ML-DSA-signed intents (depositPQ / redeemPQ) delivered by the relayer,
+// so the financier never opens an EVM window (Q-Day drill W1, docs/QDAY_DRILL.md).
 import { useEffect, useState } from "react";
 import * as D from "@harbr/demo";
-import { publicClient, ADDRESSES, ABIS, NET, holderTx, poolDepositCalls, poolRedeemCall, poolWithdrawCall } from "@harbr/chain";
+import { publicClient, ADDRESSES, ABIS, NET } from "@harbr/chain";
 import type { Hex } from "viem";
-import { keysOf, ROLE_LABEL, type Role } from "../../lib/keys";
+import { keysOf, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../../lib/keys";
 import { useActingRole } from "../../lib/role";
 import { PageShell } from "../shell";
 
@@ -13,6 +14,7 @@ const read = <T,>(c: keyof typeof ADDRESSES, fn: string, args: unknown[] = []) =
   publicClient.readContract({ address: ADDRESSES[c], abi: ABIS[c], functionName: fn, args } as never) as Promise<T>;
 const short = (h?: string) => (h ? `${h.slice(0, 10)}…${h.slice(-6)}` : "—");
 const FINANCIERS: Role[] = ["FIN_A", "FIN_B"];
+const ctx: D.Ctx = { keys: (r) => keysOf(r as Role), relayer: RELAYER_URL, vault: VAULT_URL, run: "POOL0" };
 
 export default function PoolPage() {
   const { role, setRole, session, signedIn } = useActingRole("FIN_A");
@@ -108,13 +110,13 @@ export default function PoolPage() {
             </div>
             <div className="actions wide">
               <label>Amount (USD) <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" /></label>
-              <button disabled={!can} onClick={() => act("Deposit", async () => { const k = await keysOf(role); return holderTx(k, poolDepositCalls(units(), k.evm)); })}>Deposit</button>
-              <button disabled={!can} onClick={() => act("Withdraw", async () => { const k = await keysOf(role); return holderTx(k, [poolWithdrawCall(units(), k.evm)], { gas: [400_000n] }); })}>Withdraw</button>
-              <button disabled={!isFin || !signedIn || !!busy || !mine?.shares} onClick={() => act("Redeem all", async () => { const k = await keysOf(role); return holderTx(k, [poolRedeemCall(mine.shares, k.evm)], { gas: [400_000n] }); })}>Redeem all</button>
+              <button disabled={!can} onClick={() => act("Deposit", () => D.poolDepositPQ(ctx, role, units()))}>Deposit</button>
+              <button disabled={!can} onClick={() => act("Withdraw", async () => D.poolRedeemPQ(ctx, role, await read<bigint>("HarbrPoolVault", "previewWithdraw", [units()])))}>Withdraw</button>
+              <button disabled={!isFin || !signedIn || !!busy || !mine?.shares} onClick={() => act("Redeem all", () => D.poolRedeemPQ(ctx, role, mine.shares))}>Redeem all</button>
             </div>
           </>
         )}
-        {busy && <div className="busy">⏳ {busy}… (signing in this browser; your own QoreChain window)</div>}
+        {busy && <div className="busy">⏳ {busy}… (ML-DSA-87 signature made in this browser, delivered by the relayer)</div>}
         {last && (
           <div className={`result ${last.txs.length && last.txs.every((t) => t.status === "success") ? "ok" : "bad"}`}>
             <b>{last.label}</b>

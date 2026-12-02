@@ -87,7 +87,7 @@ contract HarbrTestUSD is PQAuth {
     function receiveWithPQAuth(address from, uint256 value, bytes32 purpose, uint256 nonce, uint64 deadline, bytes calldata sig)
         external
     {
-        bytes32 structHash = keccak256(abi.encode(from, msg.sender, value, purpose, nonce, deadline));
+        bytes32 structHash = keccak256(abi.encode(RECEIVE_TYPEHASH, from, msg.sender, value, purpose, nonce, deadline));
         _authorize(from, RECEIVE_TYPEHASH, structHash, nonce, deadline, sig);
         _move(from, msg.sender, value);
         emit PQAuthorized(from, msg.sender, value, purpose);
@@ -95,7 +95,7 @@ contract HarbrTestUSD is PQAuth {
 
     /// @notice Move `value` from `from` to `to`, authorised by `from`'s ML-DSA signature. Anyone may deliver it.
     function transferPQ(address from, address to, uint256 value, uint256 nonce, uint64 deadline, bytes calldata sig) external {
-        bytes32 structHash = keccak256(abi.encode(from, to, value, nonce, deadline));
+        bytes32 structHash = keccak256(abi.encode(TRANSFER_TYPEHASH, from, to, value, nonce, deadline));
         _authorize(from, TRANSFER_TYPEHASH, structHash, nonce, deadline, sig);
         _move(from, to, value);
         emit PQAuthorized(from, to, value, bytes32(0));

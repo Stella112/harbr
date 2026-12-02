@@ -15,7 +15,10 @@ function sample(type: string, i: number): string {
 function request(intent: keyof typeof INTENT_CALLS) {
   const fields: Record<string, string> = {};
   intentFields(intent).forEach((f, i) => (fields[f.name] = sample(f.type, i)));
-  const extra = intent === "AcceptOffer" ? { maxAmount: "80000000000", salt: keccak256(stringToHex("salt")) } : undefined;
+  const extra = intent === "AcceptOffer" ? { maxAmount: "80000000000", salt: keccak256(stringToHex("salt")) }
+    : intent === "PayInvoice" ? { obligationId: "22" } : undefined;
+  // v5 receive intents: the signed `to` is the contract the relayer calls
+  if (INTENT_CALLS[intent].domain) fields.to = getAddress(ADDRESSES[INTENT_CALLS[intent].contract]);
   return { intent, fields, extra, sig: SIG };
 }
 
@@ -108,9 +111,18 @@ describe("encodeIntentCall", () => {
     expect(code(() => encodeIntentCall({ ...a, extra: undefined }))).toBe("BAD_FIELDS");
     expect(code(() => encodeIntentCall(a))).toBe("OK");
   });
-  it("never targets the Lockbox or the token (holder-only)", () => {
-    expect(RELAYED_TARGETS).not.toContain(getAddress(ADDRESSES.Lockbox));
-    expect(RELAYED_TARGETS).not.toContain(getAddress(ADDRESSES.HarbrTestUSD));
+  // v5 (Q-Day drill W1): token moves are relayed ML-DSA intents, so the Lockbox, pool and token are relayed targets,
+  // but only through their PQ functions; the classical pay/fund/transfer are never encoded.
+  it("reaches the Lockbox, pool and token only through their ML-DSA functions", () => {
+    expect(RELAYED_TARGETS).toContain(getAddress(ADDRESSES.Lockbox));
+    expect(RELAYED_TARGETS).toContain(getAddress(ADDRESSES.HarbrTestUSD));
+    const fns = Object.values(INTENT_CALLS).filter((s) => ["Lockbox", "HarbrTestUSD", "HarbrPoolVault"].includes(s.contract)).map((s) => s.fn);
+    expect(fns.sort()).toEqual(["depositPQ", "payPQ", "redeemPQ", "transferPQ"]);
+  });
+  it("refuses a receive intent whose signed `to` is not the called contract", () => {
+    const req = request("FundCredit");
+    req.fields.to = getAddress(ADDRESSES.Lockbox);
+    expect(() => encodeIntentCall(req as never)).toThrow(/to must be CollateralController/);
   });
 });
 

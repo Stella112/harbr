@@ -51,7 +51,7 @@ contract V5PQTokenMovesTest is HarbrTestBase {
         uint256 n = usd.nonces(finA);
         uint64 dl = deadline();
         bytes32 purpose = cc.FUND_PURPOSE();
-        bytes32 sh = keccak256(abi.encode(finA, address(cc), 10 * U, purpose, n, dl));
+        bytes32 sh = keccak256(abi.encode(usd.RECEIVE_TYPEHASH(), finA, address(cc), 10 * U, purpose, n, dl));
         bytes32 digest = usd.intentDigest(usd.RECEIVE_TYPEHASH(), sh);
         bytes memory forged = sign(thief, digest); // the thief signs with its own ML-DSA key for finA's tokens
         bytes memory s = sign(finA, digest);
@@ -72,7 +72,7 @@ contract V5PQTokenMovesTest is HarbrTestBase {
         usd.mint(finA, 5 * U);
         uint256 n = usd.nonces(finA);
         uint64 dl = deadline();
-        bytes memory s = sign(finA, usd.intentDigest(usd.TRANSFER_TYPEHASH(), keccak256(abi.encode(finA, finB, 2 * U, n, dl))));
+        bytes memory s = sign(finA, usd.intentDigest(usd.TRANSFER_TYPEHASH(), keccak256(abi.encode(usd.TRANSFER_TYPEHASH(), finA, finB, 2 * U, n, dl))));
         vm.expectRevert(PQAuth.BadSignature.selector);
         usd.transferPQ(finA, thief, 2 * U, n, dl, s); // recipient changed
         vm.prank(outsider);

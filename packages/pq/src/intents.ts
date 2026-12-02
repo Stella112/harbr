@@ -52,6 +52,16 @@ export const INTENT_TYPES = {
     "ResolveDispute(uint256 obligationId,uint8 outcome,uint256 amountAdjust,bytes32 resolutionHash,uint256 sellerNonce,uint256 buyerNonce,uint64 deadline)",
   // revealsHash = keccak256(abi.encode(Reveal[] {offerId, rateBps, feeBps, maxAmount, salt, shareBps}))
   AcceptSyndicate: "AcceptSyndicate(uint256 obligationId,bytes32 revealsHash,address exporter,uint256 nonce,uint64 deadline)",
+  // ---- v5 (Q-Day drill W1): token moves authorised by ML-DSA-87, so holders never open an EVM window ----
+  // HarbrTestUSD.receiveWithPQAuth: `to` is the receiving HARBR contract (it must be the caller), `purpose` binds the
+  // signature to one action (CollateralController/BuyerProgram FUND_PURPOSE, Lockbox.payPurpose(id), pool DEPOSIT_PURPOSE).
+  // Signed against the token's address; four names, one struct.
+  FundCredit: "ReceiveWithAuthorization(address from,address to,uint256 value,bytes32 purpose,uint256 nonce,uint64 deadline)",
+  FundProgram: "ReceiveWithAuthorization(address from,address to,uint256 value,bytes32 purpose,uint256 nonce,uint64 deadline)",
+  PayInvoice: "ReceiveWithAuthorization(address from,address to,uint256 value,bytes32 purpose,uint256 nonce,uint64 deadline)",
+  PoolDeposit: "ReceiveWithAuthorization(address from,address to,uint256 value,bytes32 purpose,uint256 nonce,uint64 deadline)",
+  TokenTransfer: "TokenTransfer(address from,address to,uint256 value,uint256 nonce,uint64 deadline)",
+  PoolRedeem: "PoolRedeem(address owner,uint256 shares,uint256 nonce,uint64 deadline)",
   // erc3643/src/MultisigAgent.sol: 2 of 3 committee members sign the same exact agent call; dataHash = keccak256(calldata)
   AgentCall: "AgentCall(address target,bytes32 dataHash,uint256 agentNonce,uint64 deadline)",
 } as const;
