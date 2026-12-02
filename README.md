@@ -46,7 +46,7 @@ Screenshots taken on 2 Dec 2026 from the live site and the QoreChain explorer (D
 ```bash
 git clone --recurse-submodules https://github.com/Stella112/harbr && cd harbr
 pnpm install && pnpm --filter "./packages/*" build
-VAULT_URL=https://56.125.248.192.sslip.io/vault npm run judge   # 34 checks → "34/34 PASS"
+VAULT_URL=https://56.125.248.192.sslip.io/vault npm run judge   # prints PASS or FAIL for each claim
 ```
 
 It re-proves each on-chain refusal by replaying the recorded transaction with `eth_call` at the block before it was mined. It also shows that a freshly generated key cannot open the sealed packs in the vault.
@@ -170,7 +170,7 @@ All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYME
 - **Tests and checks:**
   - `forge test` 182 green (contracts) and 7 (erc3643);
   - TypeScript 93 tests: pq 20, seal 19, chain 22, vault 11, relayer 21;
-  - judge kit 34/34 PASS against the live chain;
+  - judge kit: PASS or FAIL per claim against the live chain;
   - CI on every push;
   - QoreScan CBOM ([cbom.json](cbom.json)).
 - **Contract Auditor runs** ([docs/AUDIT.md](docs/AUDIT.md), [docs/audit](docs/audit)).

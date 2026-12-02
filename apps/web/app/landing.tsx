@@ -243,7 +243,7 @@ export function Landing() {
           <div className="lp-tile">
             <h5>One command</h5>
             <p>The judge kit re-checks every claim against the live chain and the vault, no keys needed.</p>
-            <pre className="lp-term"><span>$</span> npm run judge{"\n"}<b>34/34 PASS</b></pre>
+            <pre className="lp-term"><span>$</span> npm run judge{"\n"}<b>PASS / FAIL per claim</b></pre>
           </div>
           <div className="lp-tile">
             <h5>No single gatekeeper</h5>

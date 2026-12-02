@@ -25,7 +25,7 @@ On chain, HARBR:
 - never depends on one server: if the relayer is down, the browser delivers the same signed action from the user's own account;
 - handles credit notes, disputes with sealed evidence, two lenders splitting one invoice, rotating auditor group keys, and an ERC-3643 participation token whose agent needs 2 of 3 ML-DSA signatures.
 
-Everything runs on QoreChain Diana testnet. Every refusal shown is a real on-chain revert, and `npm run judge` re-checks every claim against the live chain (34/34 PASS). Try it as any fictional party on the demo, or as yourself on /try by connecting QoreX or another browser wallet.
+Everything runs on QoreChain Diana testnet. Every refusal shown is a real on-chain revert, and `npm run judge` re-checks the claims against the live chain, with no keys. Try it as any fictional party on the demo, or as yourself on /try by connecting QoreX or another browser wallet.
 
 Honest limits: QoreSeal hides content, not who sent what to whom; amounts registered on chain are public; EVM transactions are classically signed (HARBR's authorisation is ML-DSA-87 at the app level); banks, carriers, KYC and e-invoice portals are simulated and labelled; hUSD is a labelled test token.
 
