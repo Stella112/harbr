@@ -5,7 +5,7 @@ import { ROLES, ROLE_LABEL, type Role } from "../lib/keys";
 import type { Session } from "../lib/role";
 
 export const NAV: [string, string][] = [
-  ["/", "Demo"],
+  ["/dashboard", "Demo"],
   ["/pool", "Pool"],
   ["/program", "Buyer program"],
   ["/profile", "Profile"],
@@ -36,7 +36,7 @@ export function PageShell(p: { here: string; title: string; role: Role; setRole:
     <>
       <header className="top">
         <div className="brand">
-          <span className="logo">⚓ HARBR</span>
+          <a className="logo" href="/">⚓ HARBR</a>
           <span className="tag">{p.title}</span>
         </div>
         <div className="badges">

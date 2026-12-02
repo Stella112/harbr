@@ -38,7 +38,7 @@ It re-proves each on-chain refusal by replaying the recorded transaction with `e
 - Every scenario links to its transaction on the explorer.
 - Press **"Try to open it in this browser"**: your browser makes its own ML-KEM key and fails to decrypt a sealed pack.
 
-**3. Run the interactive demo** at **https://harbr-trade-finance.vercel.app** (mirror: `https://56.125.248.192.sslip.io/`; open to everyone, no login). Pick a role, which signs you in with QoreSign, then press the step buttons 1 → 16. The `/pool`, `/program` and `/profile` pages show the lender pool, the buyer program and the exporter's credit record. Each click signs in *your* browser and lands on Diana.
+**3. Run the interactive demo:** open **https://harbr-trade-finance.vercel.app** and press **Open the dashboard** (direct: `/dashboard`; mirror: `https://56.125.248.192.sslip.io/dashboard`; open to everyone, no login). Pick a role, which signs you in with QoreSign, then press the step buttons 1 → 16. The `/pool`, `/program` and `/profile` pages show the lender pool, the buyer program and the exporter's credit record. Each click signs in *your* browser and lands on Diana.
 
 **4. Try it as yourself (test):** open **/try**. Connect a browser wallet (any EIP-1193 wallet, via `@qorechain/evm`) or generate a test identity. Your wallet signs one message, and your browser derives your own ML-DSA-87 and ML-KEM-1024 keys from it. Claim testnet QOR to the qor1 address it shows (about 0.3 QOR covers the fees), then:
 - register and bind your keys;

@@ -112,7 +112,7 @@ export default function TryPage() {
   return (
     <>
       <header className="top">
-        <div className="brand"><span className="logo">⚓ HARBR</span><span className="tag">try it with your own identity · TEST</span></div>
+        <div className="brand"><a className="logo" href="/">⚓ HARBR</a><span className="tag">try it with your own identity · TEST</span></div>
         <div className="badges">
           <span className="badge net">Diana testnet · chain {NET.chainId}</span>
           <span className="badge sim">test identity</span>
@@ -123,7 +123,7 @@ export default function TryPage() {
       <main className="page">
         <h2>Try HARBR as yourself (test)</h2>
         <p className="muted">
-          The <a href="/">Demo</a> page lets you act as any fictional party. Here you are the <b>exporter</b>, with your own keys.
+          The <a href="/dashboard">Demo</a> page lets you act as any fictional party. Here you are the <b>exporter</b>, with your own keys.
           Your wallet signs one message; this browser turns that signature into your own ML-DSA-87 and ML-KEM-1024 keys, registers them on
           QoreChain, and uses them to sign every step. <b>Why not the wallet key itself?</b> Browser wallets sign with classical secp256k1 only,
           while HARBR checks ML-DSA-87 signatures on chain, and QoreChain lets an account send EVM transactions only after it registers a

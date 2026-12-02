@@ -128,3 +128,5 @@ td.rev { color: var(--amber); font-weight: 700; }
 .actions.wide { margin-left: 0; align-items: center; }
 .actions.wide input { width: 110px; margin-left: 6px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; }
 button.link { background: none; border: 0; color: var(--teal); text-decoration: underline; padding: 0 4px; }
+
+a.logo { color: #fff; text-decoration: none; }

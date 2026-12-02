@@ -43,7 +43,7 @@ export default function Evidence() {
   return (
     <>
       <header className="top">
-        <div className="brand"><span className="logo">⚓ HARBR</span><span className="tag">public evidence · QoreChain Diana testnet (chain {ev.chainId})</span></div>
+        <div className="brand"><a className="logo" href="/">⚓ HARBR</a><span className="tag">public evidence · QoreChain Diana testnet (chain {ev.chainId})</span></div>
         <div className="badges"><span className="badge sim">hUSD · simulated test token</span><span className="badge">fictional parties</span><span className="badge">IRN = format placeholder</span></div>
       </header>
       <main className="evidence">

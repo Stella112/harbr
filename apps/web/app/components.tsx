@@ -47,7 +47,7 @@ export function Header(p: {
   return (
     <header className="top">
       <div className="brand">
-        <span className="logo">⚓ HARBR</span>
+        <a className="logo" href="/">⚓ HARBR</a>
         <span className="tag">quantum-safe trade finance</span>
       </div>
       <div className="badges">
@@ -57,7 +57,7 @@ export function Header(p: {
         <span className={`badge ${h.vault ? "up" : "down"}`}>vault {h.vault ? "up" : "down"}</span>
         <span className="badge keys">testnet demo keys</span>
       </div>
-      <Nav here="/" />
+      <Nav here="/dashboard" />
       <nav className="roles">
         {ROLES.map((r) => (
           <button key={r} className={r === p.role ? "on" : ""} onClick={() => p.setRole(r)}>{ROLE_LABEL[r]}</button>
