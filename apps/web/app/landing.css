@@ -144,7 +144,7 @@
 }
 @media (max-width: 600px) {
   .lp-nav { padding-top: 20px; }
-  .lp-nav nav a:not(:last-of-type) { display: none; }
+  .lp-nav nav a:not(.cw-btn) { display: none; } /* phones: theme toggle + Connect wallet */
   .lp-hero { padding-top: 48px; }
   .lp-lead { font-size: 16px; }
   .lp-stage { margin-top: 48px; }

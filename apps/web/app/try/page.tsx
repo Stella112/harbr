@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useState } from "react";
 import * as D from "@harbr/demo";
 import { NET } from "@harbr/chain";
-import { discoverEvmProviders, getEvmWalletClient, addQoreChainNetwork, type Eip1193Provider } from "@qorechain/evm";
+import { addQoreChainNetwork, type Eip1193Provider } from "@qorechain/evm";
+import { findWallets as discover, connectWallet, saveIdentity, STORE, QOREX_LINKS } from "../../lib/wallet";
 import type { RoleKeys } from "@harbr/pq";
 import type { Hex } from "viem";
 import { keysOf, RELAYER_URL, VAULT_URL, type Role } from "../../lib/keys";
@@ -14,12 +15,11 @@ import { AppShell } from "../shell";
 
 type Ident = { mnemonic: string; keys: RoleKeys; source: "wallet" | "random"; wallet?: Hex };
 type Log = { label: string; hash?: string; status?: string; error?: string };
-const STORE = "harbr.try.identity"; // test identity only: Diana testnet, no value
 const usd = (v?: bigint) => (v === undefined ? "—" : `$${(Number(v) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 })}`);
 const qor = (u: bigint) => `${(Number(u) / 1e6).toFixed(3)} QOR`;
 const short = (h?: string) => (h ? `${h.slice(0, 10)}…${h.slice(-6)}` : "—");
 const load = <T,>(k: string): T | null => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; } };
-const save = (k: string, v: unknown) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+const save = (_k: string, v: unknown) => saveIdentity(v as never); // also tells the Connect buttons
 
 export default function TryPage() {
   const [providers, setProviders] = useState<{ name: string; provider: Eip1193Provider; qorex: boolean }[]>([]);
@@ -40,21 +40,9 @@ export default function TryPage() {
     if (s) D.identityFromMnemonic(s.mnemonic).then((i) => { setMe({ ...i, source: s.source, wallet: s.wallet }); setLog(s.log ?? []); setDupDone(!!s.dup); });
     findWallets();
   }, []);
-  /** EIP-6963 discovery, with window.ethereum as the fallback (wallet extensions sometimes inject late). */
+  /** EIP-6963 discovery, QoreX first (lib/wallet.ts). */
   function findWallets() {
-    // QoreX (QoreChain's wallet) announces itself via EIP-6963 with rdns "network.qore.qorex", exposes window.qorex.evm and
-    // never sets window.ethereum (found in Maris's BRONT project, github.com/Stella112/bront commit 837e3c9). List it first.
-    const QOREX_RDNS = "network.qore.qorex";
-    discoverEvmProviders(400).then((ps) => {
-      const list = ps
-        .map((p) => ({ name: p.info.rdns === QOREX_RDNS ? "QoreX" : p.info.name, provider: p.provider, qorex: p.info.rdns === QOREX_RDNS }))
-        .sort((a, b) => Number(b.qorex) - Number(a.qorex));
-      const qorexEvm = (window as any).qorex?.evm as Eip1193Provider | undefined;
-      if (qorexEvm && !list.some((p) => p.qorex)) list.unshift({ name: "QoreX", provider: qorexEvm, qorex: true });
-      const eth = (window as any).ethereum as Eip1193Provider | undefined;
-      if (!list.length && eth) list.push({ name: "Browser wallet", provider: eth, qorex: false });
-      setProviders(list);
-    });
+    discover().then(setProviders);
   }
 
   const ctx: D.Ctx | null = me ? { keys: (r) => (r === D.ME ? Promise.resolve(me.keys) : keysOf(r as Role)), relayer: RELAYER_URL, vault: VAULT_URL, run: `T${me.keys.evm.slice(2, 8).toUpperCase()}` } : null;
@@ -87,10 +75,8 @@ export default function TryPage() {
   }
 
   const connect = (p: Eip1193Provider) => step("connect", async () => {
-    const { walletClient, address } = await getEvmWalletClient({ provider: p, chainId: NET.chainId });
-    const sig = (await walletClient.signMessage({ account: address, message: D.WALLET_MESSAGE })) as Hex;
-    const i = await D.identityFromWalletSignature(sig);
-    const id: Ident = { ...i, source: "wallet", wallet: address };
+    const i = await connectWallet(p);
+    const id: Ident = { ...i, source: "wallet", wallet: i.wallet };
     setMe(id); setLog([]); setDupDone(false); remember(id, [], false);
   });
   const randomId = () => step("random", async () => {
@@ -133,7 +119,7 @@ export default function TryPage() {
                     <span className="qx-logo" aria-hidden="true">Q</span>
                     <div>
                       <b>QoreX wallet</b>
-                      <small>{qx ? "Found in this browser. Recommended: it is QoreChain's own wallet." : "Not found in this browser. Open this page inside the QoreX app's dApp browser, or add the QoreX extension to this browser, then press \u201cLook again\u201d."}</small>
+                      <small>{qx ? "Found in this browser. Recommended: it is QoreChain's own wallet." : <>Not found in this browser. Add it for <a href={QOREX_LINKS.chrome} target="_blank" rel="noreferrer">Chrome, Brave, Edge</a> \u00b7 <a href={QOREX_LINKS.firefox} target="_blank" rel="noreferrer">Firefox</a> \u00b7 <a href={QOREX_LINKS.safari} target="_blank" rel="noreferrer">Safari</a>, or open this page in the QoreX app (<a href={QOREX_LINKS.ios} target="_blank" rel="noreferrer">iPhone</a> \u00b7 <a href={QOREX_LINKS.android} target="_blank" rel="noreferrer">Android</a>), then press &ldquo;Look again&rdquo;.</>}</small>
                     </div>
                     {qx
                       ? <button className="primary" disabled={!!busy} onClick={() => connect(qx.provider)}>{busy === "connect" ? "Waiting for QoreX\u2026" : "Connect QoreX"}</button>

@@ -6,6 +6,7 @@ import { NET } from "@harbr/chain";
 import { keysOf, ROLES, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../lib/keys";
 import type { Session } from "../lib/role";
 import { ThemeToggle } from "./theme";
+import { ConnectButton } from "./connect";
 
 export const NAV_GROUPS: [string, [string, string][]][] = [
   ["Start here", [["/dashboard", "Story"], ["/desk", "My desk"]]],
@@ -127,6 +128,8 @@ export function AppShell(p: {
             <h1>{p.title}</h1>
             {p.subtitle && <p>{p.subtitle}</p>}
           </div>
+          <div className="bar-right">
+          {p.here !== "/try" && <ConnectButton />}
           {p.role && (
             <div className="who-chip">
               <span className="av">{initials(p.role)}</span>
@@ -137,6 +140,7 @@ export function AppShell(p: {
               {p.session !== undefined && <SessionBadge session={p.session} />}
             </div>
           )}
+          </div>
         </header>
         {p.tools && <div className="toolbar">{p.tools}</div>}
         {p.notice}

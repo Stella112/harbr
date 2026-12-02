@@ -5,6 +5,7 @@
 // action. All icons and drawings are HARBR's own, drawn here in SVG; no external images.
 import { ThemeToggle } from "./theme";
 import { Anchor } from "./shell";
+import { ConnectButton, ConnectLink } from "./connect";
 import "./landing.css";
 
 const GITHUB = "https://github.com/Stella112/harbr";
@@ -142,9 +143,9 @@ export function Landing() {
         <a className="lp-brand" href="/"><Anchor /> harbr</a>
         <nav>
           <a href="/evidence">Evidence</a>
-          <a href="/try">Try with your wallet</a>
           <a href={GITHUB} target="_blank" rel="noreferrer">GitHub</a>
           <ThemeToggle />
+          <ConnectButton compact />
         </nav>
       </header>
 
@@ -161,7 +162,7 @@ export function Landing() {
         <a className="lp-pill" href="/dashboard">
           <Anchor /> Open the dashboard
         </a>
-        <span className="lp-note">No sign-up · runs on testnet with demo keys</span>
+        <span className="lp-note">No sign-up · runs on testnet with demo keys · or <ConnectLink /> to act as yourself</span>
         <div className="lp-stage">
           <Doodles side="l" />
           <Preview />
