@@ -159,3 +159,4 @@
 }
 .lp-ctas { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .lp-pill.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.lp-announce a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

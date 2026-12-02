@@ -2,6 +2,8 @@
 
 [![ci](https://github.com/Stella112/harbr/actions/workflows/ci.yml/badge.svg)](https://github.com/Stella112/harbr/actions/workflows/ci.yml)
 
+**Judges: open https://harbr-trade-finance.vercel.app/judges.** It takes 3 minutes in a browser, needs no keys or sign-up, and says what to press, what you should see and what it proves.
+
 Small exporters wait 60–120 days to be paid. Lenders won't advance against their invoices because they can't trust the papers:
 - the same invoice gets financed twice;
 - buyers deny confirmations;
@@ -38,7 +40,10 @@ It re-proves each on-chain refusal by replaying the recorded transaction with `e
 - Every scenario links to its transaction on the explorer.
 - Press **"Try to open it in this browser"**: your browser makes its own ML-KEM key and fails to decrypt a sealed pack.
 
-**3. Run the interactive demo:** open **https://harbr-trade-finance.vercel.app** and press **Open the dashboard** (direct: `/dashboard`; mirror: `https://56.125.248.192.sslip.io/dashboard`; open to everyone, no login). Pick a role, which signs you in with QoreSign, then press the step buttons 1 → 16. The `/pool`, `/program` and `/profile` pages show the lender pool, the buyer program and the exporter's credit record. Each click signs in *your* browser and lands on Diana.
+**3. Open the platform:** open **https://harbr-trade-finance.vercel.app** and press **Open the platform** (direct: `/dashboard`; mirror: `https://56.125.248.192.sslip.io/dashboard`; open to everyone, no login). The Overview shows figures read live from the v5 contracts: registered trade assets, outstanding and available financing, conflicting claims blocked, and the lifecycle of every obligation. From the sidebar:
+- **Trade assets** lists every obligation; open one and press **Verify in this browser** to check its ML-DSA signatures and sealed documents yourself (or **Try with one byte changed** to watch every check fail);
+- **Marketplace**, **Lender pool**, **Buyer programs**, **Credit profile**, **Collateral**, **Disputes** and **Payments & repayments** each show one part of the network from contract events;
+- **Live test lab** (`/lab`) is the guided cocoa invoice story: pick a role, which signs you in with QoreSign, then press the step buttons 1 → 16. Each click signs in *your* browser and lands on Diana. All scenarios are at `/scenarios`.
 
 **4. Try it as yourself (test):** open **/try**. Connect a browser wallet (any EIP-1193 wallet, via `@qorechain/evm`) or generate a test identity. Your wallet signs one message, and your browser derives your own ML-DSA-87 and ML-KEM-1024 keys from it. Claim testnet QOR to the qor1 address it shows (about 0.3 QOR covers the fees), then:
 - register and bind your keys;
@@ -102,7 +107,7 @@ HARBR is trade finance, not "sealed invoices".
 1. **Identity.** Each party has an ML-DSA-87 identity key and an ML-KEM-1024 key. Both are registered on QoreChain (MsgRegisterPQCKeyV2, MsgRegisterKEMKey). `KeyBinding` stores the party's ML-DSA signature over the KEM key hash, with an expiry. Clients refuse to seal to a missing, expired or stale binding.
 2. **Documents.** They are sealed in the browser with QoreSeal (hybrid ML-KEM-1024 + X25519) and wrapped in an ML-DSA-signed `HRBR` container. The vault stores the ciphertext; only `sha256(container)` goes on chain.
 3. **Every action is an ML-DSA-87-signed intent**, relayed through an EVM window scoped to HARBR's contracts. Contracts read the signer's key from the chain (`pqcKeyStatus`) and verify with `pqcVerify`. `msg.sender` is never used for authorisation, and an inactive precompile fails closed.
-4. **Money moves in hUSD**, a labelled simulated test token (6 decimals, 1 hUSD = $1), with exact integer-cent maths.
+4. **Money moves in hUSD**, a testnet token with no value that stands in for fUSD (6 decimals, 1 hUSD = $1), with exact integer-cent maths.
 
 Formats: [MESSAGE_FORMAT.md](MESSAGE_FORMAT.md) · threats: [THREAT_MODEL.md](THREAT_MODEL.md) · limits: [LIMITS.md](LIMITS.md) · evidence: [EVIDENCE.md](EVIDENCE.md) · crypto inventory: [docs/CBOM.md](docs/CBOM.md).
 
@@ -137,11 +142,12 @@ Formats: [MESSAGE_FORMAT.md](MESSAGE_FORMAT.md) · threats: [THREAT_MODEL.md](TH
 All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYMENTS.md).
 
 ## Built and live on testnet
-- **Contracts on Diana** (addresses in [DEPLOYMENTS.md](DEPLOYMENTS.md)): KeyBinding (with expiry), ObligationRegistry (milestones, delivery, credit notes, disputes, overdue/default), OfferBook (single and syndicated), CollateralController, Lockbox, CreditHistory, BuyerProgram, HarbrPoolVault (Asset Kit ERC-4626), PoolCommittee (2-of-3 ML-DSA), PqHolderEligibility, DisclosureLog, NaiveInvoiceRegistry (weak control), HarbrTestUSD (simulated).
+- **Contracts on Diana** (addresses in [DEPLOYMENTS.md](DEPLOYMENTS.md)): KeyBinding (with expiry), ObligationRegistry (milestones, delivery, credit notes, disputes, overdue/default), OfferBook (single and syndicated), CollateralController, Lockbox, CreditHistory, BuyerProgram, HarbrPoolVault (Asset Kit ERC-4626), PoolCommittee (2-of-3 ML-DSA), PqHolderEligibility, DisclosureLog, NaiveInvoiceRegistry (weak control), HarbrTestUSD (testnet token, no value; v5 adds ML-DSA-authorised transfers and refuses classical moves from keyed accounts).
 - **v4 limitation fixes (live):** split-invoice and IRN uniqueness, Tier 1 only from ≥2 committee-allowed buyers, committee-approved carriers for pool lending, a first-loss reserve (10% of pool income) that absorbs defaults first, and no single point of failure in the relayer (relay-self). Scenarios 19–23; details in [LIMITS.md](LIMITS.md).
 - **The relayer can't block anyone (relay-self, as in BRONT):** contracts check the ML-DSA signature, never the sender, so if the relayer is down the browser delivers the same signed intent from the signer's own account (own scoped window). The dashboard's "My account" switch does it on purpose; [`scripts/relay-self.ts`](scripts/relay-self.ts) does it from the command line (`submit <intent.json> --as=ROLE`).
 - **Shared duplicate registry for other lenders:** the public `checkDuplicate` view and a read-only MCP server ([apps/mcp](apps/mcp/src/server.ts), tool `check_duplicate`), hosted at **`https://56.125.248.192.sslip.io/mcp`** (`claude mcp add --transport http harbr https://56.125.248.192.sslip.io/mcp`) or local (`claude mcp add harbr -- node apps/mcp/dist/server.js`). Invoice fields are hashed locally; only hashes reach the chain.
 - **ERC-3643 participation token:** the T-REX suite (unmodified, GPL-3.0) deployed on Diana through the Asset Kit, with HARBR's MIT `MultisigAgent` (2-of-3 ML-DSA) as agent and the Asset Kit hybrid-holder compliance module.
+- **Platform web app:** Overview, per-role workspaces (`/desk?as=ROLE`), trade asset registry, marketplace, collateral, disputes, settlement, industries and account pages. Every figure is a contract read or event; nothing is example data. Signature, document, refusal, collateral and waterfall checks run in the visitor's browser against the public chain and vault.
 - **9 parties** with on-chain ML-DSA-87 and ML-KEM-1024 keys, bound in KeyBinding.
 - **Client-side** sealing, opening, signing, auditor epoch keys, QoreSign login and QoreSign message proofs.
 - **Try it as yourself (`/try`, test):** a visitor's own identity, derived in the browser from a wallet signature (or generated), registers its keys on chain, binds them, registers its own invoice and sees the double-financing refusal. Tested end to end on Diana from the browser.
@@ -158,6 +164,8 @@ All transaction hashes: [EVIDENCE.md](EVIDENCE.md) and [DEPLOYMENTS.md](DEPLOYME
 - **Asset Kit *native* modules** (asset, identity, compliance, settlement): proposals only, not on any QoreChain network. HARBR uses the Asset Kit's **EVM** contracts (ERC-4626 vault adapter, ERC-3643 deployment, hybrid-holder guard and module), which work today.
 - Real e-invoicing (the IRN is a **format placeholder**), eBL networks, banks, KYC and fiat rails: out of scope.
 - Mainnet: QoreSeal reaches mainnet only from v3.2.5.
+- **Insurer workspace:** HARBR has no insurer party or contract. Trade credit insurance appears on the Industries page only as a potential application ([IDEAS.md](IDEAS.md)).
+- **Industries page:** lists sectors where HARBR's features would apply. There are no commercial integrations; every party on testnet is fictional.
 
 ## QoreSeal limits, stated honestly
 - **It hides contents, not metadata.** Who sealed to whom, sizes and timing are visible, and HARBR's disclosure log is public by design.
@@ -200,4 +208,4 @@ The Contract Auditor is an AI tool, so these reports are an aid, not a formal au
 
 Build log: [BUILD_LOG.md](BUILD_LOG.md) · AI usage: [AI_USAGE.md](AI_USAGE.md) · open questions: [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
-*All parties, invoices and goods are fictional. hUSD is a simulated test token with no value. Testnet demo keys only.*
+*All parties, invoices and goods are fictional. hUSD is a testnet token with no value. Testnet demo keys only.*

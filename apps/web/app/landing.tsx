@@ -137,11 +137,12 @@ const REFUSALS: [string, string][] = [
 export function Landing() {
   return (
     <div className="lp">
-      <div className="lp-announce">Live on QoreChain Diana testnet · all parties are fictional · hUSD is a testnet token with no value</div>
+      <div className="lp-announce">Judging? <a href="/judges">Test HARBR in 3 minutes →</a> · live on QoreChain Diana testnet · parties are fictional · hUSD has no value</div>
 
       <header className="lp-nav">
         <a className="lp-brand" href="/"><Anchor /> harbr</a>
         <nav>
+          <a href="/judges">For judges</a>
           <a href="/evidence">Evidence</a>
           <a href={GITHUB} target="_blank" rel="noreferrer">GitHub</a>
           <ThemeToggle />
@@ -160,8 +161,8 @@ export function Landing() {
           lenders advance cash against a limit the chain enforces.
         </p>
         <div className="lp-ctas">
-          <a className="lp-pill" href="/dashboard"><Anchor /> Open the platform</a>
-          <a className="lp-pill ghost" href="/lab">Live test lab</a>
+          <a className="lp-pill" href="/judges"><Anchor /> Test it in 3 minutes</a>
+          <a className="lp-pill ghost" href="/dashboard">Open the platform</a>
         </div>
         <span className="lp-note">No sign-up · runs on testnet with demo keys · or <ConnectLink /> to act as yourself</span>
         <div className="lp-stage">

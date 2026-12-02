@@ -337,7 +337,7 @@ export default function Home() {
       <AppShell
         here="/scenarios"
         title={<>All 16 scenarios <span className="run-id">INV-2026-{s.run}</span></>}
-        subtitle={<>Every scenario from the build brief, for judges. The Story page plays the main ones in order; this page has them all. Each button switches to the right party and signs in this browser.</>}
+        subtitle={<>Every scenario from the build brief, for judges. The Live test lab plays the main ones in order; this page has them all. Each button switches to the right party and signs in this browser.</>}
         role={role} setRole={setRole} session={session}
         tools={<>
           <Segmented label="Details" value={mode} onChange={setMode} options={[

@@ -9,6 +9,7 @@ import { ThemeToggle } from "./theme";
 import { ConnectButton } from "./connect";
 
 export const NAV_GROUPS: [string, [string, string][]][] = [
+  ["Start here", [["/judges", "Judge in 3 minutes"]]],
   ["Workspace", [["/dashboard", "Overview"], ["/desk", "My desk"], ["/assets", "Trade assets"]]],
   ["Financing", [["/market", "Marketplace"], ["/pool", "Lender pool"], ["/program", "Buyer programs"], ["/profile", "Credit profile"]]],
   ["Risk & compliance", [["/collateral", "Collateral"], ["/disputes", "Disputes"], ["/evidence", "Verify & evidence"]]],
