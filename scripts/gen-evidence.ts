@@ -17,6 +17,9 @@ const er = r.scenario17 ? r : readdirSync(dir).filter((f) => f.endsWith(".json")
 const tr = r.scenario18 ? r : readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => ({ t: statSync(resolve(dir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(dir, f), "utf8")) }))
   .filter((x) => x.j.scenario18).sort((a, b) => b.t - a.t)[0]?.j;
 
+// scenario 23 (relayer outage, relay-self) may come from its own run (demo.ts --only=23)
+const or = r.scenario23 ? r : readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => ({ t: statSync(resolve(dir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(dir, f), "utf8")) }))
+  .filter((x) => x.j.scenario23).sort((a, b) => b.t - a.t)[0]?.j;
 type Tx = { label: string; hash?: string; status?: string; error?: string };
 const t = (label: string, x: any): Tx => ({ label, hash: x?.txHash, status: x?.status, error: x?.decodedError });
 const many = (label: string, xs: any[] = []) => xs.map((x, i) => t(`${label} ${i + 1}`, x));
@@ -47,6 +50,7 @@ const scenarios = [
   { n: "20", title: "v4: credit-history wash-trading guard", expected: "Exporter Tier 1 with 2 allowed buyers; SUPPLIER_B with 1 buyer stays Tier 0", txs: [], note: r.scenario20 ? `Read from CreditHistory: EXPORTER ${JSON.stringify(r.scenario20.EXPORTER)} · SUPPLIER_B ${JSON.stringify(r.scenario20.SUPPLIER_B)}` : undefined },
   { n: "21", title: "v4: the committee removes the carrier; a pool draw for its shipment", expected: "Reverts ExposureLimit(carrierNotAllowed); restored → succeeds", txs: [t("committee removes CARRIER (2 of 3)", r.scenario22?.removed), t("pool-backed $10,000 draw", r.scenario22?.refused), t("committee restores CARRIER", r.scenario22?.restored), t("same draw", r.scenario22?.drawn)] },
   { n: "22", title: "v4: a pool-financed invoice defaults; written off against the first-loss reserve", expected: "Overdue → Defaulted; reserve absorbs the first part of the loss", txs: [...many("mark overdue (anyone)", r.scenario22?.overdue?.txs), ...many("mark default (anyone)", r.scenario22?.defaulted?.txs), ...many("write off", r.scenario22?.writeOff?.txs)] },
+  { n: "23", title: "v4: the relayer is down (relay-self, as in BRONT)", expected: "Own account delivers the signed intent; tampered intent reverts BadSignature; another account delivers it too", txs: [t("relayer unreachable → exporter's own account registers", or?.scenario23?.ok?.tx), t("tampered intent, sent the same way", or?.scenario23?.tampered), t("AUDITOR's account delivers the exporter's intent", or?.scenario23?.byOther?.tx)] },
 ];
 
 const out = {
@@ -55,7 +59,7 @@ const out = {
   explorerTx: "https://dashboard.qorechain.io/explorer/tx/",
   contracts: Object.fromEntries(Object.entries(d.contracts).map(([k, v]: [string, any]) => [k, { address: v.address, txHash: v.txHash }])),
   roles: Object.fromEntries(Object.entries(d.roles ?? {}).map(([k, v]: [string, any]) => [k, { qor1: v.qor1, evm: v.evm, bindTx: v.bindTx }])),
-  run: r.run, runs: { main: r.run, epochKeys: er?.run, participation: tr?.run }, runStartedAt: r.startedAt, checks: [...(r.checks ?? []), ...(er && er !== r ? er.checks ?? [] : []), ...(tr && tr !== r ? tr.checks ?? [] : [])].map(([n, ok, detail]: [string, boolean, string]) => ({ n, ok, detail: String(detail).slice(0, 300) })),
+  run: r.run, runs: { main: r.run, epochKeys: er?.run, participation: tr?.run, outage: or?.run }, runStartedAt: r.startedAt, checks: [...(r.checks ?? []), ...(er && er !== r ? er.checks ?? [] : []), ...(tr && tr !== r ? tr.checks ?? [] : []), ...(or && or !== r ? or.checks ?? [] : [])].map(([n, ok, detail]: [string, boolean, string]) => ({ n, ok, detail: String(detail).slice(0, 300) })),
   sample: { fullPackId: r.fullPack?.pack?.id, fullPackRecipients: ["FIN_A"], invoiceId: r.invoiceDoc?.id },
   numbers: {
     waterfall: { toFinancier: r.pay?.toFinancier, toExporter: r.pay?.toExporter },

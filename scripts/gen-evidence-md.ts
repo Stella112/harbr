@@ -25,7 +25,7 @@ const md = `# HARBR evidence — every claim mapped to a transaction or file
 **Network:** QoreChain Diana testnet, chain 9800.
 - Explorer: \`${ev.explorerTx}<hash>\`.
 - Contracts and roles: [DEPLOYMENTS.md](DEPLOYMENTS.md).
-- Run records (v4): [\`${ev.runs.main}\`](deployments/demo-runs/${ev.runs.main}.json) (scenarios 1–22), [\`${ev.runs.epochKeys}\`](deployments/demo-runs/${ev.runs.epochKeys}.json) (17), [\`${ev.runs.participation}\`](deployments/demo-runs/${ev.runs.participation}.json) (18): ${passed}/${ev.checks.length} checks passed.${failed.length ? `\n- Not passed in the runner, explained:\n${failed.map((f: string) => `  - "${f.slice(0, 70)}": ${WHY.find(([k]) => f.startsWith(k))?.[1] ?? "see the run record"}`).join("\n")}` : ""}
+- Run records (v4): [\`${ev.runs.main}\`](deployments/demo-runs/${ev.runs.main}.json) (scenarios 1–22), [\`${ev.runs.epochKeys}\`](deployments/demo-runs/${ev.runs.epochKeys}.json) (17), [\`${ev.runs.participation}\`](deployments/demo-runs/${ev.runs.participation}.json) (18)${ev.runs.outage ? `, [\`${ev.runs.outage}\`](deployments/demo-runs/${ev.runs.outage}.json) (23)` : ""}: ${passed}/${ev.checks.length} checks passed.${failed.length ? `\n- Not passed in the runner, explained:\n${failed.map((f: string) => `  - "${f.slice(0, 70)}": ${WHY.find(([k]) => f.startsWith(k))?.[1] ?? "see the run record"}`).join("\n")}` : ""}
 
 **Check it yourself, no keys needed:** \`npm run judge\`. It checks every claim below against the live chain and the hosted vault (${process.env.JUDGE_CHECKS ?? "all"} checks) and replays every refusal with a historical \`eth_call\`. The page \`/evidence\` lists all of this and lets any visitor fail to decrypt a sealed pack in their own browser.
 
@@ -83,6 +83,8 @@ const md = `# HARBR evidence — every claim mapped to a transaction or file
 | Tier 1 needs ≥2 distinct allowed buyers (wash-trading guard) | ${S("20").note ?? "—"} |
 | Approved carriers (2-of-3 committee): draw refused when the carrier is removed | ${list("21")} |
 | First-loss reserve (10% of pool income) absorbs a real default first | ${list("22")} |
+| Relayer is not a single point of failure (relay-self): own account delivers when it is down; tampered → BadSignature; another account delivers | ${list("23")} |
+| Hosted read-only MCP duplicate registry: \`https://56.125.248.192.sslip.io/mcp\` (tool \`check_duplicate\`) | judge check (live HTTPS call) |
 | Tests | \`contracts/test/V4Fixes.t.sol\` (13 tests) |
 
 ## Tests and audit

@@ -28,6 +28,10 @@ const epochRun = run.scenario17 ? run : readdirSync(runsDir).filter((f) => f.end
 // scenario 18 (ERC-3643) may come from its own run (demo.ts --only=18)
 const tokenRun = run.scenario18 ? run : readdirSync(runsDir).filter((f) => f.endsWith(".json")).map((f) => ({ t: statSync(resolve(runsDir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(runsDir, f), "utf8")) }))
   .filter(({ j }) => j.scenario18).sort((a, b) => b.t - a.t)[0]?.j;
+// scenario 23 (relayer outage, relay-self) may come from its own run (demo.ts --only=23)
+const outageRun = run.scenario23 ? run : readdirSync(runsDir).filter((f) => f.endsWith(".json")).map((f) => ({ t: statSync(resolve(runsDir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(runsDir, f), "utf8")) }))
+  .filter(({ j }) => j.scenario23).sort((a, b) => b.t - a.t)[0]?.j;
+const MCP = process.env.MCP_URL ?? "https://56.125.248.192.sslip.io/mcp";
 const USD = 1_000_000n;
 
 let pass = 0, fail = 0;
@@ -163,6 +167,32 @@ await safe("reserve", async () => {
     reserveBps === 1000 && !!dflt && !!w && BigInt(w.args.principal!) === 10_000n * USD && BigInt(w.args.coveredByReserve!) > 0n
       && BigInt(w.args.lossToLenders!) === 10_000n * USD - BigInt(w.args.coveredByReserve!),
     w ? `principal ${w.args.principal} · reserve covered ${w.args.coveredByReserve} · lenders lost ${w.args.lossToLenders}` : "no WrittenOff event");
+});
+
+await safe("relay-self", async () => {
+  if (!outageRun) throw new Error("no scenario 23 record (run: npx tsx demo.ts --only=23)");
+  const s = outageRun.scenario23;
+  const lower = (a?: string) => a?.toLowerCase();
+  const relayer = lower(d.deployer); // the deployer key is also the relayer operator (DEPLOYMENTS.md)
+  if (!relayer) throw new Error("no relayer address in deployments/diana.json");
+  const [t1, t3] = await Promise.all([pub.getTransaction({ hash: s.ok.tx.txHash }), pub.getTransaction({ hash: s.byOther.tx.txHash })]);
+  const [e1, e3] = await Promise.all([events(s.ok.tx.txHash), events(s.byOther.tx.txHash)]);
+  check("v4 relayer down → the exporter's own account delivers its signed registration (not the relayer's account); ObligationRegistered",
+    lower(t1.from) === lower(d.roles.EXPORTER.evm) && lower(t1.from) !== relayer && e1.some((e) => e.event === "ObligationRegistered"), `${s.ok.tx.txHash} from ${t1.from}`);
+  check("v4 relay-self by another account: the AUDITOR's account delivers the EXPORTER's signed intent → registered (the relayer cannot censor)",
+    lower(t3.from) === lower(d.roles.AUDITOR.evm) && lower(t3.from) !== relayer && e3.some((e) => e.event === "ObligationRegistered"), `${s.byOther.tx.txHash} from ${t3.from}`);
+});
+await revertProof("v4 the direct route adds no trust: an intent changed after signing, delivered by the signer's own account, refused: BadSignature",
+  outageRun?.scenario23?.tampered?.txHash, (e) => e === "BadSignature()");
+await safe("hosted MCP", async () => {
+  const s = run.scenario19;
+  const r = await fetch(MCP, {
+    method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_duplicate", arguments: { invoiceKey: s.part1.invoiceKey } } }),
+  });
+  const out = JSON.parse((await r.json()).result.content[0].text);
+  check("v4 hosted MCP duplicate registry (any lender, over HTTPS): check_duplicate finds the split invoice's key",
+    out.duplicate === true && String(out.hits.byInvoiceKey?.obligationId) === s.part1.id, `${MCP} → #${out.hits.byInvoiceKey?.obligationId} ${out.verdict}`);
 });
 
 await safe("credit note", async () => {
