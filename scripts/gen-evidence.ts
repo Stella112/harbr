@@ -1,5 +1,5 @@
 // Builds apps/web/public/evidence.json (public, no secrets) for the /evidence page and EVIDENCE.md: deployed contracts,
-// party addresses, and every scenario's tx hashes from a v2 demo run (default: the latest).
+// party addresses, and every scenario's tx hashes from a v4 demo run (default: the latest).
 //   RUN=<id> npx tsx gen-evidence.ts
 import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -9,7 +9,7 @@ const d = JSON.parse(readFileSync(resolve(ROOT, "deployments/diana.json"), "utf8
 const dir = resolve(ROOT, "deployments/demo-runs");
 const file = process.env.RUN ? `${process.env.RUN}.json` : readdirSync(dir)
   .filter((f) => f.endsWith(".json")).map((f) => ({ f, t: statSync(resolve(dir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(dir, f), "utf8")) }))
-  .filter((x) => x.j.version === "v2" && x.j.pay && x.j.scenario16).sort((a, b) => b.t - a.t)[0]!.f;
+  .filter((x) => x.j.version === "v4" && x.j.pay && x.j.scenario16 && x.j.scenario22).sort((a, b) => b.t - a.t)[0]!.f;
 const r = JSON.parse(readFileSync(resolve(dir, file), "utf8"));
 // scenario 17 may come from its own run (demo.ts --only=17)
 const er = r.scenario17 ? r : readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => ({ t: statSync(resolve(dir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(dir, f), "utf8")) }))
@@ -35,13 +35,18 @@ const scenarios = [
   { n: "9", title: "Draw $65k at Shipped (Supplier B)", expected: "Reverts OverLimit; $60k succeeds", txs: [t("draw $65,000", r.scenario9?.over), t("draw $60,000", r.scenario9?.ok), t("buyer accepts → 80%", r.scenario9?.accept)] },
   { n: "10", title: "Exporter reaches Tier 1 after demo history", expected: "Accepted limit $85k", txs: [...many("Tier-1 invoice setup", r.scenario10?.txs), t("share history (HistoryShared)", r.shareHistory?.tx)] },
   { n: "11", title: "Buyer program: early payment on the $50k invoice", expected: "Supplier receives $49,260.28", txs: [t("create program (buyer + financier)", r.scenario11?.create), t("approve 3 payables (one tx)", r.scenario11?.approve), t("early payment", r.scenario11?.early)] },
-  { n: "12", title: "Pool funds a draw and is repaid with a fee", expected: "Share value up; A and B redeem exact amounts", txs: [...many("deposit A", r.scenario12?.depA?.txs), ...many("deposit B", r.scenario12?.depB?.txs), t("pool-funded draw", r.scenario12?.draw), ...many("buyer pays", r.scenario12?.pay?.txs), ...many("redeem A", r.scenario12?.redeemA?.txs), ...many("redeem B", r.scenario12?.redeemB?.txs)] },
+  { n: "12", title: "Pool funds a draw and is repaid with a fee (v4: 10% of the fee to the first-loss reserve)", expected: "Share value up; A $100,599.99, B $50,299.99", txs: [...many("deposit A", r.scenario12?.depA?.txs), ...many("deposit B", r.scenario12?.depB?.txs), t("pool-funded draw", r.scenario12?.draw), ...many("buyer pays", r.scenario12?.pay?.txs), ...many("redeem A", r.scenario12?.redeemA?.txs), ...many("redeem B", r.scenario12?.redeemB?.txs)] },
   { n: "13", title: "Pool pull above the buyer exposure limit", expected: "Reverts ExposureLimit", txs: [t("committee lowers buyer limit (2 of 3)", r.scenario13?.setLow), t("pool-backed draw", r.scenario13?.refused), t("committee restores limit", r.scenario13?.restore)] },
   { n: "14", title: "Carrier confirms delivery; $10k credit note (seller + buyer) on a $100k invoice with $80k drawn", expected: "Face $90k; MarginShortfall $8k; new draws refused", txs: [t("confirm delivery (carrier)", r.scenario14?.delivered), t("credit note (seller + buyer)", r.scenario14?.credit), t("draw while short", r.scenario14?.blocked)] },
   { n: "15", title: "Buyer opens a dispute with sealed evidence; seller + buyer resolve it", expected: "Leaves the limit; resumes with a $5k adjustment", txs: [t("open dispute (buyer)", r.scenario15?.opened), t("resolve (seller + buyer)", r.scenario15?.resolved)] },
   { n: "16", title: "$60k draw split 60/40 between A and B, repaid at 2%", expected: "A $36,720, B $24,480", txs: [t("accept syndicate", r.scenario16?.accept), ...many("fund", r.scenario16?.fund), t("draw $60,000", r.scenario16?.draw), ...many("buyer pays", r.scenario16?.pay?.tx?.txs)] },
   { n: "17", title: "Auditor group (epoch) keys: AUDITOR_B removed at rotation", expected: "Client-side: B reads epoch 1, fails on epoch 2", txs: [], note: er ? `Client-side, no tx. Vault ids: epoch-1 key ${er.scenario17.ids.key1Id}, epoch-2 key ${er.scenario17.ids.key2Id}, epoch-2 totals ${er.scenario17.ids.totals2Id}. AUDITOR_B on epoch 2: ${er.scenario17.AUDITOR_B["epoch-2 totals"]}` : "not run yet" },
   { n: "18", title: "ERC-3643 participation token for the financed receivable, 2-of-3 ML-DSA agent", expected: "Mint and forced transfer with 2 signatures; forged signature and non-eligible holder refused", txs: [...(tr?.scenario18?.steps ?? []).map((s: any) => t(s.label, s))] },
+  // v4 limitation fixes
+  { n: "19", title: "v4: the same invoice number split into $60k + $40k; an IRN reused under a new number", expected: "Reverts DuplicateInvoiceKey; reverts DuplicateIrn", txs: [t("register part 1 ($60,000)", r.scenario19?.part1?.tx), t("register part 2 ($40,000)", r.scenario19?.part2?.tx), t("register with IRN", r.scenario19?.irn1?.tx), t("same IRN, new number", r.scenario19?.irn2?.tx)] },
+  { n: "20", title: "v4: credit-history wash-trading guard", expected: "Exporter Tier 1 with 2 allowed buyers; SUPPLIER_B with 1 buyer stays Tier 0", txs: [], note: r.scenario20 ? `Read from CreditHistory: EXPORTER ${JSON.stringify(r.scenario20.EXPORTER)} · SUPPLIER_B ${JSON.stringify(r.scenario20.SUPPLIER_B)}` : undefined },
+  { n: "21", title: "v4: the committee removes the carrier; a pool draw for its shipment", expected: "Reverts ExposureLimit(carrierNotAllowed); restored → succeeds", txs: [t("committee removes CARRIER (2 of 3)", r.scenario22?.removed), t("pool-backed $10,000 draw", r.scenario22?.refused), t("committee restores CARRIER", r.scenario22?.restored), t("same draw", r.scenario22?.drawn)] },
+  { n: "22", title: "v4: a pool-financed invoice defaults; written off against the first-loss reserve", expected: "Overdue → Defaulted; reserve absorbs the first part of the loss", txs: [...many("mark overdue (anyone)", r.scenario22?.overdue?.txs), ...many("mark default (anyone)", r.scenario22?.defaulted?.txs), ...many("write off", r.scenario22?.writeOff?.txs)] },
 ];
 
 const out = {
@@ -56,6 +61,7 @@ const out = {
     waterfall: { toFinancier: r.pay?.toFinancier, toExporter: r.pay?.toExporter },
     earlyPayment: { received: r.scenario11?.received, discount: r.scenario11?.discount, standaloneDiscount: r.scenario11?.standaloneDiscount },
     pool: { redeemA: r.scenario12?.redeemable?.A, redeemB: r.scenario12?.redeemable?.B },
+    reserve: { beforeDefault: r.scenario22?.beforeDefault?.reserve, afterDefault: r.scenario22?.afterDefault?.reserve },
     tier1LimitAdded: r.scenario10?.limitAdded,
   },
   scenarios,

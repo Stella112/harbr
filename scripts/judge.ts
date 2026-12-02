@@ -18,9 +18,9 @@ const runsDir = resolve(ROOT, "deployments/demo-runs");
 const runFile = process.env.RUN
   ? `${process.env.RUN}.json`
   : readdirSync(runsDir).filter((f) => f.endsWith(".json") && !f.includes("-ui")).map((f) => ({ f, t: statSync(resolve(runsDir, f)).mtimeMs }))
-      .filter(({ f }) => { const j = JSON.parse(readFileSync(resolve(runsDir, f), "utf8")); return j.version === "v2" && j.pay && j.scenario16; })
+      .filter(({ f }) => { const j = JSON.parse(readFileSync(resolve(runsDir, f), "utf8")); return j.version === "v4" && j.pay && j.scenario16 && j.scenario22; })
       .sort((a, b) => b.t - a.t)[0]?.f;
-if (!runFile) throw new Error("no complete v3 demo run (scenarios 1-16) in deployments/demo-runs");
+if (!runFile) throw new Error("no complete v4 demo run (scenarios 1-22) in deployments/demo-runs");
 const run = JSON.parse(readFileSync(resolve(runsDir, runFile), "utf8"));
 // scenario 17 (auditor epoch keys) may come from its own run (demo.ts --only=17)
 const epochRun = run.scenario17 ? run : readdirSync(runsDir).filter((f) => f.endsWith(".json")).map((f) => ({ f, t: statSync(resolve(runsDir, f)).mtimeMs, j: JSON.parse(readFileSync(resolve(runsDir, f), "utf8")) }))
@@ -84,6 +84,7 @@ await safe("typehashes", async () => {
   const th = (s: string) => keccak256(toHex(s));
   const pairs: [string, string, string][] = [["KeyBinding", "BIND_KEY_TYPEHASH", "BindKey"], ["ObligationRegistry", "REGISTER_TYPEHASH", "RegisterObligation"], ["CollateralController", "DRAW_TYPEHASH", "Draw"], ["BuyerProgram", "CREATE_PROGRAM_TYPEHASH", "CreateProgram"], ["PoolCommittee", "SET_RISK_TYPEHASH", "SetRisk"], ["DisclosureLog", "DISCLOSE_TYPEHASH", "Disclose"],
     ["ObligationRegistry", "CONFIRM_DELIVERY_TYPEHASH", "ConfirmDelivery"], ["ObligationRegistry", "CREDIT_NOTE_TYPEHASH", "IssueCreditNote"], ["ObligationRegistry", "RESOLVE_DISPUTE_TYPEHASH", "ResolveDispute"], ["OfferBook", "ACCEPT_SYNDICATE_TYPEHASH", "AcceptSyndicate"]];
+  pairs.push(["PoolCommittee", "SET_CARRIERS_TYPEHASH", "SetCarriers"]); // v4
   const bad = [];
   for (const [c, fn, name] of pairs) if ((await rd<Hex>(c, fn)) !== th(INTENT_TYPES[name as keyof typeof INTENT_TYPES])) bad.push(name);
   check("on-chain intent typehashes equal packages/pq (byte-identical signing)", bad.length === 0, bad.join(","));
@@ -125,14 +126,43 @@ await safe("early payment", async () => {
 await safe("pool", async () => {
   const s = run.scenario12;
   const grew = BigInt(s.afterRepay.totalAssets) - BigInt(s.afterDeposits.totalAssets);
-  check("lender pool: $1,000 fee raised total assets $150,000 → $151,000; A $100,666.66, B $50,333.33", grew === 1_000n * USD && BigInt(s.redeemable.A) / 10_000n === 10_066_666n && BigInt(s.redeemable.B) / 10_000n === 5_033_333n,
+  check("lender pool: $1,000 fee → $100 to the first-loss reserve, lenders +$900 ($150,000 → $150,900); A $100,599.99, B $50,299.99", grew === 900n * USD && BigInt(s.redeemable.A) / 10_000n === 10_059_999n && BigInt(s.redeemable.B) / 10_000n === 5_029_999n,
     `+${grew} · A ${s.redeemable.A} · B ${s.redeemable.B}${s.freshPool ? "" : " (±1¢ tolerance: not a fresh pool)"}`);
 });
 await safe("credit", async () => {
   const ex = d.roles?.EXPORTER?.evm;
   const tier = Number(await rd<number>("CreditHistory", "tier", [ex]));
   const r = await rd<any>("CreditHistory", "getRecord", [ex]);
-  check("portable credit history: exporter is Tier 1 (≥3 on time, no defaults) — includes labelled demo history", tier === 1 && Number(r.defaulted) === 0, `paidOnTime ${r.paidOnTime} · defaulted ${r.defaulted}`);
+  const distinct = Number(await rd<number>("CreditHistory", "distinctCounterparties", [ex]));
+  check("portable credit history: exporter is Tier 1 (≥3 on time from ≥2 allowed buyers, no defaults) — includes labelled demo history", tier === 1 && Number(r.defaulted) === 0 && distinct >= 2, `paidOnTime ${r.paidOnTime} · distinct buyers ${distinct} · defaulted ${r.defaulted}`);
+});
+await safe("wash trading", async () => {
+  const sb = d.roles?.SUPPLIER_B?.evm;
+  const [q, dc] = await Promise.all([rd<number>("CreditHistory", "qualifyingOnTime", [sb]), rd<number>("CreditHistory", "distinctCounterparties", [sb])]);
+  const before = run.scenario20?.SUPPLIER_B;
+  check("v4 wash-trading guard: SUPPLIER_B has ≥3 on-time payments, all from ONE buyer → Tier 1 refused (it was Tier 0 before its later default)",
+    Number(q) >= 3 && Number(dc) === 1 && before?.tier === 0, `qualifying ${q} · distinct ${dc} · tier before default ${before?.tier}`);
+});
+
+// v4 ─ limitation fixes
+await revertProof("v4 split invoice ($60k + $40k, same number) refused: DuplicateInvoiceKey", run.scenario19?.part2?.tx?.txHash, (e) => e.startsWith("DuplicateInvoiceKey("));
+await revertProof("v4 IRN reused under a new invoice number refused: DuplicateIrn", run.scenario19?.irn2?.tx?.txHash, (e) => e.startsWith("DuplicateIrn("));
+await revertProof("v4 pool draw with a carrier the committee removed refused: ExposureLimit(carrierNotAllowed)", run.scenario22?.refused?.txHash, (e) => e.startsWith(`ExposureLimit(0x${Buffer.from("carrierNotAllowed").toString("hex")}`));
+await safe("public duplicate check", async () => {
+  const s = run.scenario19;
+  const r = await rd<readonly [bigint, bigint, bigint]>("ObligationRegistry", "checkDuplicate", ["0x" + "00".repeat(32), s.part1.invoiceKey, s.irn1.irnHash]);
+  check("v4 public checkDuplicate (also behind the MCP check_duplicate tool) finds the invoice key and the IRN", String(r[1]) === s.part1.id && String(r[2]) === s.irn1.id, `invoiceKey → #${r[1]} · IRN → #${r[2]}`);
+});
+await safe("reserve", async () => {
+  const s = run.scenario22;
+  const ev = (await Promise.all(s.writeOff.txs.map((t: any) => events(t.txHash)))).flat();
+  const w = ev.find((e) => e.event === "WrittenOff");
+  const dflt = (await Promise.all(s.defaulted.txs.map((t: any) => events(t.txHash)))).flat().find((e) => e.event === "Defaulted");
+  const reserveBps = Number(await rd<number>("HarbrPoolVault", "reserveBps"));
+  check("v4 first-loss reserve (10% of pool income): a real default is written off against the reserve first (Defaulted, WrittenOff)",
+    reserveBps === 1000 && !!dflt && !!w && BigInt(w.args.principal!) === 10_000n * USD && BigInt(w.args.coveredByReserve!) > 0n
+      && BigInt(w.args.lossToLenders!) === 10_000n * USD - BigInt(w.args.coveredByReserve!),
+    w ? `principal ${w.args.principal} · reserve covered ${w.args.coveredByReserve} · lenders lost ${w.args.lossToLenders}` : "no WrittenOff event");
 });
 
 await safe("credit note", async () => {

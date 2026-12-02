@@ -25,9 +25,9 @@ const md = `# HARBR evidence — every claim mapped to a transaction or file
 **Network:** QoreChain Diana testnet, chain 9800.
 - Explorer: \`${ev.explorerTx}<hash>\`.
 - Contracts and roles: [DEPLOYMENTS.md](DEPLOYMENTS.md).
-- Run records (v3): [\`${ev.runs.main}\`](deployments/demo-runs/${ev.runs.main}.json) (scenarios 1–16), [\`${ev.runs.epochKeys}\`](deployments/demo-runs/${ev.runs.epochKeys}.json) (17), [\`${ev.runs.participation}\`](deployments/demo-runs/${ev.runs.participation}.json) (18): ${passed}/${ev.checks.length} checks passed.${failed.length ? `\n- Not passed in the runner, explained:\n${failed.map((f: string) => `  - "${f.slice(0, 70)}": ${WHY.find(([k]) => f.startsWith(k))?.[1] ?? "see the run record"}`).join("\n")}` : ""}
+- Run records (v4): [\`${ev.runs.main}\`](deployments/demo-runs/${ev.runs.main}.json) (scenarios 1–22), [\`${ev.runs.epochKeys}\`](deployments/demo-runs/${ev.runs.epochKeys}.json) (17), [\`${ev.runs.participation}\`](deployments/demo-runs/${ev.runs.participation}.json) (18): ${passed}/${ev.checks.length} checks passed.${failed.length ? `\n- Not passed in the runner, explained:\n${failed.map((f: string) => `  - "${f.slice(0, 70)}": ${WHY.find(([k]) => f.startsWith(k))?.[1] ?? "see the run record"}`).join("\n")}` : ""}
 
-**Check it yourself, no keys needed:** \`npm run judge\`. It checks every claim below against the live chain and the hosted vault (24 checks) and replays every refusal with a historical \`eth_call\`. The page \`/evidence\` lists all of this and lets any visitor fail to decrypt a sealed pack in their own browser.
+**Check it yourself, no keys needed:** \`npm run judge\`. It checks every claim below against the live chain and the hosted vault (${process.env.JUDGE_CHECKS ?? "all"} checks) and replays every refusal with a historical \`eth_call\`. The page \`/evidence\` lists all of this and lets any visitor fail to decrypt a sealed pack in their own browser.
 
 ## Encrypted Apps category requirements
 
@@ -68,16 +68,27 @@ const md = `# HARBR evidence — every claim mapped to a transaction or file
 | 9.1 Milestones: $65k refused at Shipped, $60k ok | ${list("9")} |
 | 9.2 Tier 1 → $85k limit; history shared with consent | ${list("10")} |
 | 9.3 Early payment $49,260.28 | ${list("11")} |
-| 9.4 Pool: $151,000; A $100,666.66, B $50,333.33 | ${list("12")} |
+| 9.4 Pool: $1,000 fee, $100 to the v4 reserve; A $100,599.99, B $50,299.99 | ${list("12")} |
 | 9.4 Exposure limit refused | ${list("13")} |
 | 9.5 Delivery, credit note, margin shortfall | ${list("14")} |
 | 9.5 Dispute with sealed evidence, two-party resolution | ${list("15")} |
 | 9.6 Two lenders split one invoice (60/40) | ${list("16")} |
 
+## v4 limitation fixes (LIMITS.md)
+
+| Claim | Evidence |
+|---|---|
+| Split invoice ($60k + $40k, same number) refused: DuplicateInvoiceKey; IRN reused under a new number refused: DuplicateIrn | ${list("19")} |
+| Public duplicate check for any lender: \`checkDuplicate\` view + read-only MCP server \`apps/mcp\` (\`check_duplicate\`) | Run check 19c; judge check |
+| Tier 1 needs ≥2 distinct allowed buyers (wash-trading guard) | ${S("20").note ?? "—"} |
+| Approved carriers (2-of-3 committee): draw refused when the carrier is removed | ${list("21")} |
+| First-loss reserve (10% of pool income) absorbs a real default first | ${list("22")} |
+| Tests | \`contracts/test/V4Fixes.t.sol\` (13 tests) |
+
 ## Tests and audit
-- \`forge test\`: 153 tests green in \`contracts/\` (gas report \`contracts/gas-report.txt\`) and 7 in \`erc3643/\`.
-- TypeScript: pq 19, seal 19, chain 22, vault 11, relayer 21.
-- Contract Auditor Stage 1 and Stage 2 (on v2): [\`docs/audit\`](docs/audit), triaged in [\`docs/AUDIT.md\`](docs/AUDIT.md). The v3 contracts await a third run.
+- \`forge test\`: 167 tests green in \`contracts/\` (gas report \`contracts/gas-report.txt\`) and 7 in \`erc3643/\`.
+- TypeScript: pq 20, seal 19, chain 22, vault 11, relayer 21.
+- Contract Auditor Stage 1 and Stage 2 (on v2): [\`docs/audit\`](docs/audit), triaged in [\`docs/AUDIT.md\`](docs/AUDIT.md). The v4 contracts (flattened in \`docs/audit/HARBR-v4-audit.sol\`) await a third run.
 `;
 writeFileSync(resolve(ROOT, "EVIDENCE.md"), md);
 console.log(`EVIDENCE.md written (${passed}/${ev.checks.length} checks)`);

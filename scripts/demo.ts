@@ -52,7 +52,7 @@ const save = () => {
   writeFileSync(resolve(ROOT, `deployments/demo-runs/${ctx.run}.json`), JSON.stringify(rec, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2) + "\n");
 };
 
-console.log(`HARBR v2 demo run ${ctx.run} — invoice INV-2026-${ctx.run}`);
+console.log(`HARBR v4 demo run ${ctx.run} — invoice INV-2026-${ctx.run}`);
 const ex = await keysOf("EXPORTER");
 
 try {
