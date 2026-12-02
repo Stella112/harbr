@@ -34,8 +34,12 @@ function useHealth() {
   return h;
 }
 
+/** How signed intents reach the chain: relayer first with fallback to the signer's own account, or always own account. */
+export type Submit = "fallback" | "direct";
+
 export function Header(p: {
   role: Role; setRole: (r: Role) => void; mode: Mode; setMode: (m: Mode) => void; run: string; onReset: () => void;
+  submit: Submit; setSubmit: (s: Submit) => void;
   session: { role: Role; address: string } | { role: Role; error: string } | null;
 }) {
   const h = useHealth();
@@ -53,7 +57,7 @@ export function Header(p: {
       <div className="badges">
         <span className="badge net">Diana testnet · chain {NET.chainId}</span>
         <span className="badge sim">hUSD · simulated test token</span>
-        <span className={`badge ${h.relayer ? "up" : "down"}`}>relayer {h.relayer ? "up" : "down"}</span>
+        <span className={`badge ${h.relayer ? "up" : "down"}`} title="If the relayer is down, actions are sent from the signer's own account (same signed intent, own scoped EVM window)">relayer {h.relayer ? "up" : "down · own-account fallback"}</span>
         <span className={`badge ${h.vault ? "up" : "down"}`}>vault {h.vault ? "up" : "down"}</span>
         <span className="badge keys">testnet demo keys</span>
       </div>
@@ -74,6 +78,10 @@ export function Header(p: {
           {!p.session ? <span className="badge">QoreSign: signing in…</span>
             : "address" in p.session ? <span className="badge up" title="Sign-In-With-QoreChain: secp256k1 + ML-DSA-87, verified by the server against the key registered on chain">✓ QoreSign session</span>
             : <span className="badge down" title={p.session.error}>QoreSign refused</span>}
+        </div>
+        <div className="mode" title="Who delivers your signed actions. The contracts check the ML-DSA signature, never the sender, so both routes are equally safe.">
+          <button className={p.submit === "fallback" ? "on" : ""} onClick={() => p.setSubmit("fallback")}>Relayer <small>own account if it is down</small></button>
+          <button className={p.submit === "direct" ? "on" : ""} onClick={() => p.setSubmit("direct")}>My account <small>bypass the relayer · pays own gas</small></button>
         </div>
         <button className="ghost" onClick={p.onReset}>New run</button>
       </div>
@@ -117,9 +125,10 @@ export function StepCard(p: {
               {r.tx.error && !r.tx.txHash && <> · <code>{r.tx.error}</code></>}
               {r.tx.gasUsed && <span className="muted"> · gas {Number(r.tx.gasUsed).toLocaleString()}</span>}
               {r.tx.events?.length ? <div className="muted">events: {r.tx.events.map((e) => e.event).join(", ")}</div> : null}
+              {r.tx.route === "direct" && <div className="route">↪ sent from the signer's own account{r.tx.fallbackReason && r.tx.fallbackReason !== "direct mode" ? ` · ${r.tx.fallbackReason}` : " · relayer bypassed"}</div>}
             </div>
           )}
-          {r.txs && <div className="r-body">{r.txs.map((t, j) => <div key={j}>tx <TxLink hash={t.txHash} /> · <b>{t.status}</b>{t.decodedError && <> · <code>{t.decodedError}</code></>}</div>)}</div>}
+          {r.txs && <div className="r-body">{r.txs.map((t, j) => <div key={j}>tx <TxLink hash={t.txHash} /> · <b>{t.status}</b>{t.decodedError && <> · <code>{t.decodedError}</code></>}{t.route === "direct" && <span className="route"> · own account</span>}</div>)}</div>}
           {r.note && <div className="r-note">{r.note}</div>}
         </div>
       ))}

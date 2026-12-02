@@ -189,3 +189,4 @@ td.rev { color: var(--amber); font-weight: 700; }
 .actions.wide { margin-left: 0; align-items: center; }
 .actions.wide input { width: 110px; margin-left: 6px; }
 button.link { background: none; border: 0; color: var(--gold); text-decoration: underline; padding: 0 4px; }
+.route { margin-top: 3px; font: 500 11px/1.4 var(--mono); color: var(--gold); }

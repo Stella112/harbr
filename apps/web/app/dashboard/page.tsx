@@ -5,11 +5,12 @@ import { ADDRESSES, NET } from "@harbr/chain";
 import { keysOf, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../../lib/keys";
 import { useRun, addStep, type RunState, type StepResult } from "../../lib/run";
 import { signIn } from "../../lib/siwq";
-import { Header, LocalOnlyGuard, StepCard, Verifiable, Confidential, type Mode } from "../components";
+import { Header, LocalOnlyGuard, StepCard, Verifiable, Confidential, type Mode, type Submit } from "../components";
 
-const ctxFor = (run: string): D.Ctx => ({ keys: (r) => keysOf(r as Role), relayer: RELAYER_URL, vault: VAULT_URL, run });
-type T = { txHash?: string; status?: string; decodedError?: string };
-const flat = (ts: (T | undefined)[]) => ts.filter(Boolean).map((t) => ({ txHash: t!.txHash as `0x${string}`, status: t!.status ?? "—", decodedError: t!.decodedError }));
+// submit: "fallback" = relayer first, the signer's own account if the relayer is down; "direct" = always own account
+const ctxFor = (run: string, submit: Submit): D.Ctx => ({ keys: (r) => keysOf(r as Role), relayer: RELAYER_URL, vault: VAULT_URL, run, submit });
+type T = { txHash?: string; status?: string; decodedError?: string; route?: "relayer" | "direct" };
+const flat = (ts: (T | undefined)[]) => ts.filter(Boolean).map((t) => ({ txHash: t!.txHash as `0x${string}`, status: t!.status ?? "—", decodedError: t!.decodedError, route: t!.route }));
 const allOk = (ts: (T | undefined)[]) => ts.every((t) => t?.status === "success");
 const BUYER_HEX = `0x${Array.from(new TextEncoder().encode("buyer"), (b) => b.toString(16).padStart(2, "0")).join("").padEnd(64, "0")}`;
 
@@ -30,7 +31,8 @@ export default function Home() {
     return () => { live = false; };
   }, [role]);
 
-  const ctx = useMemo(() => (state ? ctxFor(state.run) : null), [state?.run]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [submit, setSubmit] = useState<Submit>("fallback");
+  const ctx = useMemo(() => (state ? ctxFor(state.run, submit) : null), [state?.run, submit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function act(step: string, label: string, actor: Role, f: (s: RunState) => Promise<{ result: Omit<StepResult, "label" | "role" | "at">; patch?: (s: RunState) => RunState }>) {
     if (!state || !ctx) return;
@@ -265,8 +267,8 @@ export default function Home() {
 
   return (
     <LocalOnlyGuard>
-      <Header role={role} setRole={setRole} mode={mode} setMode={setMode} run={s.run} session={session} onReset={() => { if (confirm("Start a new demo run? (new invoice number; the on-chain history of this run stays)")) reset(); }} />
-      {busy && <div className="busy">⏳ {busy} <span>(signing in this browser · relayer → QoreChain Diana)</span></div>}
+      <Header role={role} setRole={setRole} mode={mode} setMode={setMode} submit={submit} setSubmit={setSubmit} run={s.run} session={session} onReset={() => { if (confirm("Start a new demo run? (new invoice number; the on-chain history of this run stays)")) reset(); }} />
+      {busy && <div className="busy">⏳ {busy} <span>(signing in this browser · {submit === "direct" ? "your own account" : "relayer, or your own account if it is down"} → QoreChain Diana)</span></div>}
       {error && <div className="error-bar" onClick={() => setError(null)}>⚠ {error}</div>}
       <main className="layout">
         <section className="rail">

@@ -324,6 +324,16 @@ try {
       s22.writeOff.txs.every((t) => t.status === "success") && s22.beforeDefault.reserve > 0n && s22.afterDefault.reserve === 0n && lost === 10_000n * USD - s22.beforeDefault.reserve,
       hashes(s22.writeOff.txs));
   }
+
+  if (!only || only === "23") {
+    const s23 = await D.scenario23(ctx);
+    rec.scenario23 = s23;
+    check("23a relayer unreachable → the exporter's own account submits the same signed registration (own scoped window); obligation registered",
+      ok(s23.ok.tx) && s23.ok.tx.route === "direct" && !!s23.ok.id && s23.ok.sentBy?.toLowerCase() === s23.exporterEvm.toLowerCase() && s23.reasons.length > 0,
+      `${tx(s23.ok.tx)} from ${s23.ok.sentBy} · window ${s23.ok.tx.windowTx} · #${s23.ok.id} · ${s23.reasons[0]}`);
+    check("23b the direct route adds no trust: an intent changed after signing, sent the same way → on-chain revert BadSignature",
+      s23.tampered.status === "reverted" && s23.tampered.decodedError === "BadSignature()", tx(s23.tampered));
+  }
 } catch (e) {
   check("run completed without an exception", false, `${(e as Error).stack ?? String(e)}${(e as any)?.cause ? ` · cause: ${(e as any).cause?.code ?? ""} ${(e as any).cause?.message ?? ""}` : ""}`);
 }

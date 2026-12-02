@@ -3,12 +3,13 @@
 //   20 credit-history wash-trading guard (read-only: the run's own payments);
 //   21 approved carriers: the 2-of-3 committee removes the carrier → a pool draw reverts; restored → it succeeds;
 //   22 first-loss reserve: an obligation defaults for real (grace + defaultAfter are 600 s each in v4) and the pool's
-//      write-off draws on the reserve first.
+//      write-off draws on the reserve first;
+//   23 relayer outage: the signer's own account submits the same signed intent (fallback); a tampered one still reverts.
 import { encodeAbiParameters, encodeFunctionData, keccak256, getAddress, type Hex } from "viem";
 import { invoiceKey, irnKey, type InvoiceIdentity } from "@harbr/pq";
-import { publicClient, ADDRESSES, ObligationRegistryAbi, HarbrPoolVaultAbi, CreditHistoryAbi, holderTx, poolDepositCalls, poolRedeemCall } from "@harbr/chain";
+import { publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, HarbrPoolVaultAbi, CreditHistoryAbi, holderTx, poolDepositCalls, poolRedeemCall } from "@harbr/chain";
 import {
-  type Ctx, type Role, USD, ev, relay, deadline, sealAndUpload, registerFields, invoiceText, draw, invoiceIdentity,
+  type Ctx, type Role, USD, ev, relay, submitDirect, deadline, sealAndUpload, registerFields, invoiceText, draw, invoiceIdentity,
 } from "./flows.js";
 import { newObligation, offerAndAccept, poolState, poolPosition, nowChain } from "./flows2.js";
 
@@ -112,4 +113,31 @@ export async function scenario21and22(ctx: Ctx, log: (s: string) => void = () =>
     obligationId: ob.id, dueDate: ob.dueDate, deposit: dep, setup: [...ob.txs, oa.post, oa.accept], removed, refused, restored, drawn,
     beforeDefault, overdue, defaulted, writeOff, afterDefault, statusAfter: status, exporterRecord: await tier1Inputs(sb.evm), exit,
   };
+}
+
+// ================================================================== 23: relayer outage (LIMITS.md "Relayer as single sender")
+
+/** Nothing listens here: every request is refused, as when the relayer is down. */
+export const DEAD_RELAYER = "http://127.0.0.1:9";
+
+/**
+ * The relayer is unreachable. a) The exporter's browser falls back and its OWN account submits the same signed
+ * registration through a window it opens itself (scoped to ObligationRegistry). b) The direct route adds no trust:
+ * an intent changed after signing, sent the same way, is a mined revert BadSignature.
+ */
+export async function scenario23(ctx: Ctx) {
+  const reasons: string[] = [];
+  const down: Ctx = { ...ctx, relayer: DEAD_RELAYER, submit: "fallback", onDirect: (r) => reasons.push(r) };
+  const identity = invoiceIdentity(ctx.run, "-OUTAGE");
+  const ok = await registerAs(down, "EXPORTER", { ...identity, amount: "25000.00" }, 25_000n * USD);
+  const sentBy = ok.tx.txHash ? (await publicClient.getTransaction({ hash: ok.tx.txHash })).from : undefined;
+
+  const k = await ctx.keys("EXPORTER");
+  const tIdentity = { ...identity, invoiceNumber: `${identity.invoiceNumber}-T`, amount: "10000.00" };
+  const doc = await sealAndUpload(ctx, { sender: "EXPORTER", recipients: ["BUYER"], purpose: "harbr/invoice", plaintext: enc({ ...tIdentity, note: "fictional relayer-outage tamper test" }) });
+  const fields = await registerFields(ctx, "EXPORTER", tIdentity, 10_000n * USD, doc.id);
+  const { sig } = signIntent("RegisterObligation", fields, k.dsa.secretKey);
+  const tamperedFields = { ...fields, amount: (90_000n * USD).toString() }; // changed after signing
+  const tampered = await submitDirect(k, { intent: "RegisterObligation", fields: tamperedFields, sig } as never, true, "relayer down (tamper test)");
+  return { ok: { ...ok, sentBy }, exporterEvm: k.evm, reasons, tampered };
 }

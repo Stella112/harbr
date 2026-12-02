@@ -9,6 +9,7 @@ import type { RecipientCard } from "@qorechain/qoreseal";
 import {
   publicClient, signIntent, ADDRESSES, ObligationRegistryAbi, OfferBookAbi, CollateralControllerAbi, LockboxAbi, HarbrTestUSDAbi, type RelayedIntent,
   INTENT_CALLS, ABIS, holderTx, fundCalls, payCalls, NET,
+  encodeIntentCall, IntentError, decodeHarbrError, decodeHarbrEvents, type IntentRequest,
 } from "@harbr/chain";
 import { evmToQor } from "@qorechain/sdk";
 import { INVOICE_TEMPLATE, BL_PDF_BASE64 } from "./fixtures.js";
@@ -43,6 +44,12 @@ export interface Ctx {
   vault: string;
   /** 5-char run id: keeps fixture byte lengths (and the BL PDF's xref offsets) unchanged. */
   run: string;
+  /** How signed intents reach the chain (LIMITS.md "Relayer as single sender"):
+   *  "fallback" (default) relayer first, and if it is unreachable, rate-limited or failing, the signer's own account
+   *  submits the SAME signed intent through its own scoped EVM window; "direct" always self-submits; "relayer" never does. */
+  submit?: "fallback" | "direct" | "relayer";
+  /** Called when an intent goes the direct route, with the reason (for the UI). */
+  onDirect?: (reason: string) => void;
 }
 
 export const newRunId = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 31]).join("");
@@ -138,6 +145,14 @@ export interface TxResult {
   events?: { contract: string; event: string; args: Record<string, string> }[];
   http?: number;
   error?: string;
+  /** "relayer" (relayer's account sent it) or "direct" (the signer's own account sent it; relayer down or bypassed). */
+  route?: "relayer" | "direct";
+  /** Why the direct route was used. */
+  fallbackReason?: string;
+  /** EVM account that sent the transaction (direct route). */
+  from?: Hex;
+  /** The window the signer opened for a direct submission. */
+  windowTx?: string;
 }
 
 export async function nonceOf(contract: keyof typeof ADDRESSES, who: Hex): Promise<bigint> {
@@ -159,31 +174,81 @@ export async function relay(
   const { sig } = signIntent(intent, fields, k.dsa.secretKey);
   // two-signer intents (CreateProgram, SetRisk): the second party signs the same digest in its own client
   const sig2 = opts.signer2 ? signIntent(intent, fields, (await ctx.keys(opts.signer2)).dsa.secretKey).sig : undefined;
+  const req = { intent, fields, extra: opts.extra, sig, sig2 } as IntentRequest;
+  const mode = ctx.submit ?? "fallback";
+  if (mode === "direct") return submitDirect(k, req, opts.submitOnRevert, "direct mode");
   // Transient testnet RPC errors (e.g. eth_gasPrice "failed to get rpc block") surface as HTTP 500 / fetch failures
   // before anything is sent. Retrying is safe: the intent's nonce makes a duplicate revert WrongNonce in simulation.
   let r: Response | undefined;
   let body: any;
+  let down: string | undefined; // set when the relayer could not take the intent
   for (let attempt = 1; ; attempt++) {
     try {
       r = await fetch(`${ctx.relayer}/v1/intents`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ intent, fields, extra: opts.extra, sig, sig2, submitOnRevert: opts.submitOnRevert }),
+        signal: AbortSignal.timeout(90_000),
       });
-      body = await r.json();
+      body = await r.json().catch(() => ({ error: `HTTP ${r!.status}` }));
+      down = RELAYER_DOWN.has(r.status) ? `relayer HTTP ${r.status}${body?.error ? ` ${body.error}` : ""}` : undefined;
       if (r.status !== 500 || attempt >= 3) break;
     } catch (e) {
-      if (attempt >= 3) throw e;
+      down = `relayer unreachable (${(e as Error).name === "TimeoutError" ? "timeout" : (e as Error).message.slice(0, 80)})`;
+      // a timeout may mean the relayer is still sending: do not resend; fall through to the direct route, whose
+      // simulation then refuses a second copy (WrongNonce) instead of double-submitting
+      if (attempt >= 3 || (e as Error).name === "TimeoutError") break;
     }
     await new Promise((res) => setTimeout(res, 3_000 * attempt));
   }
+  if (down) {
+    if (mode === "relayer") return { http: r?.status ?? 0, error: down, route: "relayer" };
+    ctx.onDirect?.(down);
+    return submitDirect(k, req, opts.submitOnRevert, down);
+  }
   r = r!;
-  const out: TxResult = { http: r.status, ...body };
+  const out: TxResult = { http: r.status, route: "relayer", ...body };
   if (body.txHash && body.status === "success") {
     const rc = await (await fetch(`${ctx.relayer}/v1/tx/${body.txHash}`)).json();
     out.events = rc.events;
   }
   return out;
+}
+
+/** Relayer statuses that mean "could not take it" (not "the intent is wrong"): fall back to the direct route. */
+const RELAYER_DOWN = new Set([0, 429, 500, 502, 503, 504]);
+
+/**
+ * Direct route: the signer's own account submits the SAME signed intent, with the same calldata the relayer would
+ * build (encodeIntentCall), through a window the signer opens with its hybrid ML-DSA-signed Cosmos tx, scoped to the
+ * one target contract. Authorisation is unchanged: the contract checks the ML-DSA signature and nonce, never msg.sender,
+ * so a tampered intent reverts exactly as it does through the relayer. Costs the signer's own QOR for gas.
+ */
+export async function submitDirect(k: RoleKeys, req: IntentRequest, submitOnRevert: boolean | undefined, reason: string): Promise<TxResult> {
+  let call: ReturnType<typeof encodeIntentCall>;
+  try {
+    call = encodeIntentCall(req);
+  } catch (e) {
+    if (e instanceof IntentError) return { http: 400, error: e.code, intent: req.intent, route: "direct", fallbackReason: reason };
+    throw e;
+  }
+  let simError: string | undefined;
+  try {
+    await publicClient.call({ account: k.evm, to: call.to, data: call.data });
+  } catch (e: any) {
+    simError = decodeHarbrError(e?.cause?.data ?? e?.data) ?? "reverted in simulation";
+    // same contract as the relayer: a failing intent is only mined when the caller asks for a visible refusal
+    if (!submitOnRevert) return { http: 409, error: "SIMULATION_REVERTED", decodedError: simError, intent: req.intent, route: "direct", fallbackReason: reason };
+  }
+  const { windowTx, txs } = await holderTx(k, [{ to: call.to, data: call.data }]);
+  const t = txs[0]!;
+  const rc = await publicClient.getTransactionReceipt({ hash: t.txHash });
+  return {
+    http: 200, intent: req.intent, txHash: t.txHash, status: t.status, decodedError: t.decodedError ?? (t.status === "reverted" ? simError : undefined),
+    gasUsed: rc.gasUsed.toString(), explorerUrl: NET.explorerTx + t.txHash,
+    events: t.status === "success" ? decodeHarbrEvents(rc.logs) : undefined,
+    route: "direct", fallbackReason: reason, from: k.evm, windowTx,
+  };
 }
 
 export const ev = (t: TxResult, name: string, arg: string) => t.events?.find((e) => e.event === name)?.args[arg];

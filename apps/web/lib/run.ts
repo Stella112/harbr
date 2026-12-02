@@ -13,7 +13,7 @@ export interface StepResult {
   ok: boolean;
   expectedRevert?: boolean;
   tx?: TxResult;
-  txs?: { txHash: Hex; status: string; decodedError?: string }[];
+  txs?: { txHash: Hex; status: string; decodedError?: string; route?: "relayer" | "direct" }[];
   note?: string;
 }
 
