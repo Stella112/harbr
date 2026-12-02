@@ -45,27 +45,36 @@ export function StepCard(p: {
           </button>
         ))}
       </div>
-      {p.results.map((r, i) => (
-        <div key={i} className={`result ${r.ok ? (r.expectedRevert ? "refused" : "ok") : "bad"}`}>
-          <div className="r-head">
-            <b>{r.label}</b> <span className="muted">{r.role} · {r.at}</span>
-            <span className="pill">{r.expectedRevert ? (r.ok ? "REFUSED ON CHAIN ✓" : "NOT REFUSED ✗") : r.ok ? "OK" : "FAILED"}</span>
-          </div>
-          {r.tx && (
-            <div className="r-body">
-              tx <TxLink hash={r.tx.txHash} /> · <b>{r.tx.status ?? `HTTP ${r.tx.http}`}</b>
-              {r.tx.decodedError && <> · revert <code>{r.tx.decodedError}</code></>}
-              {r.tx.error && !r.tx.txHash && <> · <code>{r.tx.error}</code></>}
-              {r.tx.gasUsed && <span className="muted"> · gas {Number(r.tx.gasUsed).toLocaleString()}</span>}
-              {r.tx.events?.length ? <div className="muted">events: {r.tx.events.map((e) => e.event).join(", ")}</div> : null}
-              {r.tx.route === "direct" && <div className="route">↪ sent from the signer's own account{r.tx.fallbackReason && r.tx.fallbackReason !== "direct mode" ? ` · ${r.tx.fallbackReason}` : " · relayer bypassed"}</div>}
-            </div>
-          )}
-          {r.txs && <div className="r-body">{r.txs.map((t, j) => <div key={j}>tx <TxLink hash={t.txHash} /> · <b>{t.status}</b>{t.decodedError && <> · <code>{t.decodedError}</code></>}{t.route === "direct" && <span className="route"> · own account</span>}</div>)}</div>}
-          {r.note && <div className="r-note">{r.note}</div>}
-        </div>
-      ))}
+      <StepResults results={p.results} />
     </div>
+  );
+}
+
+/** The outcome list under a scenario: each transaction, its status, revert reason and route. */
+export function StepResults({ results }: { results: StepResult[] }) {
+  return (
+    <>
+    {results.map((r, i) => (
+      <div key={i} className={`result ${r.ok ? (r.expectedRevert ? "refused" : "ok") : "bad"}`}>
+        <div className="r-head">
+          <b>{r.label}</b> <span className="muted">{r.role} · {r.at}</span>
+          <span className="pill">{r.expectedRevert ? (r.ok ? "REFUSED ON CHAIN ✓" : "NOT REFUSED ✗") : r.ok ? "OK" : "FAILED"}</span>
+        </div>
+        {r.tx && (
+          <div className="r-body">
+            tx <TxLink hash={r.tx.txHash} /> · <b>{r.tx.status ?? `HTTP ${r.tx.http}`}</b>
+            {r.tx.decodedError && <> · revert <code>{r.tx.decodedError}</code></>}
+            {r.tx.error && !r.tx.txHash && <> · <code>{r.tx.error}</code></>}
+            {r.tx.gasUsed && <span className="muted"> · gas {Number(r.tx.gasUsed).toLocaleString()}</span>}
+            {r.tx.events?.length ? <div className="muted">events: {r.tx.events.map((e) => e.event).join(", ")}</div> : null}
+            {r.tx.route === "direct" && <div className="route">↪ sent from the signer's own account{r.tx.fallbackReason && r.tx.fallbackReason !== "direct mode" ? ` · ${r.tx.fallbackReason}` : " · relayer bypassed"}</div>}
+          </div>
+        )}
+        {r.txs && <div className="r-body">{r.txs.map((t, j) => <div key={j}>tx <TxLink hash={t.txHash} /> · <b>{t.status}</b>{t.decodedError && <> · <code>{t.decodedError}</code></>}{t.route === "direct" && <span className="route"> · own account</span>}</div>)}</div>}
+        {r.note && <div className="r-note">{r.note}</div>}
+      </div>
+    ))}
+    </>
   );
 }
 

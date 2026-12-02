@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { NET } from "@harbr/chain";
 import { keysOf, ROLES, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../lib/keys";
 import type { Session } from "../lib/role";
+import { ThemeToggle } from "./theme";
 
 export const NAV: [string, string, string][] = [
   ["/dashboard", "Demo", "16 scenarios, step by step"],
@@ -63,6 +64,10 @@ export function SessionBadge({ session }: { session: Session }) {
   return <span className="sess down" title={session.error}>QoreSign refused</span>;
 }
 
+export const Anchor = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.2" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M10 6.4V17M5.5 9.5h9M3.5 12.5c.8 3 3.4 4.7 6.5 4.7s5.7-1.7 6.5-4.7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+);
+
 const Dot = ({ on }: { on: boolean | null }) => <i className={`dot ${on === null ? "" : on ? "up" : "down"}`} />;
 
 export function AppShell(p: {
@@ -82,10 +87,13 @@ export function AppShell(p: {
   return (
     <div className="app">
       <aside className="side">
-        <a className="side-brand" href="/">
-          <span className="logo">⚓ HARBR</span>
-          <small>quantum-safe trade finance</small>
-        </a>
+        <div className="side-top">
+          <a className="side-brand" href="/" title="HARBR home">
+            <Anchor />
+            harbr
+          </a>
+          <ThemeToggle />
+        </div>
 
         <div className="side-label">Pages</div>
         <Nav here={p.here} />

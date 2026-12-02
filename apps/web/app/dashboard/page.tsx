@@ -5,7 +5,7 @@ import { ADDRESSES, NET } from "@harbr/chain";
 import { keysOf, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../../lib/keys";
 import { useRun, addStep, type RunState, type StepResult } from "../../lib/run";
 import { signIn } from "../../lib/siwq";
-import { LocalOnlyGuard, StepCard, Verifiable, Confidential, type Mode, type Submit } from "../components";
+import { LocalOnlyGuard, StepResults, Verifiable, Confidential, type Mode, type Submit } from "../components";
 import { AppShell, Segmented } from "../shell";
 
 // submit: "fallback" = relayer first, the signer's own account if the relayer is down; "direct" = always own account
@@ -14,6 +14,34 @@ type T = { txHash?: string; status?: string; decodedError?: string; route?: "rel
 const flat = (ts: (T | undefined)[]) => ts.filter(Boolean).map((t) => ({ txHash: t!.txHash as `0x${string}`, status: t!.status ?? "—", decodedError: t!.decodedError, route: t!.route }));
 const allOk = (ts: (T | undefined)[]) => ts.every((t) => t?.status === "success");
 const BUYER_HEX = `0x${Array.from(new TextEncoder().encode("buyer"), (b) => b.toString(16).padStart(2, "0")).join("").padEnd(64, "0")}`;
+
+// Plain-English story for each scenario, grouped into four chapters (dashboard guide).
+type Chapter = { key: string; title: string; tone: "green" | "blue" | "orange" | "ink"; steps: number[] };
+const CHAPTERS: Chapter[] = [
+  { key: "ready", title: "Get the invoice ready", tone: "green", steps: [1, 2] },
+  { key: "fraud", title: "Stop fraud", tone: "blue", steps: [3, 7] },
+  { key: "borrow", title: "Borrow and repay", tone: "orange", steps: [4, 5, 6, 8] },
+  { key: "more", title: "Go further", tone: "ink", steps: [9, 10, 11, 12, 13, 14, 15, 16] },
+];
+const STORY: Record<number, { title: string; lead: string }> = {
+  1: { title: "Register the cocoa invoice", lead: "The exporter seals the $100,000 invoice to the buyer and registers it on chain. The carrier confirms shipment and the buyer accepts the goods, each signing with their own post-quantum key." },
+  2: { title: "Who can read what", lead: "Each party opens only what was sealed to them. The auditor can ask for the full pack, and that request is logged on chain. Switch the view to Confidential to open documents as any party." },
+  3: { title: "Try to finance it twice", lead: "Financier B registers the same invoice again under a new id. HARBR refuses it on chain. A deliberately weak registry, for comparison, accepts it twice." },
+  4: { title: "Collect offers and accept one", lead: "Two lenders seal their offers to the exporter only. The exporter opens them in this browser, accepts Financier A's, and the accepted terms are fixed on chain." },
+  5: { title: "Borrow within the limit", lead: "The accepted invoice backs an $80,000 limit. A $30,000 draw goes through; a further $60,000 would go over the limit, so the chain refuses it." },
+  6: { title: "Use the rest of the limit", lead: "$50,000 is exactly what is left of the limit, so this draw succeeds." },
+  7: { title: "Forge the buyer's signature", lead: "The exporter tries to accept a second invoice on the buyer's behalf. The signature does not match the buyer's key, so the chain refuses it." },
+  8: { title: "The buyer pays", lead: "The buyer pays $100,000 into the lockbox. Financier A is repaid first, with its fee; the exporter receives the rest and the invoice is marked Paid." },
+  9: { title: "Limits rise with each milestone", lead: "A second exporter's invoice backs 60% once shipped. A $65,000 draw is refused, $60,000 goes through, and the limit rises to 80% when the buyer accepts." },
+  10: { title: "A good record earns a better rate", lead: "Three invoices paid on time, to two different approved buyers, lift the exporter to Tier 1. Its next $100,000 invoice backs $85,000 instead of $80,000." },
+  11: { title: "Paid early on the buyer's credit", lead: "A large buyer and Financier A sign a program at 9% a year. The supplier takes $49,260.28 today on a $50,000 invoice due in 60 days." },
+  12: { title: "A pool of lenders funds a draw", lead: "Financiers A and B deposit into a shared vault. The pool funds a draw, is repaid with a $1,000 fee, and both lenders redeem more than they put in." },
+  13: { title: "The pool's risk limits hold", lead: "Two of the three committee members lower the per-buyer limit. A pool loan above it is refused on chain." },
+  14: { title: "Damaged goods: a credit note", lead: "Seller and buyer both sign a $10,000 credit note. The invoice's value drops, the exporter is now over its limit, and new draws are blocked." },
+  15: { title: "A dispute, settled by both sides", lead: "The buyer opens a dispute with sealed evidence. The invoice leaves the limit until seller and buyer both sign a resolution." },
+  16: { title: "Two lenders share one invoice", lead: "Financiers A and B fund a $60,000 draw 60/40 and are repaid pro rata, with the fee." },
+};
+const TONE: Record<Chapter["tone"], string> = { green: "var(--green)", blue: "var(--blue)", orange: "var(--orange)", ink: "var(--muted)" };
 
 export default function Home() {
   const { state, update, reset } = useRun();
@@ -34,12 +62,33 @@ export default function Home() {
 
   const [submit, setSubmit] = useState<Submit>("fallback");
   const ctx = useMemo(() => (state ? ctxFor(state.run, submit) : null), [state?.run, submit]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [sel, setSel] = useState<number | null>(null);
+  const [glance, setGlance] = useState<{ ob: any; lim: any } | null>(null);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const exporter = await keysOf("EXPORTER");
+      const id = state?.obligationId;
+      const [ob, lim] = await Promise.all([id ? D.getObligation(id) : null, D.limitOf(exporter.evm)]);
+      if (live) setGlance({ ob, lim });
+    })().catch(() => live && setGlance(null));
+    return () => { live = false; };
+  }, [state?.obligationId, tick]);
 
   async function act(step: string, label: string, actor: Role, f: (s: RunState) => Promise<{ result: Omit<StepResult, "label" | "role" | "at">; patch?: (s: RunState) => RunState }>) {
     if (!state || !ctx) return;
+    setSel(Number(step)); // stay on the scenario being run
     setBusy(`${label}…`);
     setError(null);
     try {
+      // the button names the party; switch to it and sign in as it (QoreSign) before acting
+      if (actor !== role) {
+        setRole(actor);
+        setBusy(`Signing in as ${ROLE_LABEL[actor]}…`);
+        const sess = await signIn(actor);
+        setSession({ role: actor, address: sess.address });
+        setBusy(`${label}…`);
+      }
       const { result, patch } = await f(state);
       update((s) => addStep(patch ? patch(s) : s, step, { label, role: ROLE_LABEL[actor], at: new Date().toLocaleTimeString(), ...result }));
     } catch (e) {
@@ -55,7 +104,8 @@ export default function Home() {
   const id = s.obligationId;
   const v2 = s.v2 ?? {};
   const signedIn = !!session && session.role === role && "address" in session;
-  const can = (r: Role) => role === r && signedIn && !busy;
+  const can = (_r: Role) => !busy; // buttons switch to their party themselves
+  void signedIn;
   const patchV2 = (k: string, v: unknown) => (st: RunState) => ({ ...st, v2: { ...(st.v2 ?? {}), [k]: v } });
 
   const steps = [
@@ -266,18 +316,33 @@ export default function Home() {
     },
   ];
 
-  const done = steps.filter((st) => (s.steps[String(st.n)] ?? []).length > 0).length;
+  const resultsOf = (n: number) => s.steps[String(n)] ?? [];
+  const doneSet = new Set(steps.filter((st) => resultsOf(st.n).length > 0).map((st) => st.n));
+  const done = doneSet.size;
+  const order = CHAPTERS.flatMap((c) => c.steps);
+  const current = sel ?? order.find((n) => !doneSet.has(n)) ?? 1;
+  const step = steps.find((st) => st.n === current)!;
+  const chapter = CHAPTERS.find((c) => c.steps.includes(current))!;
+  const pos = order.indexOf(current);
+  const go = (n: number | undefined) => { if (n) { setSel(n); window.scrollTo({ top: 0, behavior: "smooth" }); } };
+  const refusedOk = (n: number) => resultsOf(n).some((r) => r.expectedRevert && r.ok);
+  const ob = glance?.ob;
+  const lim = glance?.lim;
+  const limit = lim ? Number(lim.limit) : 0;
+  const out = lim ? Number(lim.outstanding) : 0;
+  const total = limit + out;
+
   return (
     <LocalOnlyGuard>
       <AppShell
         here="/dashboard"
         title={<>Cocoa demo <span className="run-id">INV-2026-{s.run}</span></>}
-        subtitle={<>A $100,000 cocoa invoice, from sealed documents to repayment. {done}/{steps.length} scenarios run in this session.</>}
+        subtitle={<>Follow a $100,000 cocoa invoice from sealed documents to repayment. Pick a scenario and press its buttons: each one switches to the right party and signs in this browser.</>}
         role={role} setRole={setRole} session={session}
         tools={<>
-          <Segmented label="View" value={mode} onChange={setMode} options={[
-            ["verifiable", "Verifiable", "Public hashes and confirmations anyone can check on chain"],
-            ["confidential", "Confidential", "Sealed documents and offers, opened in this browser"],
+          <Segmented label="Details" value={mode} onChange={setMode} options={[
+            ["verifiable", "On chain", "Public hashes and confirmations anyone can check"],
+            ["confidential", "Sealed documents", "Open documents and offers in this browser as the party chosen on the left"],
           ]} />
           <Segmented label="Send via" value={submit} onChange={setSubmit}
             title="Who delivers your signed actions. The contracts check the ML-DSA signature, never the sender, so both routes are equally safe."
@@ -286,7 +351,8 @@ export default function Home() {
               ["direct", "My account", "Bypass the relayer; the signer's own account pays gas"],
             ]} />
           <div className="progress" aria-label={`${done} of ${steps.length} scenarios run`}><i style={{ width: `${(done / steps.length) * 100}%` }} /></div>
-          <button className="ghost" onClick={() => { if (confirm("Start a new demo run? (new invoice number; the on-chain history of this run stays)")) reset(); }}>New run</button>
+          <span className="muted small">{done}/{steps.length} run</span>
+          <button className="ghost" onClick={() => { if (confirm("Start a new demo run? (new invoice number; the on-chain history of this run stays)")) { reset(); setSel(null); } }}>New run</button>
         </>}
         notice={<>
           {busy && <div className="busy">⏳ {busy} <span>(signing in this browser · {submit === "direct" ? "your own account" : "relayer, or your own account if it is down"} → QoreChain Diana)</span></div>}
@@ -294,16 +360,86 @@ export default function Home() {
         </>}
         footer={<>HARBR · QoreChain Diana testnet (chain {NET.chainId}) · registry <span className="mono">{ADDRESSES.ObligationRegistry.slice(0, 10)}…</span> · hUSD is a <b>simulated</b> test token · all parties and documents are <b>fictional</b> · IRN is a <b>format placeholder</b> · testnet demo keys</>}
       >
-        <div className="layout">
-          <section className="rail">
-            <div className="sec-head"><h2>Scenarios</h2><span className="muted small">Switch to the party named on a button to run it.</span></div>
-            {steps.map((st) => (
-              <StepCard key={st.n} n={st.n} title={st.title} expect={st.expect} hint={"hint" in st ? st.hint : undefined} actions={st.actions} results={s.steps[String(st.n)] ?? []} role={role} />
+        <div className="guide">
+          <nav className="chapters" aria-label="Scenarios">
+            {CHAPTERS.map((c) => (
+              <div key={c.key} className={`chapter c-${c.tone}`}>
+                <h4>{c.title}</h4>
+                <ol>
+                  {c.steps.map((n) => (
+                    <li key={n}>
+                      <button className={n === current ? "on" : ""} aria-current={n === current ? "step" : undefined} onClick={() => go(n)}>
+                        <span className={`tick ${doneSet.has(n) ? (refusedOk(n) ? "refused" : "done") : ""}`}>{doneSet.has(n) ? "✓" : n}</span>
+                        {STORY[n]!.title}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             ))}
-          </section>
-          <section className="panel">
-            {mode === "verifiable" ? <Verifiable state={s} tick={tick} /> : <Confidential state={s} role={role} ctx={ctx} />}
-          </section>
+          </nav>
+
+          <div className="stage">
+            <article className="stage-card">
+              <div className="stage-eyebrow" style={{ color: TONE[chapter.tone] }}>{chapter.title} · scenario {current}</div>
+              <h2>{STORY[current]!.title}</h2>
+              <p className="lead">{STORY[current]!.lead}</p>
+              <div className="expect-box"><b>What should happen</b><span>{step.expect}</span></div>
+              <ol className="do-list">
+                {step.actions.map((a, i) => (
+                  <li key={i} className="do-item">
+                    <span className="do-n">{i + 1}</span>
+                    <span className="do-text"><b>{a.label}</b><small>as {ROLE_LABEL[a.who]}</small></span>
+                    <button className="do-btn" disabled={!a.enabled} onClick={a.run}>Run</button>
+                  </li>
+                ))}
+              </ol>
+              {"hint" in step && step.hint && <p className="muted small" style={{ marginTop: 14 }}>{step.hint}</p>}
+              {resultsOf(current).length > 0 && <div style={{ marginTop: 16 }}><StepResults results={resultsOf(current)} /></div>}
+              <div className="stage-nav">
+                <button className="ghost" disabled={pos <= 0} onClick={() => go(order[pos - 1])}>← Previous</button>
+                <button className="ghost" disabled={pos >= order.length - 1} onClick={() => go(order[pos + 1])}>Next scenario →</button>
+              </div>
+            </article>
+            <section className="panel" style={{ marginTop: 26 }}>
+              {mode === "verifiable" ? <Verifiable state={s} tick={tick} /> : <Confidential state={s} role={role} ctx={ctx} />}
+            </section>
+          </div>
+
+          <aside className="glance" aria-label="This invoice at a glance">
+            <div className="card">
+              <h3>The cocoa invoice</h3>
+              {ob ? <>
+                <div className="big-num">{D.fmtUsd(ob.amount)}</div>
+                <div className="big-sub">#{s.obligationId} · <span className={`status s-${ob.statusName}`}>{ob.statusName}</span></div>
+                <ul className="milestones">
+                  <li className={s.invoice ? "on" : ""}><i />Sealed and registered</li>
+                  <li className={ob.milestone >= 2 ? "on" : ""}><i />Shipped · 60% can be borrowed</li>
+                  <li className={ob.milestone >= 3 ? "on" : ""}><i />Accepted · 80% can be borrowed</li>
+                  <li className={ob.statusName === "Paid" ? "on" : ""}><i />Paid through the lockbox</li>
+                </ul>
+              </> : <p className="muted small" style={{ margin: 0 }}>Not registered yet. Start with scenario 1.</p>}
+            </div>
+            <div className="card">
+              <h3>Exporter can borrow</h3>
+              {lim ? <>
+                <div className="big-num">{D.fmtUsd(lim.limit)}</div>
+                <div className="big-sub">still available</div>
+                <div className="bar-meter" aria-hidden="true">
+                  <i className="used" style={{ width: total ? `${(out / total) * 100}%` : "0%" }} />
+                  <i className="free" style={{ width: total ? `${(limit / total) * 100}%` : "0%" }} />
+                </div>
+                <div className="legend"><span>Borrowed {D.fmtUsd(lim.outstanding)}</span><span>Left {D.fmtUsd(lim.limit)}</span></div>
+              </> : <p className="muted small" style={{ margin: 0 }}>Reading the chain…</p>}
+            </div>
+            <div className="card">
+              <h3>How this works</h3>
+              <p className="small" style={{ margin: 0, color: "var(--ink-2)" }}>
+                Every button signs with that party&apos;s own ML-DSA-87 key, in this browser. Refusals (amber ticks) are real on-chain reverts with a tx hash.
+                The party chosen on the left decides who opens sealed documents.
+              </p>
+            </div>
+          </aside>
         </div>
       </AppShell>
     </LocalOnlyGuard>
