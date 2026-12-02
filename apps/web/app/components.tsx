@@ -144,10 +144,15 @@ export function Verifiable({ state, tick }: { state: RunState; tick: number }) {
     let live = true;
     (async () => {
       const exporter = await keysOf("EXPORTER");
-      const parties = await Promise.all((ROLES as readonly Role[]).map(async (r) => {
-        const k = await keysOf(r);
-        return { role: r, evm: k.evm, ...(await D.bindingState(k.evm)) };
-      }));
+      // one role whose demo key is missing must not blank the whole panel: skip it
+      const parties = (await Promise.all((ROLES as readonly Role[]).map(async (r) => {
+        try {
+          const k = await keysOf(r);
+          return { role: r, evm: k.evm, ...(await D.bindingState(k.evm)) };
+        } catch {
+          return null;
+        }
+      }))).filter((p): p is NonNullable<typeof p> => p !== null);
       const id = state.obligationId;
       const ob = id ? await D.getObligation(id) : null;
       const acc = id ? await D.getAccepted(id) : null;
@@ -170,6 +175,7 @@ export function Verifiable({ state, tick }: { state: RunState; tick: number }) {
     <div>
       <h2>Verifiable · what anyone can check on chain</h2>
       <p className="muted">Read live from QoreChain Diana. No keys, no plaintext: only hashes, signatures' effects and statuses.</p>
+      {data?.error && <div className="denied">Could not read the chain: <span className="mono">{String(data.error).slice(0, 200)}</span></div>}
       <div className="card">
         <h3>Obligation {state.obligationId ? `#${state.obligationId}` : "(not registered yet)"}</h3>
         {ob ? (

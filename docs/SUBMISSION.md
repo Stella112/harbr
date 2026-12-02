@@ -17,11 +17,12 @@ Small exporters wait 60–120 days to be paid, and lenders won't advance cash ag
 HARBR turns every export invoice into a commercial obligation with a verified history. The exporter signs it, the carrier confirms shipment and delivery, and the buyer confirms acceptance, each with ML-DSA-87 signatures checked on chain. Invoices, bills of lading, offers, dispute evidence and history packs are encrypted in the browser with QoreSeal (ML-KEM-1024 + X25519) to only the parties who need them; servers and the chain see only ciphertext and hashes.
 
 On chain, HARBR:
-- refuses an invoice that is already registered (normalised fingerprint, including the Nigerian e-invoice IRN when present);
-- raises the advance rate with milestones (60% at shipment, 80% at acceptance, 85% for exporters with a good repayment record) and refuses any draw over the limit;
+- refuses an invoice that is already registered: by normalised fingerprint, by seller + buyer + invoice number (so splitting one invoice into $60k + $40k fails), and by Nigerian e-invoice IRN; any lender can query the same check through a public view and a read-only MCP server;
+- raises the advance rate with milestones (60% at shipment, 80% at acceptance, 85% for exporters with on-time payments from at least two approved buyers) and refuses any draw over the limit;
 - repays the lender first and the exporter second through a lockbox, and builds a portable credit history;
 - lets a large buyer get its suppliers paid early at the buyer's cheaper rate (reverse factoring: $50,000 due in 60 days at 9% pays $49,260.28 today);
-- runs a lender pool on QoreChain's Asset Kit ERC-4626 vault, with risk limits set by a 2-of-3 ML-DSA committee;
+- runs a lender pool on QoreChain's Asset Kit ERC-4626 vault, with risk limits, approved buyers and approved carriers set by a 2-of-3 ML-DSA committee, and a first-loss reserve (10% of fees) that absorbs a default before lenders do;
+- never depends on one server: if the relayer is down, the browser delivers the same signed action from the user's own account;
 - handles credit notes, disputes with sealed evidence, two lenders splitting one invoice, rotating auditor group keys, and an ERC-3643 participation token whose agent needs 2 of 3 ML-DSA signatures.
 
 Everything runs on QoreChain Diana testnet. Every refusal shown is a real on-chain revert, and `npm run judge` re-checks every claim against the live chain (24/24 PASS). Try it as any fictional party on the demo, or as yourself on /try by connecting QoreX or another browser wallet.
