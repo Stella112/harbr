@@ -10,7 +10,7 @@ import { discoverEvmProviders, getEvmWalletClient, addQoreChainNetwork, type Eip
 import type { RoleKeys } from "@harbr/pq";
 import type { Hex } from "viem";
 import { keysOf, RELAYER_URL, VAULT_URL, type Role } from "../../lib/keys";
-import { Nav } from "../shell";
+import { AppShell } from "../shell";
 
 type Ident = { mnemonic: string; keys: RoleKeys; source: "wallet" | "random"; wallet?: Hex };
 type Log = { label: string; hash?: string; status?: string; error?: string };
@@ -110,18 +110,9 @@ export default function TryPage() {
   const accepted = !!ob && ob.milestone === "Accepted";
 
   return (
-    <>
-      <header className="top">
-        <div className="brand"><a className="logo" href="/">⚓ HARBR</a><span className="tag">try it with your own identity · TEST</span></div>
-        <div className="badges">
-          <span className="badge net">Diana testnet · chain {NET.chainId}</span>
-          <span className="badge sim">test identity</span>
-          <span className="badge">buyer, carrier, financier: fictional demo parties</span>
-        </div>
-        <Nav here="/try" />
-      </header>
-      <main className="page">
-        <h2>Try HARBR as yourself (test)</h2>
+    <AppShell here="/try" title="Try with your wallet" subtitle="You are the exporter, with your own post-quantum keys derived in this browser. Test identity."
+      footer={<>HARBR · QoreChain Diana testnet · <b>test identity</b> · buyer, carrier and financier are <b>fictional</b> demo parties · hUSD is a <b>simulated</b> test token</>}>
+      <div className="narrow">
         <p className="muted">
           The <a href="/dashboard">Demo</a> page lets you act as any fictional party. Here you are the <b>exporter</b>, with your own keys.
           Your wallet signs one message; this browser turns that signature into your own ML-DSA-87 and ML-KEM-1024 keys, registers them on
@@ -241,8 +232,7 @@ export default function TryPage() {
             </tbody></table>
           </div>
         )}
-      </main>
-      <footer className="foot">HARBR · QoreChain Diana testnet · <b>test identity</b> · buyer, carrier and financier are <b>fictional</b> demo parties · hUSD is a <b>simulated</b> test token</footer>
-    </>
+      </div>
+    </AppShell>
   );
 }

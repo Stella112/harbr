@@ -2,9 +2,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import * as D from "@harbr/demo";
 import { NET, ADDRESSES, publicClient, HarbrPoolVaultAbi } from "@harbr/chain";
-import { keysOf, ROLES, ROLE_LABEL, RELAYER_URL, VAULT_URL, ALLOWED_HOSTS, type Role } from "../lib/keys";
+import { keysOf, ROLES, ROLE_LABEL, ALLOWED_HOSTS, type Role } from "../lib/keys";
 import type { RunState, StepResult } from "../lib/run";
-import { Nav } from "./shell";
 
 export type Mode = "verifiable" | "confidential";
 const short = (h?: string, n = 10) => (h ? `${h.slice(0, n)}…${h.slice(-6)}` : "—");
@@ -20,74 +19,8 @@ export function LocalOnlyGuard({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function useHealth() {
-  const [h, setH] = useState({ relayer: false, vault: false });
-  useEffect(() => {
-    const check = async () => {
-      const ping = (u: string) => fetch(`${u}/health`).then((r) => r.ok).catch(() => false);
-      setH({ relayer: await ping(RELAYER_URL), vault: await ping(VAULT_URL) });
-    };
-    check();
-    const t = setInterval(check, 10_000);
-    return () => clearInterval(t);
-  }, []);
-  return h;
-}
-
 /** How signed intents reach the chain: relayer first with fallback to the signer's own account, or always own account. */
 export type Submit = "fallback" | "direct";
-
-export function Header(p: {
-  role: Role; setRole: (r: Role) => void; mode: Mode; setMode: (m: Mode) => void; run: string; onReset: () => void;
-  submit: Submit; setSubmit: (s: Submit) => void;
-  session: { role: Role; address: string } | { role: Role; error: string } | null;
-}) {
-  const h = useHealth();
-  const [addr, setAddr] = useState<{ cosmos: string; evm: string } | null>(null);
-  useEffect(() => {
-    setAddr(null);
-    keysOf(p.role).then((k) => setAddr({ cosmos: k.cosmos, evm: k.evm }));
-  }, [p.role]);
-  return (
-    <header className="top">
-      <div className="brand">
-        <a className="logo" href="/">⚓ HARBR</a>
-        <span className="tag">quantum-safe trade finance</span>
-      </div>
-      <div className="badges">
-        <span className="badge net">Diana testnet · chain {NET.chainId}</span>
-        <span className="badge sim">hUSD · simulated test token</span>
-        <span className={`badge ${h.relayer ? "up" : "down"}`} title="If the relayer is down, actions are sent from the signer's own account (same signed intent, own scoped EVM window)">relayer {h.relayer ? "up" : "down · own-account fallback"}</span>
-        <span className={`badge ${h.vault ? "up" : "down"}`}>vault {h.vault ? "up" : "down"}</span>
-        <span className="badge keys">testnet demo keys</span>
-      </div>
-      <Nav here="/dashboard" />
-      <nav className="roles">
-        {ROLES.map((r) => (
-          <button key={r} className={r === p.role ? "on" : ""} onClick={() => p.setRole(r)}>{ROLE_LABEL[r]}</button>
-        ))}
-      </nav>
-      <div className="sub">
-        <div className="mode">
-          <button className={p.mode === "verifiable" ? "on" : ""} onClick={() => p.setMode("verifiable")}>Verifiable <small>public hashes & confirmations</small></button>
-          <button className={p.mode === "confidential" ? "on" : ""} onClick={() => p.setMode("confidential")}>Confidential <small>sealed documents & offers</small></button>
-        </div>
-        <div className="me">
-          Acting as <b>{ROLE_LABEL[p.role]}</b> <span className="mono">{addr ? `${addr.cosmos.slice(0, 12)}… · ${short(addr.evm, 8)}` : "deriving keys…"}</span>
-          {" "}
-          {!p.session ? <span className="badge">QoreSign: signing in…</span>
-            : "address" in p.session ? <span className="badge up" title="Sign-In-With-QoreChain: secp256k1 + ML-DSA-87, verified by the server against the key registered on chain">✓ QoreSign session</span>
-            : <span className="badge down" title={p.session.error}>QoreSign refused</span>}
-        </div>
-        <div className="mode" title="Who delivers your signed actions. The contracts check the ML-DSA signature, never the sender, so both routes are equally safe.">
-          <button className={p.submit === "fallback" ? "on" : ""} onClick={() => p.setSubmit("fallback")}>Relayer <small>own account if it is down</small></button>
-          <button className={p.submit === "direct" ? "on" : ""} onClick={() => p.setSubmit("direct")}>My account <small>bypass the relayer · pays own gas</small></button>
-        </div>
-        <button className="ghost" onClick={p.onReset}>New run</button>
-      </div>
-    </header>
-  );
-}
 
 // ------------------------------------------------------------------ demo rail
 

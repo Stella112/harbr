@@ -55,7 +55,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <PageShell here="/profile" title="portable credit history" role={role} setRole={setRole} session={session} roles={PARTIES}>
+    <PageShell here="/profile" title="Portable credit history, read live from CreditHistory" role={role} setRole={setRole} session={session} roles={PARTIES}>
       <h2>{ROLE_LABEL[role]} · credit history</h2>
       <p className="muted">Written only by the Lockbox (payments) and the ObligationRegistry (disputes, defaults). Public numbers only; includes labelled <b>demo history</b> (three small invoices paid on testnet).</p>
       {rec?.error && <div className="error-bar">{rec.error}</div>}

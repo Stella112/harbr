@@ -1,58 +1,166 @@
 "use client";
-import type { ReactNode } from "react";
+// The app frame shared by every page after the landing: a left sidebar (pages, the party you are acting as, live system
+// status) and one top bar (page title, your identity, page tools). On narrow screens the sidebar folds into a top block.
+import { useEffect, useState, type ReactNode } from "react";
 import { NET } from "@harbr/chain";
-import { ROLES, ROLE_LABEL, type Role } from "../lib/keys";
+import { keysOf, ROLES, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../lib/keys";
 import type { Session } from "../lib/role";
 
-export const NAV: [string, string][] = [
-  ["/dashboard", "Demo"],
-  ["/pool", "Pool"],
-  ["/program", "Buyer program"],
-  ["/profile", "Profile"],
-  ["/evidence", "Evidence"],
-  ["/try", "Try with your wallet (test)"],
+export const NAV: [string, string, string][] = [
+  ["/dashboard", "Demo", "16 scenarios, step by step"],
+  ["/pool", "Lender pool", "ERC-4626 vault"],
+  ["/program", "Buyer program", "early payment"],
+  ["/profile", "Credit profile", "portable history"],
+  ["/evidence", "Evidence", "every tx, no keys"],
+  ["/try", "Try with your wallet", "your own identity · test"],
 ];
 
+const ROLE_NOTE: Record<Role, string> = {
+  EXPORTER: "sells the cocoa",
+  BUYER: "receives and pays",
+  CARRIER: "ships the goods",
+  FIN_A: "lender",
+  FIN_B: "lender",
+  AUDITOR: "auditor · committee",
+  SUPPLIER_B: "second supplier",
+  BUYER_B: "second allowed buyer",
+  OUTSIDER: "not a party",
+};
+const initials = (r: Role) => ({ FIN_A: "FA", FIN_B: "FB", SUPPLIER_B: "SB", BUYER_B: "BB" } as Record<string, string>)[r] ?? r.slice(0, 2);
+const short = (h: string, n = 8) => `${h.slice(0, n)}…${h.slice(-6)}`;
+
+/** Kept for pages that only need the page links. */
 export function Nav({ here }: { here: string }) {
   return (
-    <nav className="pages">
-      {NAV.map(([href, label]) => (
-        <a key={href} href={href} className={href === here ? "on" : ""}>{label}</a>
+    <nav className="side-nav">
+      {NAV.map(([href, label, note]) => (
+        <a key={href} href={href} className={href === here ? "on" : ""} aria-current={href === here ? "page" : undefined}>
+          <span>{label}</span><small>{note}</small>
+        </a>
       ))}
     </nav>
   );
 }
 
-export function SessionBadge({ session }: { session: Session }) {
-  if (!session) return <span className="badge">QoreSign: signing in…</span>;
-  if ("address" in session)
-    return <span className="badge up" title="Sign-In-With-QoreChain: secp256k1 + ML-DSA-87, verified by the server against the key registered on chain">✓ QoreSign session</span>;
-  return <span className="badge down" title={session.error}>QoreSign refused</span>;
+export function useHealth() {
+  const [h, setH] = useState<{ relayer: boolean | null; vault: boolean | null }>({ relayer: null, vault: null });
+  useEffect(() => {
+    const check = async () => {
+      const ping = (u: string) => fetch(`${u}/health`).then((r) => r.ok).catch(() => false);
+      setH({ relayer: await ping(RELAYER_URL), vault: await ping(VAULT_URL) });
+    };
+    check();
+    const t = setInterval(check, 15_000);
+    return () => clearInterval(t);
+  }, []);
+  return h;
 }
 
-/** Header for the pool / program / profile pages: brand, page nav, role switcher, QoreSign status. */
-export function PageShell(p: { here: string; title: string; role: Role; setRole: (r: Role) => void; session: Session; roles?: readonly Role[]; children: ReactNode }) {
+export function SessionBadge({ session }: { session: Session }) {
+  if (!session) return <span className="sess">signing in…</span>;
+  if ("address" in session)
+    return <span className="sess up" title="Sign-In-With-QoreChain: secp256k1 + ML-DSA-87, verified by the server against the key registered on chain">QoreSign ✓</span>;
+  return <span className="sess down" title={session.error}>QoreSign refused</span>;
+}
+
+const Dot = ({ on }: { on: boolean | null }) => <i className={`dot ${on === null ? "" : on ? "up" : "down"}`} />;
+
+export function AppShell(p: {
+  here: string; title: ReactNode; subtitle?: ReactNode;
+  role?: Role; setRole?: (r: Role) => void; roles?: readonly Role[]; session?: Session;
+  tools?: ReactNode; notice?: ReactNode; footer?: ReactNode; children: ReactNode;
+}) {
+  const h = useHealth();
+  const [addr, setAddr] = useState<{ cosmos: string; evm: string } | null>(null);
+  useEffect(() => {
+    if (!p.role) return;
+    setAddr(null);
+    keysOf(p.role).then((k) => setAddr({ cosmos: k.cosmos, evm: k.evm })).catch(() => setAddr(null));
+  }, [p.role]);
+  const roles = p.setRole ? (p.roles ?? ROLES) : [];
+
   return (
-    <>
-      <header className="top">
-        <div className="brand">
-          <a className="logo" href="/">⚓ HARBR</a>
-          <span className="tag">{p.title}</span>
-        </div>
-        <div className="badges">
-          <span className="badge net">Diana testnet · chain {NET.chainId}</span>
-          <span className="badge sim">hUSD · simulated test token</span>
-          <SessionBadge session={p.session} />
-        </div>
+    <div className="app">
+      <aside className="side">
+        <a className="side-brand" href="/">
+          <span className="logo">⚓ HARBR</span>
+          <small>quantum-safe trade finance</small>
+        </a>
+
+        <div className="side-label">Pages</div>
         <Nav here={p.here} />
-        <nav className="roles">
-          {(p.roles ?? ROLES).map((r) => (
-            <button key={r} className={r === p.role ? "on" : ""} onClick={() => p.setRole(r)}>{ROLE_LABEL[r]}</button>
-          ))}
-        </nav>
-      </header>
-      <main className="page">{p.children}</main>
-      <footer className="foot">HARBR · QoreChain Diana testnet · hUSD is a <b>simulated</b> test token · all parties are <b>fictional</b> · testnet demo keys</footer>
-    </>
+
+        {roles.length > 0 && (
+          <>
+            <div className="side-label">Acting as</div>
+            <div className="side-roles" role="radiogroup" aria-label="Acting as">
+              {roles.map((r) => (
+                <button key={r} role="radio" aria-checked={r === p.role} className={r === p.role ? "on" : ""} onClick={() => p.setRole!(r)}>
+                  <span className="av">{initials(r)}</span>
+                  <span className="rl"><b>{ROLE_LABEL[r]}</b><small>{ROLE_NOTE[r]}</small></span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div className="side-status">
+          <div><span>Network</span><b>Diana · {NET.chainId}</b></div>
+          <div title="If the relayer is down, actions go from the signer's own account (same signed intent)"><span>Relayer</span><b><Dot on={h.relayer} />{h.relayer === null ? "…" : h.relayer ? "up" : "down · own account"}</b></div>
+          <div><span>Vault</span><b><Dot on={h.vault} />{h.vault === null ? "…" : h.vault ? "up" : "down"}</b></div>
+          <div><span>Token</span><b className="sim">hUSD · simulated</b></div>
+          <div><span>Keys</span><b>testnet demo</b></div>
+        </div>
+      </aside>
+
+      <div className="main">
+        <header className="bar">
+          <div className="bar-title">
+            <h1>{p.title}</h1>
+            {p.subtitle && <p>{p.subtitle}</p>}
+          </div>
+          {p.role && (
+            <div className="who-chip">
+              <span className="av">{initials(p.role)}</span>
+              <span className="wc-text">
+                <b>{ROLE_LABEL[p.role]}</b>
+                <span className="mono">{addr ? `${addr.cosmos.slice(0, 10)}… · ${short(addr.evm)}` : "deriving keys…"}</span>
+              </span>
+              {p.session !== undefined && <SessionBadge session={p.session} />}
+            </div>
+          )}
+        </header>
+        {p.tools && <div className="toolbar">{p.tools}</div>}
+        {p.notice}
+        <main className="content">{p.children}</main>
+        <footer className="foot">
+          {p.footer ?? <>HARBR · QoreChain Diana testnet · hUSD is a <b>simulated</b> test token · all parties are <b>fictional</b> · testnet demo keys</>}
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/** The pool / program / profile pages. */
+export function PageShell(p: { here: string; title: string; role: Role; setRole: (r: Role) => void; session: Session; roles?: readonly Role[]; children: ReactNode }) {
+  const name = NAV.find(([h]) => h === p.here)?.[1] ?? "HARBR";
+  return (
+    <AppShell here={p.here} title={name} subtitle={p.title} role={p.role} setRole={p.setRole} roles={p.roles} session={p.session}>
+      {p.children}
+    </AppShell>
+  );
+}
+
+/** A two-option segmented control with a label. */
+export function Segmented<T extends string>(p: { label: string; value: T; options: [T, string, string][]; onChange: (v: T) => void; title?: string }) {
+  return (
+    <div className="seg-wrap" title={p.title}>
+      <span className="seg-label">{p.label}</span>
+      <div className="seg" role="radiogroup" aria-label={p.label}>
+        {p.options.map(([v, label, hint]) => (
+          <button key={v} role="radio" aria-checked={p.value === v} className={p.value === v ? "on" : ""} title={hint} onClick={() => p.onChange(v)}>{label}</button>
+        ))}
+      </div>
+    </div>
   );
 }

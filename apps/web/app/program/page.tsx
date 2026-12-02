@@ -85,8 +85,7 @@ export default function ProgramPage() {
   const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
   return (
-    <PageShell here="/program" title="buyer program · reverse factoring" role={role} setRole={setRole} session={session}>
-      <h2>Buyer-backed early payment</h2>
+    <PageShell here="/program" title="Buyer-backed early payment (reverse factoring)" role={role} setRole={setRole} session={session}>
       <p className="muted">
         A creditworthy buyer and a financier sign a program (rate, limit, tenor); the buyer approves its suppliers' accepted invoices as irrevocable payables in one
         signed transaction; a supplier can then be paid now at the buyer's rate: face − face × rate × days / 365, rounded down to the cent.

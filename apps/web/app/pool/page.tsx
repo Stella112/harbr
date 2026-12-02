@@ -64,8 +64,7 @@ export default function PoolPage() {
   const usd = (v?: bigint) => (v === undefined ? "…" : D.fmtUsd(v));
 
   return (
-    <PageShell here="/pool" title="lender pool · Asset Kit ERC-4626 vault" role={role} setRole={setRole} session={session}>
-      <h2>Lender pool</h2>
+    <PageShell here="/pool" title="Financiers pool hUSD in an Asset Kit ERC-4626 vault" role={role} setRole={setRole} session={session}>
       <p className="muted">
         Financiers deposit hUSD and receive pool shares (QoreChain Asset Kit <code>QoreChainRwaVault</code>, ERC-4626; share holders need a registered ML-DSA key).
         The pool funds draws and early payments for offers and programs that name it, within risk limits set by a 2-of-3 ML-DSA committee. Repayments and fees raise the share price.

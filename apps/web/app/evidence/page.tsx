@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { generateSealKeys } from "@qorechain/qoreseal";
 import { verifyEnvelope, openDoc, isHarbrSealError } from "@harbr/seal";
 import { VAULT_URL } from "../../lib/public";
+import { AppShell } from "../shell";
 
 type Ev = any;
 const short = (h?: string, n = 10) => (h ? `${h.slice(0, n)}…${h.slice(-6)}` : "—");
@@ -41,12 +42,9 @@ export default function Evidence() {
   const tx = (h?: string) => (h ? <a className="mono" href={`${ev.explorerTx}${h}`} target="_blank" rel="noreferrer">{short(h)}</a> : "—");
   const passed = ev.checks.filter((c: any) => c.ok).length;
   return (
-    <>
-      <header className="top">
-        <div className="brand"><a className="logo" href="/">⚓ HARBR</a><span className="tag">public evidence · QoreChain Diana testnet (chain {ev.chainId})</span></div>
-        <div className="badges"><span className="badge sim">hUSD · simulated test token</span><span className="badge">fictional parties</span><span className="badge">IRN = format placeholder</span></div>
-      </header>
-      <main className="evidence">
+    <AppShell here="/evidence" title="Evidence" subtitle={<>Every claim, mapped to a transaction on QoreChain Diana (chain {ev.chainId}). No keys needed: re-check it all with <code>npm run judge</code>.</>}
+      footer={<>HARBR · QoreChain Diana testnet · hUSD is a <b>simulated</b> test token · all parties are <b>fictional</b> · IRN is a <b>format placeholder</b></>}>
+      <div className="evidence">
         <div className="card">
           <h3>Try it: open a sealed full pack as a visitor</h3>
           <p>This pack (invoice + bill of lading) is sealed to the accepted financier only. Your browser generates its own key and tries to open it.</p>
@@ -88,7 +86,7 @@ export default function Evidence() {
             {Object.entries(ev.roles).map(([k, v]: [string, any]) => <tr key={k}><td>{k}</td><td className="mono">{v.qor1}</td><td className="mono">{v.evm}</td><td>{tx(v.bindTx)}</td></tr>)}
           </tbody></table>
         </div>
-      </main>
-    </>
+      </div>
+    </AppShell>
   );
 }

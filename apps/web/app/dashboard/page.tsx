@@ -5,7 +5,8 @@ import { ADDRESSES, NET } from "@harbr/chain";
 import { keysOf, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "../../lib/keys";
 import { useRun, addStep, type RunState, type StepResult } from "../../lib/run";
 import { signIn } from "../../lib/siwq";
-import { Header, LocalOnlyGuard, StepCard, Verifiable, Confidential, type Mode, type Submit } from "../components";
+import { LocalOnlyGuard, StepCard, Verifiable, Confidential, type Mode, type Submit } from "../components";
+import { AppShell, Segmented } from "../shell";
 
 // submit: "fallback" = relayer first, the signer's own account if the relayer is down; "direct" = always own account
 const ctxFor = (run: string, submit: Submit): D.Ctx => ({ keys: (r) => keysOf(r as Role), relayer: RELAYER_URL, vault: VAULT_URL, run, submit });
@@ -265,26 +266,46 @@ export default function Home() {
     },
   ];
 
+  const done = steps.filter((st) => (s.steps[String(st.n)] ?? []).length > 0).length;
   return (
     <LocalOnlyGuard>
-      <Header role={role} setRole={setRole} mode={mode} setMode={setMode} submit={submit} setSubmit={setSubmit} run={s.run} session={session} onReset={() => { if (confirm("Start a new demo run? (new invoice number; the on-chain history of this run stays)")) reset(); }} />
-      {busy && <div className="busy">⏳ {busy} <span>(signing in this browser · {submit === "direct" ? "your own account" : "relayer, or your own account if it is down"} → QoreChain Diana)</span></div>}
-      {error && <div className="error-bar" onClick={() => setError(null)}>⚠ {error}</div>}
-      <main className="layout">
-        <section className="rail">
-          <h2>Cocoa demo · INV-2026-{s.run}</h2>
-          {steps.map((st) => (
-            <StepCard key={st.n} n={st.n} title={st.title} expect={st.expect} hint={"hint" in st ? st.hint : undefined} actions={st.actions} results={s.steps[String(st.n)] ?? []} role={role} />
-          ))}
-        </section>
-        <section className="panel">
-          {mode === "verifiable" ? <Verifiable state={s} tick={tick} /> : <Confidential state={s} role={role} ctx={ctx} />}
-        </section>
-      </main>
-      <footer className="foot">
-        HARBR · QoreChain Diana testnet (chain {NET.chainId}) · registry {ADDRESSES.ObligationRegistry.slice(0, 10)}… ·
-        hUSD is a <b>simulated</b> test token · all parties and documents are <b>fictional</b> · IRN is a <b>format placeholder</b> · testnet demo keys
-      </footer>
+      <AppShell
+        here="/dashboard"
+        title={<>Cocoa demo <span className="run-id">INV-2026-{s.run}</span></>}
+        subtitle={<>A $100,000 cocoa invoice, from sealed documents to repayment. {done}/{steps.length} scenarios run in this session.</>}
+        role={role} setRole={setRole} session={session}
+        tools={<>
+          <Segmented label="View" value={mode} onChange={setMode} options={[
+            ["verifiable", "Verifiable", "Public hashes and confirmations anyone can check on chain"],
+            ["confidential", "Confidential", "Sealed documents and offers, opened in this browser"],
+          ]} />
+          <Segmented label="Send via" value={submit} onChange={setSubmit}
+            title="Who delivers your signed actions. The contracts check the ML-DSA signature, never the sender, so both routes are equally safe."
+            options={[
+              ["fallback", "Relayer", "The HARBR relayer; your own account if it is down"],
+              ["direct", "My account", "Bypass the relayer; the signer's own account pays gas"],
+            ]} />
+          <div className="progress" aria-label={`${done} of ${steps.length} scenarios run`}><i style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+          <button className="ghost" onClick={() => { if (confirm("Start a new demo run? (new invoice number; the on-chain history of this run stays)")) reset(); }}>New run</button>
+        </>}
+        notice={<>
+          {busy && <div className="busy">⏳ {busy} <span>(signing in this browser · {submit === "direct" ? "your own account" : "relayer, or your own account if it is down"} → QoreChain Diana)</span></div>}
+          {error && <div className="error-bar" onClick={() => setError(null)}>⚠ {error}</div>}
+        </>}
+        footer={<>HARBR · QoreChain Diana testnet (chain {NET.chainId}) · registry <span className="mono">{ADDRESSES.ObligationRegistry.slice(0, 10)}…</span> · hUSD is a <b>simulated</b> test token · all parties and documents are <b>fictional</b> · IRN is a <b>format placeholder</b> · testnet demo keys</>}
+      >
+        <div className="layout">
+          <section className="rail">
+            <div className="sec-head"><h2>Scenarios</h2><span className="muted small">Switch to the party named on a button to run it.</span></div>
+            {steps.map((st) => (
+              <StepCard key={st.n} n={st.n} title={st.title} expect={st.expect} hint={"hint" in st ? st.hint : undefined} actions={st.actions} results={s.steps[String(st.n)] ?? []} role={role} />
+            ))}
+          </section>
+          <section className="panel">
+            {mode === "verifiable" ? <Verifiable state={s} tick={tick} /> : <Confidential state={s} role={role} ctx={ctx} />}
+          </section>
+        </div>
+      </AppShell>
     </LocalOnlyGuard>
   );
 }
