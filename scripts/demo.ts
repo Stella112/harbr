@@ -34,7 +34,7 @@ const ctx: D.Ctx = {
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 const part1 = !only || only === "1-8";
 const part2 = !only || only === "9-13";
-const rec: Record<string, unknown> = { run: ctx.run, startedAt: new Date().toISOString(), version: "v2" };
+const rec: Record<string, unknown> = { run: ctx.run, startedAt: new Date().toISOString(), version: "v4" };
 const checks: [string, boolean, string][] = [];
 const check = (name: string, ok: boolean, detail = "") => {
   checks.push([name, ok, detail]);
@@ -218,11 +218,12 @@ try {
     const grew = s12.afterRepay.totalAssets - s12.afterDeposits.totalAssets;
     check("12a A deposits $100,000 and B $50,000 into the Asset Kit ERC-4626 pool (shares 2:1)", s12.depA.txs.every((t) => t.status === "success") && s12.depB.txs.every((t) => t.status === "success"), hashes([...s12.depA.txs, ...s12.depB.txs]));
     check("12b the pool funds SUPPLIER_B's $50,000 draw (pool offer signed by the pool manager)", ok(s12.draw) && s12.afterDraw.lent === 50_000n * USD, tx(s12.draw));
-    check("12c repayment with the $1,000 fee: pool +$1,000 (holds $151,000 from $150,000)", grew === 1_000n * USD && s12.pay.toFinancier === 51_000n * USD, `${hashes(s12.pay.tx.txs)} totalAssets ${$(s12.afterRepay.totalAssets)}`);
-    const exact = s12.redeemable.A === 100_666_660_000n && s12.redeemable.B === 50_333_330_000n;
+    // v4: 10% of the $1,000 fee goes to the first-loss reserve, so lenders' assets grow by $900
+    check("12c repayment with the $1,000 fee: $100 to the first-loss reserve, lenders +$900 (pool assets $150,900)", grew === 900n * USD && s12.pay.toFinancier === 51_000n * USD, `${hashes(s12.pay.tx.txs)} totalAssets ${$(s12.afterRepay.totalAssets)}`);
+    const exact = s12.redeemable.A === 100_599_990_000n && s12.redeemable.B === 50_299_990_000n;
     const near = (v: bigint, w: bigint) => (v > w ? v - w : w - v) <= 10_000n; // a previous run's ≤1-cent dust
-    check(`12d A redeems $100,666.66 and B $50,333.33 (rounded down; dust stays)${s12.freshPool ? "" : " — pool not fresh: ±1 cent from earlier dust"}`,
-      (s12.freshPool ? exact : near(s12.redeemable.A, 100_666_660_000n) && near(s12.redeemable.B, 50_333_330_000n)) && s12.redeemA.txs.every((t) => t.status === "success") && s12.redeemB.txs.every((t) => t.status === "success"),
+    check(`12d A redeems $100,599.99 and B $50,299.99 (rounded down; dust stays; v4 reserve keeps $100)${s12.freshPool ? "" : " — pool not fresh: ±1 cent from earlier dust"}`,
+      (s12.freshPool ? exact : near(s12.redeemable.A, 100_599_990_000n) && near(s12.redeemable.B, 50_299_990_000n)) && s12.redeemA.txs.every((t) => t.status === "success") && s12.redeemB.txs.every((t) => t.status === "success"),
       `A ${$(s12.redeemable.A)} · B ${$(s12.redeemable.B)} · ${hashes([...s12.redeemA.txs, ...s12.redeemB.txs])}`);
 
     // 13 ─ exposure limit
@@ -287,6 +288,41 @@ try {
       `token ${p.token} · agent ${p.agent}`);
     check("18b forged second signature → on-chain revert BadSignature", p.forged.status === "reverted" && p.forged.decodedError === "BadSignature()", `${p.forged.txHash}`);
     check("18c transfer to the OUTSIDER (no ML-DSA key, no identity) refused on chain by compliance", p.refused.status === "reverted" && p.balances.OUTSIDER === 0n, `${p.refused.txHash}`);
+  }
+  // 19-22 ─ v4 limitation fixes
+  if (!only || only === "19-22") {
+    const s19 = await D.scenario19(ctx);
+    rec.scenario19 = s19;
+    check("19a same invoice number split into $60,000 + $40,000: first part registers; second → on-chain revert DuplicateInvoiceKey",
+      ok(s19.part1.tx) && s19.part2.tx.status === "reverted" && !!s19.part2.tx.decodedError?.startsWith("DuplicateInvoiceKey("), `${tx(s19.part1.tx)} · ${tx(s19.part2.tx)}`);
+    check("19b a new invoice number reusing an e-invoice reference (IRN) → on-chain revert DuplicateIrn",
+      ok(s19.irn1.tx) && s19.irn2.tx.status === "reverted" && !!s19.irn2.tx.decodedError?.startsWith("DuplicateIrn("), `${tx(s19.irn1.tx)} · ${tx(s19.irn2.tx)}`);
+    check("19c public checkDuplicate (any lender, or the MCP check_duplicate tool) finds the split part and the IRN",
+      String(s19.check.byInvoiceKey) === s19.part1.id && String(s19.check.byIrn) === s19.irn1.id && s19.check.byFingerprint === 0n,
+      `invoiceKey → #${s19.check.byInvoiceKey} · IRN → #${s19.check.byIrn}`);
+
+    const exp20 = await D.tier1Inputs((await ctx.keys("EXPORTER")).evm);
+    const sb20 = await D.tier1Inputs((await ctx.keys("SUPPLIER_B")).evm);
+    rec.scenario20 = { EXPORTER: exp20, SUPPLIER_B: sb20 };
+    if (!only) {
+      check("20a exporter: on-time payments from 2 distinct allowed buyers (BUYER, BUYER_B) → Tier 1", exp20.distinctCounterparties >= 2 && exp20.tier === 1, JSON.stringify(exp20));
+      check("20b SUPPLIER_B: ≥3 on-time payments, all from ONE buyer → still Tier 0 (wash-trading guard)",
+        sb20.qualifyingOnTime >= 3 && sb20.distinctCounterparties === 1 && sb20.tier === 0, JSON.stringify(sb20));
+    }
+
+    const s22 = await D.scenario21and22(ctx, (m) => console.log(`      … ${m}`));
+    rec.scenario22 = s22;
+    const carrierRefusal = `ExposureLimit(0x${Buffer.from("carrierNotAllowed").toString("hex").padEnd(64, "0")}, 10000000000, 0)`;
+    check("21a committee (AUDITOR + FIN_B, 2 of 3 ML-DSA) removes the carrier → pool-backed $10,000 draw → on-chain revert ExposureLimit(carrierNotAllowed)",
+      ok(s22.removed) && s22.refused.status === "reverted" && s22.refused.decodedError === carrierRefusal, `${tx(s22.removed)} · ${tx(s22.refused)}`);
+    check("21b committee restores the carrier → the same draw succeeds", ok(s22.restored) && ok(s22.drawn), `${tx(s22.restored)} · ${tx(s22.drawn)}`);
+    const lost = s22.beforeDefault.totalAssets - s22.afterDefault.totalAssets;
+    check("22a nobody pays: after due + grace (600 s) anyone marks it Overdue, after defaultAfter (600 s) Defaulted",
+      s22.overdue.txs.every((t) => t.status === "success") && s22.defaulted.txs.every((t) => t.status === "success") && s22.exporterRecord.defaulted >= 1,
+      `${hashes(s22.overdue.txs)} · ${hashes(s22.defaulted.txs)}`);
+    check(`22b write-off of the $10,000 principal: the first-loss reserve (${$(s22.beforeDefault.reserve)}) absorbs it first; lenders lose ${$(lost)}`,
+      s22.writeOff.txs.every((t) => t.status === "success") && s22.beforeDefault.reserve > 0n && s22.afterDefault.reserve === 0n && lost === 10_000n * USD - s22.beforeDefault.reserve,
+      hashes(s22.writeOff.txs));
   }
 } catch (e) {
   check("run completed without an exception", false, `${(e as Error).stack ?? String(e)}${(e as any)?.cause ? ` · cause: ${(e as any).cause?.code ?? ""} ${(e as any).cause?.message ?? ""}` : ""}`);

@@ -15,7 +15,7 @@ import {
 const enc = (o: unknown) => new TextEncoder().encode(JSON.stringify(o, null, 2));
 const read = <T>(contract: keyof typeof ADDRESSES, functionName: string, args: unknown[] = []) =>
   publicClient.readContract({ address: ADDRESSES[contract], abi: ABIS[contract], functionName, args } as never) as Promise<T>;
-const nowChain = async () => (await publicClient.getBlock()).timestamp;
+export const nowChain = async () => (await publicClient.getBlock()).timestamp;
 
 export const DEMO2 = {
   sbInvoice: 100_000n * USD,
@@ -139,9 +139,10 @@ const isoDay = (unix: bigint) => new Date(Number(unix) * 1000).toISOString().sli
 /** Seal a supplier's invoice to the buyer, register it (with dueDate), optionally ship (carrier) and accept (buyer). */
 export async function newObligation(
   ctx: Ctx,
-  a: { who: Role; n: number; amount: bigint; dueInDays: number; ship?: boolean; accept?: boolean; tag: string; buyer?: Role },
+  a: { who: Role; n: number; amount: bigint; dueInDays: number; ship?: boolean; accept?: boolean; tag: string; buyer?: Role; dueInSeconds?: number },
 ) {
-  const due = (await nowChain()) + BigInt(a.dueInDays) * 86_400n + 3_600n;
+  // v4: dueInSeconds lets the default scenario reach dueDate + grace + defaultAfter within minutes
+  const due = (await nowChain()) + (a.dueInSeconds !== undefined ? BigInt(a.dueInSeconds) : BigInt(a.dueInDays) * 86_400n + 3_600n);
   let identity: InvoiceIdentity;
   let doc: DocMeta;
   if (a.who === "SUPPLIER_B") {
