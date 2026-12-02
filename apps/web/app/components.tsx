@@ -221,8 +221,15 @@ function DocTable({ state }: { state: RunState }) {
 
 // ------------------------------------------------------------------ Confidential mode
 
-export function Confidential({ state, role, ctx }: { state: RunState; role: Role; ctx: D.Ctx }) {
+export function Confidential({ state, role, ctx, plain }: { state: RunState; role: Role; ctx: D.Ctx; plain?: boolean }) {
   const docs = docsOf(state);
+  if (plain)
+    return (
+      <div>
+        {!docs.length && <div className="card muted">Nothing has been sealed in this run yet.</div>}
+        {docs.map(({ name, doc }) => <DocCard key={doc.id + role} name={name} doc={doc} role={role} ctx={ctx} />)}
+      </div>
+    );
   return (
     <div>
       <h2>Confidential · sealed documents and offers</h2>

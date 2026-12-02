@@ -7,14 +7,12 @@ import { keysOf, ROLES, ROLE_LABEL, RELAYER_URL, VAULT_URL, type Role } from "..
 import type { Session } from "../lib/role";
 import { ThemeToggle } from "./theme";
 
-export const NAV: [string, string, string][] = [
-  ["/dashboard", "Demo", "16 scenarios, step by step"],
-  ["/pool", "Lender pool", "ERC-4626 vault"],
-  ["/program", "Buyer program", "early payment"],
-  ["/profile", "Credit profile", "portable history"],
-  ["/evidence", "Evidence", "every tx, no keys"],
-  ["/try", "Try with your wallet", "your own identity · test"],
+export const NAV_GROUPS: [string, [string, string][]][] = [
+  ["Start here", [["/dashboard", "Story"], ["/desk", "My desk"]]],
+  ["Explore", [["/pool", "Lender pool"], ["/program", "Buyer program"], ["/profile", "Credit profile"], ["/scenarios", "All 16 scenarios"]]],
+  ["Check", [["/evidence", "Evidence"], ["/try", "Try with your wallet"]]],
 ];
+export const NAV: [string, string][] = NAV_GROUPS.flatMap(([, items]) => items);
 
 const ROLE_NOTE: Record<Role, string> = {
   EXPORTER: "sells the cocoa",
@@ -34,10 +32,13 @@ const short = (h: string, n = 8) => `${h.slice(0, n)}…${h.slice(-6)}`;
 export function Nav({ here }: { here: string }) {
   return (
     <nav className="side-nav">
-      {NAV.map(([href, label, note]) => (
-        <a key={href} href={href} className={href === here ? "on" : ""} aria-current={href === here ? "page" : undefined}>
-          <span>{label}</span><small>{note}</small>
-        </a>
+      {NAV_GROUPS.map(([group, items]) => (
+        <div key={group} className="side-group">
+          <div className="side-label">{group}</div>
+          {items.map(([href, label]) => (
+            <a key={href} href={href} className={href === here ? "on" : ""} aria-current={href === here ? "page" : undefined}><span>{label}</span></a>
+          ))}
+        </div>
       ))}
     </nav>
   );
@@ -95,7 +96,6 @@ export function AppShell(p: {
           <ThemeToggle />
         </div>
 
-        <div className="side-label">Pages</div>
         <Nav here={p.here} />
 
         {roles.length > 0 && (

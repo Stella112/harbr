@@ -22,7 +22,7 @@ const load = <T,>(k: string): T | null => { try { const v = localStorage.getItem
 const save = (k: string, v: unknown) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
 export default function TryPage() {
-  const [providers, setProviders] = useState<{ name: string; provider: Eip1193Provider }[]>([]);
+  const [providers, setProviders] = useState<{ name: string; provider: Eip1193Provider; qorex: boolean }[]>([]);
   const [me, setMe] = useState<Ident | null>(null);
   const [bal, setBal] = useState<bigint>(0n);
   const [st, setSt] = useState<D.SelfStatus | null>(null);
@@ -114,7 +114,7 @@ export default function TryPage() {
       footer={<>HARBR · QoreChain Diana testnet · <b>test identity</b> · buyer, carrier and financier are <b>fictional</b> demo parties · hUSD is a <b>simulated</b> test token</>}>
       <div className="narrow">
         <p className="muted">
-          The <a href="/dashboard">Demo</a> page lets you act as any fictional party. Here you are the <b>exporter</b>, with your own keys.
+          The <a href="/dashboard">Story</a> and <a href="/desk">My desk</a> pages let you act as any fictional party. Here you are the <b>exporter</b>, with your own keys.
           Your wallet signs one message; this browser turns that signature into your own ML-DSA-87 and ML-KEM-1024 keys, registers them on
           QoreChain, and uses them to sign every step. <b>Why not the wallet key itself?</b> Browser wallets sign with classical secp256k1 only,
           while HARBR checks ML-DSA-87 signatures on chain, and QoreChain lets an account send EVM transactions only after it registers a
@@ -126,12 +126,26 @@ export default function TryPage() {
           <h3>1 · Your identity</h3>
           {!me ? (
             <>
+              {(() => {
+                const qx = providers.find((p) => p.qorex);
+                return (
+                  <div className={`qorex-row${qx ? " found" : ""}`}>
+                    <span className="qx-logo" aria-hidden="true">Q</span>
+                    <div>
+                      <b>QoreX wallet</b>
+                      <small>{qx ? "Found in this browser. Recommended: it is QoreChain's own wallet." : "Not found in this browser. Open this page inside the QoreX app's dApp browser, or add the QoreX extension to this browser, then press \u201cLook again\u201d."}</small>
+                    </div>
+                    {qx
+                      ? <button className="primary" disabled={!!busy} onClick={() => connect(qx.provider)}>{busy === "connect" ? "Waiting for QoreX\u2026" : "Connect QoreX"}</button>
+                      : <button disabled={!!busy} onClick={findWallets}>Look again</button>}
+                  </div>
+                );
+              })()}
               <div className="actions">
-                {providers.map((p) => (
+                {providers.filter((p) => !p.qorex).map((p) => (
                   <button key={p.name} className="primary" disabled={!!busy} onClick={() => connect(p.provider)}>{busy === "connect" ? "Waiting for your wallet…" : `Connect ${p.name}`}</button>
                 ))}
-                <button disabled={!!busy} onClick={randomId}>{providers.length ? "Or: generate a test identity" : "Generate a test identity (no wallet found)"}</button>
-                {!providers.length && <button disabled={!!busy} onClick={findWallets}>Look for a wallet again</button>}
+                <button disabled={!!busy} onClick={randomId}>{providers.length ? "Or: generate a test identity" : "No wallet? Generate a test identity"}</button>
               </div>
               <p className="muted small">The wallet only signs a message: no transaction, no funds move, nothing is sent to a server. A generated identity is kept in this browser only.</p>
             </>
