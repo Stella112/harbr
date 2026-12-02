@@ -5,7 +5,7 @@
 // Testnet demo keys only; the RELAYER operator key is never served. CLAUDE.md rule 6.
 import { NextResponse } from "next/server";
 
-const ROLES = ["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "OUTSIDER", "SUPPLIER_B"] as const;
+const ROLES = ["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "OUTSIDER", "SUPPLIER_B", "BUYER_B"] as const;
 export const dynamic = "force-dynamic";
 
 export function GET() {

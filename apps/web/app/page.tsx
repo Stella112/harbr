@@ -184,7 +184,7 @@ export default function Home() {
     },
     {
       n: 10, title: "Portable credit history: Tier 1", expect: "Accepted limit becomes $85k",
-      hint: "Tier 1 = ≥3 on-time payments, no defaults → +5% on the Accepted rate, capped at 85%. Demo history (3 small paid invoices) is labelled as such.",
+      hint: "Tier 1 = ≥3 on-time payments from ≥2 committee-allowed buyers, no defaults → +5% on the Accepted rate, capped at 85%. Demo history (3 small paid invoices) is labelled as such.",
       actions: [
         { who: "EXPORTER" as Role, label: "Seed demo history (3 paid)", enabled: can("EXPORTER") && !v2.s10, run: () => act("10", "Demo history: 3 small invoices paid on time", "EXPORTER", async () => {
           const r = await D.seedHistory(ctx, "EXPORTER", 3);

@@ -4,7 +4,7 @@
 // they are never in the static bundle or in git. CLAUDE.md rule 6.
 import { roleKeys, type RoleKeys } from "@harbr/pq";
 
-export const ROLES = ["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "SUPPLIER_B", "OUTSIDER"] as const;
+export const ROLES = ["EXPORTER", "BUYER", "CARRIER", "FIN_A", "FIN_B", "AUDITOR", "SUPPLIER_B", "BUYER_B", "OUTSIDER"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -15,6 +15,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   FIN_B: "Financier B",
   AUDITOR: "Auditor",
   SUPPLIER_B: "Supplier B (NG)",
+  BUYER_B: "Buyer B (DE, fictional)",
   OUTSIDER: "Outsider",
 };
 
