@@ -26,13 +26,6 @@ export function Landing() {
   const [play, setPlay] = useState(0);
   return (
     <div className="lp">
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"
-      />
-
       <section className="lp-frame lp-hero" key={play}>
         <a className="lp-brand" href="/">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.2" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M10 6.4V17M5.5 9.5h9M3.5 12.5c.8 3 3.4 4.7 6.5 4.7s5.7-1.7 6.5-4.7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
