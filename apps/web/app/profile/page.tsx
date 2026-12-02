@@ -61,7 +61,7 @@ export default function ProfilePage() {
       {rec?.error && <div className="error-bar">{rec.error}</div>}
       <div className="card">
         <h3>Record</h3>
-        {!rec ? "…" : (
+        {!rec ? "…" : rec.error ? "Could not load the record (see above)." : (
           <>
             <div className="meters">
               <div><span>Tier</span><b>{rec.tier === 1 ? "Tier 1 · +5% advance (≤85%)" : "Tier 0"}</b></div>

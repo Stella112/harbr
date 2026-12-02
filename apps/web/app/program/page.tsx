@@ -90,7 +90,7 @@ export default function ProgramPage() {
         <b> Each supplier sees only its own deals here; amounts and addresses on chain are public.</b>
       </p>
       {data?.error && <div className="error-bar">{data.error}</div>}
-      {!data ? <div className="card muted">Loading programs from QoreChain…</div> : data.programs.length === 0 ? <div className="card muted">No program yet: run scenario 11 on the Demo page.</div> : data.programs.map((p: any) => {
+      {!data ? <div className="card muted">Loading programs from QoreChain…</div> : !data.programs ? null : data.programs.length === 0 ? <div className="card muted">No program yet: run scenario 11 on the Demo page.</div> : data.programs.map((p: any) => {
         const party = same(p.buyer, data.me) || same(p.financier, data.me) || role === "AUDITOR";
         const rows = p.payables.filter((x: any) => party || (isSupplier && same(x.exporter, data.me)));
         return (
