@@ -2,10 +2,14 @@
 pragma solidity ^0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {QoreChainRwaVault} from "./vendor/asset-kit/vaults/QoreChainRwaVault.sol";
 import {IHolderEligibility} from "./vendor/asset-kit/interfaces/IHolderEligibility.sol";
+import {PQAuth} from "./PQAuth.sol";
+import {PQLock} from "./lib/PQLock.sol";
+import {IERC20Min} from "./lib/SafeToken.sol";
 
 interface IRegistryMilestone {
     function milestoneOf(uint256 id) external view returns (uint8);
@@ -30,7 +34,10 @@ interface IRegistryMilestone {
 ///         - First-loss reserve: reserveBps of every repayment's income (fees) is set aside. A defaulted obligation's
 ///           unpaid principal is written off against the reserve first; only the rest reduces the share price.
 ///           The reserve is not lendable and not withdrawable: totalAssets = idle (excluding the reserve) + lent.
-contract HarbrPoolVault is QoreChainRwaVault {
+///         v5 (Q-Day drill W1, docs/QDAY_DRILL.md): lenders deposit and redeem with ML-DSA-87 (depositPQ, redeemPQ;
+///         relayed, no lender EVM window). Classical withdraw/redeem and share transfer/approve are refused for an
+///         EOA with a registered post-quantum key (PQLock.UsePQRoute), so a stolen classical key cannot move shares.
+contract HarbrPoolVault is QoreChainRwaVault, PQAuth {
     using SafeERC20 for IERC20;
 
     uint256 public constant CENT = 1e4;
@@ -42,6 +49,10 @@ contract HarbrPoolVault is QoreChainRwaVault {
     bytes32 public constant KIND_BUYER_NOT_ALLOWED = "buyerNotAllowed";
     bytes32 public constant KIND_CARRIER_NOT_ALLOWED = "carrierNotAllowed";
     uint16 public constant MAX_RESERVE_BPS = 5000;
+    /// @notice v5: the purpose a lender signs for depositPQ (HarbrTestUSD.receiveWithPQAuth).
+    bytes32 public constant DEPOSIT_PURPOSE = keccak256("harbr.pool.deposit");
+    // Must equal packages/pq INTENT_TYPES.PoolRedeem (locked by test/IntentTypehashes.t.sol).
+    bytes32 public constant POOL_REDEEM_TYPEHASH = keccak256("PoolRedeem(address owner,uint256 shares,uint256 nonce,uint64 deadline)");
 
     struct Limits {
         uint256 maxPerExporter;
@@ -153,13 +164,53 @@ contract HarbrPoolVault is QoreChainRwaVault {
         return previewRedeem(s) <= idle() ? s : _convertToShares(idle(), Math.Rounding.Floor);
     }
 
+    // ---------------------------------------------------------------- v5: ML-DSA routes for lenders
+
+    /// @notice Deposit `assets` for `from` with an ML-DSA-authorised pull; shares are minted to `from`.
+    function depositPQ(address from, uint256 assets, uint256 nonce, uint64 deadline, bytes calldata sig) external returns (uint256 shares) {
+        uint256 maxAssets = maxDeposit(from);
+        if (assets > maxAssets) revert ERC4626ExceededMaxDeposit(from, assets, maxAssets);
+        shares = previewDeposit(assets); // before the pull, as ERC4626.deposit does
+        IERC20Min(asset()).receiveWithPQAuth(from, assets, DEPOSIT_PURPOSE, nonce, deadline, sig);
+        _mint(from, shares);
+        emit Deposit(from, from, assets, shares);
+    }
+
+    /// @notice Redeem `shares` of `owner`, authorised by `owner`'s ML-DSA signature; assets always go to `owner`.
+    function redeemPQ(address owner, uint256 shares, uint256 nonce, uint64 deadline, bytes calldata sig) external returns (uint256 assets) {
+        _authorize(owner, POOL_REDEEM_TYPEHASH, keccak256(abi.encode(owner, shares, nonce, deadline)), nonce, deadline, sig);
+        // same order as the classical redeem: the liquidity rule first, then ERC-4626's own max check
+        assets = previewRedeem(shares);
+        uint256 i = idle();
+        if (assets > i) revert InsufficientLiquidity(i, assets);
+        uint256 maxShares = maxRedeem(owner);
+        if (shares > maxShares) revert ERC4626ExceededMaxRedeem(owner, shares, maxShares);
+        _withdraw(owner, owner, owner, assets, shares);
+    }
+
+    // ---------------------------------------------------------------- classical routes (refused for keyed EOAs)
+
+    function transfer(address to, uint256 value) public override(ERC20, IERC20) returns (bool) {
+        PQLock.requireClassicalAllowed(msg.sender);
+        return super.transfer(to, value);
+    }
+
+    function approve(address spender, uint256 value) public override(ERC20, IERC20) returns (bool) {
+        PQLock.requireClassicalAllowed(msg.sender);
+        return super.approve(spender, value);
+    }
+
     function withdraw(uint256 assets, address receiver, address owner) public override returns (uint256) {
+        PQLock.requireClassicalAllowed(msg.sender);
+        PQLock.requireClassicalAllowed(owner);
         uint256 i = idle();
         if (assets > i) revert InsufficientLiquidity(i, assets);
         return super.withdraw(assets, receiver, owner);
     }
 
     function redeem(uint256 shares, address receiver, address owner) public override returns (uint256) {
+        PQLock.requireClassicalAllowed(msg.sender);
+        PQLock.requireClassicalAllowed(owner);
         uint256 assets = previewRedeem(shares);
         uint256 i = idle();
         if (assets > i) revert InsufficientLiquidity(i, assets);

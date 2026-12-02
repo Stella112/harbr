@@ -274,12 +274,20 @@ abstract contract HarbrTestBase is Test {
         ob.acceptOffer(id, offerId, th, rate, fee, maxAmount, salt, n, dl, s);
     }
 
+    /// @dev v5: `from`'s mock ML-DSA signature for HarbrTestUSD.receiveWithPQAuth to receiver `to` for `purpose`.
+    function receiveSig(address from, address to, uint256 value, bytes32 purpose) internal view returns (uint256 n, uint64 dl, bytes memory s) {
+        n = usd.nonces(from);
+        dl = deadline();
+        bytes32 sh = keccak256(abi.encode(from, to, value, purpose, n, dl));
+        s = sign(from, usd.intentDigest(usd.RECEIVE_TYPEHASH(), sh));
+    }
+
+    /// @dev v5: funding is an ML-DSA-authorised pull relayed by anyone (no classical approve from a keyed account).
     function fundAs(address fin, uint256 amount) internal {
         usd.mint(fin, amount);
-        vm.startPrank(fin);
-        usd.approve(address(cc), amount); // exact amount only
-        cc.fund(amount);
-        vm.stopPrank();
+        (uint256 n, uint64 dl, bytes memory s) = receiveSig(fin, address(cc), amount, cc.FUND_PURPOSE());
+        vm.prank(relayer);
+        cc.fundPQ(fin, amount, n, dl, s);
     }
 
     function drawSigned(address signer, uint256 amount) internal {
@@ -298,11 +306,10 @@ abstract contract HarbrTestBase is Test {
 
     function payAs(address payer, uint256 id, uint256 amount) internal {
         usd.mint(payer, amount);
-        vm.startPrank(payer);
-        usd.approve(address(lb), amount); // exact amount only
+        (uint256 n, uint64 dl, bytes memory s) = receiveSig(payer, address(lb), amount, lb.payPurpose(id));
         _arm();
-        lb.pay(id, amount);
-        vm.stopPrank();
+        vm.prank(relayer);
+        lb.payPQ(id, payer, amount, n, dl, s);
     }
 
     /// @dev Bound parties, $100k obligation shipped and accepted, financier A's 80% / 2% offer accepted, A funded 80.
@@ -319,18 +326,26 @@ abstract contract HarbrTestBase is Test {
 
     function depositAs(address who, uint256 amount) internal {
         usd.mint(who, amount);
-        vm.startPrank(who);
-        usd.approve(address(pool), amount);
-        pool.deposit(amount, who);
-        vm.stopPrank();
+        (uint256 n, uint64 dl, bytes memory s) = receiveSig(who, address(pool), amount, pool.DEPOSIT_PURPOSE());
+        vm.prank(relayer);
+        pool.depositPQ(who, amount, n, dl, s);
+    }
+
+    /// @dev v5: redeem with the owner's ML-DSA signature (assets always go to the owner).
+    function redeemAs(address owner, uint256 shares) internal returns (uint256) {
+        uint256 n = pool.nonces(owner);
+        uint64 dl = deadline();
+        bytes memory s = sign(owner, pool.intentDigest(pool.POOL_REDEEM_TYPEHASH(), keccak256(abi.encode(owner, shares, n, dl))));
+        _arm();
+        vm.prank(relayer);
+        return pool.redeemPQ(owner, shares, n, dl, s);
     }
 
     function fundProgramAs(address fin, uint256 amount) internal {
         usd.mint(fin, amount);
-        vm.startPrank(fin);
-        usd.approve(address(prog), amount);
-        prog.fund(amount);
-        vm.stopPrank();
+        (uint256 n, uint64 dl, bytes memory s) = receiveSig(fin, address(prog), amount, prog.FUND_PURPOSE());
+        vm.prank(relayer);
+        prog.fundPQ(fin, amount, n, dl, s);
     }
 
     /// @dev Register (due in `dueIn`), ship and accept an obligation for `exp`.

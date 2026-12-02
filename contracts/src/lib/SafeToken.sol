@@ -6,6 +6,9 @@ interface IERC20Min {
     function transfer(address to, uint256 amount) external returns (bool);
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
     function balanceOf(address who) external view returns (uint256);
+    /// @notice v5 HarbrTestUSD: pull `value` from `from` to the caller with `from`'s ML-DSA-87 signature.
+    function receiveWithPQAuth(address from, uint256 value, bytes32 purpose, uint256 nonce, uint64 deadline, bytes calldata sig)
+        external;
 }
 
 /// @notice Transfers that revert unless the token call succeeds and returns true or nothing.

@@ -68,6 +68,9 @@ contract BuyerProgram is PQAuth {
         uint64 deadline;
     }
 
+    /// @notice v5: the purpose a financier signs for fundPQ (HarbrTestUSD.receiveWithPQAuth).
+    bytes32 public constant FUND_PURPOSE = keccak256("harbr.program.fund");
+
     IERC20Min public immutable token;
     ObligationRegistry public immutable registry;
     address public immutable pool;
@@ -123,6 +126,14 @@ contract BuyerProgram is PQAuth {
         token.safeTransferFrom(msg.sender, address(this), amount);
         liquidity[msg.sender] += amount;
         emit Funded(msg.sender, amount, liquidity[msg.sender]);
+    }
+
+    /// @notice v5: fund with an ML-DSA-authorised pull (no holder EVM window).
+    function fundPQ(address from, uint256 amount, uint256 nonce, uint64 deadline, bytes calldata sig) external {
+        if (amount == 0) revert InvalidAmount();
+        token.receiveWithPQAuth(from, amount, FUND_PURPOSE, nonce, deadline, sig);
+        liquidity[from] += amount;
+        emit Funded(from, amount, liquidity[from]);
     }
 
     function withdraw(uint256 amount) external {

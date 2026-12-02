@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 import {HarbrTestUSD} from "../src/HarbrTestUSD.sol";
+import {MockPQCKeyStatus} from "./utils/Mocks.sol";
 
 contract HarbrTestUSDTest is Test {
     HarbrTestUSD t;
@@ -11,6 +12,8 @@ contract HarbrTestUSDTest is Test {
 
     function setUp() public {
         t = new HarbrTestUSD();
+        // v5: transfer/approve read the key registry; a and b have no post-quantum key (the classical route is open)
+        vm.etch(address(0x0a02), address(new MockPQCKeyStatus()).code);
     }
 
     function test_labelled_and_6_decimals() public view {

@@ -187,12 +187,8 @@ contract V4FixesTest is HarbrTestBase {
         assertEq(pool.previewRedeem(pool.balanceOf(finA)), 100_599_990_000, "A $100,599.99 (rounded down to the cent)");
         assertEq(pool.previewRedeem(pool.balanceOf(finB)), 50_299_990_000, "B $50,299.99");
         // lenders can't withdraw the reserve
-        uint256 shares = pool.balanceOf(finA);
-        vm.prank(finA);
-        pool.redeem(shares, finA, finA);
-        shares = pool.balanceOf(finB);
-        vm.prank(finB);
-        pool.redeem(shares, finB, finB);
+        redeemAs(finA, pool.balanceOf(finA));
+        redeemAs(finB, pool.balanceOf(finB));
         assertGe(usd.balanceOf(address(pool)), pool.reserve(), "reserve stays in the vault");
     }
 

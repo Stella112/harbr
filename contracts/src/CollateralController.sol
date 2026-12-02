@@ -30,6 +30,9 @@ contract CollateralController is PQAuth {
     bytes32 public constant DRAW_TYPEHASH =
         keccak256("Draw(address exporter,uint256 amount,address to,uint256 nonce,uint64 deadline)");
 
+    /// @notice v5: the purpose a financier signs for fundPQ (HarbrTestUSD.receiveWithPQAuth).
+    bytes32 public constant FUND_PURPOSE = keccak256("harbr.fund");
+
     IERC20Min public immutable token;
     ObligationRegistry public immutable registry;
     OfferBook public immutable offerBook;
@@ -96,6 +99,16 @@ contract CollateralController is PQAuth {
         emit Funded(msg.sender, amount, liquidity[msg.sender]);
     }
 
+    /// @notice v5: fund with an ML-DSA-authorised pull (no holder EVM window, so a stolen classical key has none to race).
+    ///         The signature is checked by the token against `from`'s registered key, for this contract and this purpose.
+    function fundPQ(address from, uint256 amount, uint256 nonce, uint64 deadline, bytes calldata sig) external {
+        if (amount == 0) revert InvalidAmount();
+        token.receiveWithPQAuth(from, amount, FUND_PURPOSE, nonce, deadline, sig);
+        liquidity[from] += amount;
+        emit Funded(from, amount, liquidity[from]);
+    }
+
+    /// @notice Withdraw pays msg.sender only, so a racing classical key cannot redirect it.
     function withdraw(uint256 amount) external {
         uint256 l = liquidity[msg.sender];
         if (amount == 0 || amount > l) revert InvalidAmount();

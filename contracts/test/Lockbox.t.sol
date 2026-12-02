@@ -48,12 +48,8 @@ contract LockboxTest is HarbrTestBase {
 
     function test_overpayment_reverts() public {
         payAs(buyer, id, 60 * U);
-        usd.mint(buyer, 41 * U);
-        vm.startPrank(buyer);
-        usd.approve(address(lb), 41 * U);
-        vm.expectRevert(abi.encodeWithSelector(Lockbox.Overpayment.selector, 41 * U, 40 * U));
-        lb.pay(id, 41 * U);
-        vm.stopPrank();
+        expectNext(abi.encodeWithSelector(Lockbox.Overpayment.selector, 41 * U, 40 * U));
+        payAs(buyer, id, 41 * U);
     }
 
     function test_payment_on_disputed_obligation_reverts() public {
@@ -61,12 +57,8 @@ contract LockboxTest is HarbrTestBase {
         uint64 dl = deadline();
         bytes32 sh = keccak256(abi.encode(reg.MARK_DISPUTED_TYPEHASH(), id, exporter, bytes32("r"), n, dl));
         reg.markDisputed(id, exporter, bytes32("r"), n, dl, sign(exporter, reg.intentDigest(reg.MARK_DISPUTED_TYPEHASH(), sh)));
-        usd.mint(buyer, 1 * U);
-        vm.startPrank(buyer);
-        usd.approve(address(lb), 1 * U);
-        vm.expectRevert(abi.encodeWithSelector(Lockbox.NotPayable.selector, id, ObligationRegistry.Status.Disputed));
-        lb.pay(id, 1 * U);
-        vm.stopPrank();
+        expectNext(abi.encodeWithSelector(Lockbox.NotPayable.selector, id, ObligationRegistry.Status.Disputed));
+        payAs(buyer, id, 1 * U);
     }
 
     function test_no_draw_means_exporter_gets_everything() public {

@@ -11,6 +11,7 @@ import {BuyerProgram} from "../src/BuyerProgram.sol";
 import {DisclosureLog} from "../src/DisclosureLog.sol";
 import {HarbrPoolVault} from "../src/HarbrPoolVault.sol";
 import {PoolCommittee} from "../src/PoolCommittee.sol";
+import {PQLock} from "../src/lib/PQLock.sol";
 
 /// @notice One test per invariant from change orders 8.2 and 9.1–9.4 (CLAUDE.md §8, §9).
 contract V2FeaturesTest is HarbrTestBase {
@@ -368,15 +369,16 @@ contract V2FeaturesTest is HarbrTestBase {
         drawSigned(exporter, 80 * U);
         assertEq(pool.idle(), 20 * U);
         assertEq(pool.maxWithdraw(finA), 20 * U);
-        vm.prank(finA);
-        vm.expectRevert(abi.encodeWithSelector(HarbrPoolVault.InsufficientLiquidity.selector, 20 * U, 30 * U));
-        pool.withdraw(30 * U, finA, finA);
         uint256 shares = pool.balanceOf(finA);
+        // v5: the classical route is closed to a keyed lender; the ML-DSA route keeps the liquidity rule
         vm.prank(finA);
-        vm.expectRevert(abi.encodeWithSelector(HarbrPoolVault.InsufficientLiquidity.selector, 20 * U, 100 * U));
-        pool.redeem(shares, finA, finA);
-        vm.prank(finA);
+        vm.expectRevert(abi.encodeWithSelector(PQLock.UsePQRoute.selector, finA));
         pool.withdraw(20 * U, finA, finA);
+        expectNext(abi.encodeWithSelector(HarbrPoolVault.InsufficientLiquidity.selector, 20 * U, 100 * U));
+        redeemAs(finA, shares);
+        uint256 before = usd.balanceOf(finA);
+        redeemAs(finA, pool.maxRedeem(finA));
+        assertEq(usd.balanceOf(finA) - before, 20 * U, "redeems exactly the idle $20");
     }
 
     function test_9_4_pool_funds_only_accepted_obligations() public {

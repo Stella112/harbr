@@ -158,12 +158,8 @@ contract AuditStage3Test is HarbrTestBase {
         assertEq(lb.paidOf(id), 100 * U);
         assertEq(uint256(reg.statusOf(id)), uint256(ObligationRegistry.Status.Paid));
         // nothing is left to pay, and a settled obligation is no longer payable
-        usd.mint(buyer, 1);
-        vm.startPrank(buyer);
-        usd.approve(address(lb), 1);
-        vm.expectRevert(abi.encodeWithSelector(Lockbox.NotPayable.selector, id, ObligationRegistry.Status.Paid));
-        lb.pay(id, 1);
-        vm.stopPrank();
+        expectNext(abi.encodeWithSelector(Lockbox.NotPayable.selector, id, ObligationRegistry.Status.Paid));
+        payAs(buyer, id, 1);
     }
 
     /// hUSD has no transfer hooks, so a payer cannot get control back in the middle of pay(): the balances move by

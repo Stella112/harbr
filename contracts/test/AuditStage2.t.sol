@@ -117,8 +117,7 @@ contract AuditStage2Test is HarbrTestBase {
         payAs(buyer, id, 100 * U);
         uint256 preview = pool.previewRedeem(shares);
         uint256 before = usd.balanceOf(finA);
-        vm.prank(finA);
-        uint256 paid = pool.redeem(shares, finA, finA);
+        uint256 paid = redeemAs(finA, shares);
         assertEq(paid, preview);
         assertEq(usd.balanceOf(finA) - before, preview);
         assertEq(paid % 1e4, 0, "whole cents");

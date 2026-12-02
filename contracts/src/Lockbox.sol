@@ -23,10 +23,9 @@ interface IPoolRepay {
 ///         When the total paid reaches the obligation amount, the obligation is marked Paid (exactly once), the
 ///         controller's outstanding principal is cleared, the program limit is released, and the payment is
 ///         recorded in CreditHistory for both the exporter and the buyer (on time if paid by dueDate + grace).
-/// @dev pay() is a classical EVM tx from the payer, because the token transfer must come from the token holder.
-///      On QoreChain that tx is still PQ-authorised: the payer needs a window opened with its hybrid ML-DSA
-///      signature (sdk README "EVM authorisation window"; spike S6). Funds are never held: they pass straight
-///      through to the financier (or pool) and the exporter.
+/// @dev v5: payPQ is the payer's route: an ML-DSA-authorised pull (HarbrTestUSD.receiveWithPQAuth), relayed by
+///      anyone, so the payer never opens an EVM window a stolen classical key could race (Q-Day drill W1). The amount
+///      is pulled here and paid out in the same call; nothing stays in the Lockbox. pay() remains for contracts.
 contract Lockbox {
     using SafeToken for IERC20Min;
 
@@ -99,7 +98,7 @@ contract Lockbox {
 
     /// @dev 9.6: split `toFin` pro rata by share, capped at what each member is still owed; any remainder (rounding
     ///      dust, or a member already repaid) goes to the members still owed, largest share first.
-    function _paySyndicate(uint256 id, uint256 toFin) internal {
+    function _paySyndicate(uint256 id, uint256 toFin, address payer, bool held) internal {
         OfferBook.Member[] memory m = offerBook.syndicateOf(id);
         uint256 n = m.length;
         uint256[] memory owed = new uint256[](n);
@@ -130,13 +129,38 @@ contract Lockbox {
         for (uint256 i; i < n; ++i) {
             if (part[i] == 0) continue;
             paidToMember[id][m[i].financier] += part[i];
-            token.safeTransferFrom(msg.sender, m[i].financier, part[i]);
+            _out(payer, m[i].financier, part[i], held);
             emit MemberPaid(id, m[i].financier, part[i]);
         }
     }
 
+    /// @dev Pays from `payer`'s allowance (classical route) or from tokens this contract already pulled (PQ route).
+    function _out(address payer, address to, uint256 amount, bool held) internal {
+        if (held) token.safeTransfer(to, amount);
+        else token.safeTransferFrom(payer, to, amount);
+    }
+
+    /// @notice The purpose a buyer signs to pay `obligationId` (HarbrTestUSD.receiveWithPQAuth): binds the signature
+    ///         to this obligation, so it cannot be spent on another one.
+    function payPurpose(uint256 obligationId) public pure returns (bytes32) {
+        return keccak256(abi.encode("harbr.pay", obligationId));
+    }
+
+    /// @notice v5: pay with an ML-DSA-authorised pull (no payer EVM window, so a stolen classical key has none to race).
+    ///         The full amount is pulled here first, then the waterfall is paid out from this contract in the same call.
+    function payPQ(uint256 obligationId, address from, uint256 amount, uint256 nonce, uint64 deadline, bytes calldata sig) external {
+        if (amount == 0) revert InvalidAmount();
+        token.receiveWithPQAuth(from, amount, payPurpose(obligationId), nonce, deadline, sig);
+        _pay(obligationId, from, amount, true);
+    }
+
+    /// @notice Classical route (contracts and accounts without a post-quantum key; keyed accounts cannot approve).
     function pay(uint256 obligationId, uint256 amount) external {
         if (amount == 0) revert InvalidAmount();
+        _pay(obligationId, msg.sender, amount, false);
+    }
+
+    function _pay(uint256 obligationId, address payer, uint256 amount, bool held) internal {
         ObligationRegistry.Status s = registry.statusOf(obligationId);
         if (s != ObligationRegistry.Status.Accepted && s != ObligationRegistry.Status.Financed && s != ObligationRegistry.Status.Overdue) {
             revert NotPayable(obligationId, s);
@@ -157,14 +181,14 @@ contract Lockbox {
         paidToFinancier[obligationId] = finPaid + toFin;
         if (toFin != 0) {
             if (financier == address(offerBook)) {
-                _paySyndicate(obligationId, toFin);
+                _paySyndicate(obligationId, toFin, payer, held);
             } else {
-                token.safeTransferFrom(msg.sender, financier, toFin);
+                _out(payer, financier, toFin, held);
                 if (financier == pool) IPoolRepay(pool).onRepayment(obligationId, toFin);
             }
         }
-        token.safeTransferFrom(msg.sender, o.exporter, toExp);
-        emit Payment(obligationId, msg.sender, amount, toFin, toExp);
+        _out(payer, o.exporter, toExp, held);
+        emit Payment(obligationId, payer, amount, toFin, toExp);
 
         if (paid + amount == o.amount) {
             uint256 principal = controller.drawnOf(obligationId);
