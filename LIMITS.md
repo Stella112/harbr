@@ -35,6 +35,18 @@
 - **Token holder transactions use `msg.sender`** because the token must move from the holder's account: fund, pay, deposit, redeem. On QoreChain each one still needs a window opened by the holder's hybrid ML-DSA-signed Cosmos transaction.
 - The relayer is a liveness dependency, not a trust dependency. It cannot forge or alter an intent; tampered intents revert on chain.
 
+## Business-logic limits and the v4 fixes
+These fixes are **built and tested** (`contracts/test/V4Fixes.t.sol`, 13 tests; all 167 Foundry tests green), but **not deployed to Diana yet**. Until they are, the live v3 contracts still have the limits below.
+
+| Limit in v3 (live) | v4 fix | What it can't fix |
+|---|---|---|
+| **Split-invoice duplicates.** The fingerprint includes the amount, so one invoice registered as $60k + $40k gets two fingerprints. | A second uniqueness check on `invoiceKey` = (seller, buyer, invoice number) without the amount (`DuplicateInvoiceKey`), and one on the IRN by itself (`DuplicateIrn`). Both are inside the exporter's ML-DSA signature. | An exporter who issues a genuinely new invoice number for the same goods. That needs the buyer's confirmation, which HARBR already requires. |
+| **Credit-history wash trading.** Three on-time payments from a buyer the exporter controls reached Tier 1. | Tier 1 counts only on-time payments from buyers on the committee's allowed list, and needs at least 2 distinct counterparties. The raw record still shows every payment. | Two colluding allowed buyers. The allow list moves the trust to the committee, and real credit bureaus have the same problem. |
+| **Fake carrier or buyer.** Anyone with a bound key can play the carrier. | The pool lends only when the obligation's carrier is on a committee-approved list (`SetCarriers`, 2-of-3 ML-DSA), the same way buyers are approved. | It narrows the risk but can't remove it. Real trade finance relies on known carriers and eBL networks too. |
+| **Cross-platform duplicates.** Other lenders can't easily check HARBR. | A public `checkDuplicate(fingerprint, invoiceKey, irnHash)` view, and a read-only MCP server (`apps/mcp`, tool `check_duplicate`) any lender can query. Invoice fields are hashed locally and only the hashes reach the chain. This is the MonetaGo shared-registry model. | Lenders that never check. A shared registry only helps the lenders who use it. |
+| **No default handling in the pool.** A default hit lenders in full. | 10% of pool income (fees) goes to a first-loss reserve that can't be lent or withdrawn. `writeOff` (permissionless, defaulted obligations only) draws on the reserve first. Demo numbers with the reserve: A redeems $100,599.99 and B $50,299.99, instead of $100,666.66 and $50,333.33. | A loss larger than the reserve. The remainder lowers the share price, as in any credit pool. |
+| **Relayer as single sender.** | Fix pending: to be agreed with Maris. | |
+
 ## Engineering limits
 - `MAX_OBLIGATIONS_PER_EXPORTER = 32` bounds the limit loop (worst case ≈ 1.43M gas in v2, 849,638 gas in v3; audits S1-4, S2-5). Clean-up payments in the demo keep later runs exact.
 - **Pool redemption amounts are exact on a fresh pool.** After earlier runs, up to one cent of rounding dust remains in the vault, so later runs can differ by ±$0.01. This is checked and reported.
