@@ -580,3 +580,12 @@ Maris asked for wallet connection, keeping the demo-role mode, with the wallet a
 - **Judge kit:** still reads run PPT87 (29/34 PASS). The submission text no longer quotes a judge count.
 - **DEPLOYMENTS.md** regenerated for v5 (it still said v3). Demo-run headings corrected: MXGQF ran on the v4 contracts. The generator still writes "<version> demo runs", so check the heading after the next regeneration.
 - **docs/DESCRIPTION.md** version 4 (v5 build); **docs/SUBMISSION_FORM.md** has paste-ready text for the fest form.
+
+## Live lab fix before the deadline (2026-12-02, 22:00–22:20 UTC)
+- **Found:** the live test lab's first step was refused for everyone. The demo EXPORTER and SUPPLIER_B had both reached ObligationRegistry's lifetime cap (`MAX_OBLIGATIONS_PER_EXPORTER` = 32; paid obligations count). Also, the buyer held 65,000 hUSD, which can't cover the $100,000 payment, and Financier A was close to running out.
+- **Fixed (Maris approved):**
+  - `apps/web/lib/keys.ts` now signs as "Exporter" with BUYER_B's demo keys. BUYER_B was already registered and bound, has a vault card, and had 0 obligations, so it gives about 28 more lab runs. Its record starts at Tier 0 (80% accepted advance).
+  - Minted labelled test hUSD with `scripts/mint-demo.ts`: 5,000,000 each to BUYER (`0x1fd2ba2d…3046d6`) and FIN_A (`0x8414e220…ca5362`). Then renewed the relayer's scoped window on the VPS (`harbr-window.service`).
+  - Paid the leftover test invoice #65 (`0x3f9a9eb9…c2be1a`, now Paid).
+- **Proof:** a full lab run on https://harbr-trade-finance.vercel.app/lab passed all 13 steps (invoice INV-2026-UNSPL). Registered `0xdd8ffe68…`; duplicate refused `0x4ad1cc78…`; $60k refused `0x7436c758…`; forged approval refused `0x904c04a9…`; paid `0x1d7926c7…a80752`.
+- **Not done:** play-all paused once after the duplicate-refusal step in the browser pane; pressing it again continued. Not investigated. The cap will fill again after about 28 runs; a lasting fix is a fresh exporter per visitor, or a registry without a lifetime cap.
