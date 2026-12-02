@@ -3,7 +3,7 @@
 // Every refusal is a MINED on-chain revert (relayer submitOnRevert / holderTx); every decryption is local.
 // Amounts: labelled HarbrTestUSD, 6 decimals, 1 hUSD = $1 (OPEN_QUESTIONS Q7): exact worked-example numbers.
 import { keccak256, stringToHex, toHex, encodeAbiParameters, type Hex } from "viem";
-import { fingerprint, type InvoiceIdentity, type RoleKeys, type IntentName } from "@harbr/pq";
+import { fingerprint, invoiceKey, irnKey, type InvoiceIdentity, type RoleKeys, type IntentName } from "@harbr/pq";
 import { sealDoc, openDoc, verifyEnvelope, registeredKeyFromChain, isHarbrSealError } from "@harbr/seal";
 import type { RecipientCard } from "@qorechain/qoreseal";
 import {
@@ -198,6 +198,9 @@ export async function registerFields(ctx: Ctx, exporterRole: Role, identity: Inv
   const [e, b, c] = await Promise.all([ctx.keys(exporterRole), ctx.keys("BUYER"), ctx.keys("CARRIER")]);
   return {
     fingerprint: fingerprint(identity),
+    // v4: split-invoice guard (seller, buyer, number; no amount) and the IRN's own uniqueness key (0 if none).
+    invoiceKey: invoiceKey(identity),
+    irnHash: irnKey(identity),
     exporter: e.evm, buyer: b.evm, carrier: c.evm,
     amount: amount.toString(),
     dueDate: (dueDate ?? BigInt(Math.floor(Date.parse("2027-02-28T00:00:00Z") / 1000))).toString(),

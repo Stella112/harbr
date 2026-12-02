@@ -47,7 +47,7 @@ export const INTENT_CALLS: Record<RelayedIntent, CallSpec> = {
   BindKey: { contract: "KeyBinding", fn: "bind", args: ["party", "kemKeyHash", "validUntil", "nonce", "deadline", "sig"], signer: "party" },
   RegisterObligation: {
     contract: "ObligationRegistry", fn: "registerObligation",
-    args: ["fingerprint", "exporter", "buyer", "carrier", "amount", "dueDate", "docHash", "nonce", "deadline", "sig"], signer: "exporter",
+    args: ["fingerprint", "invoiceKey", "irnHash", "exporter", "buyer", "carrier", "amount", "dueDate", "docHash", "nonce", "deadline", "sig"], signer: "exporter",
   },
   ConfirmByBuyer: { contract: "ObligationRegistry", fn: "confirmByBuyer", args: ["obligationId", "nonce", "deadline", "sig"], signer: "buyer" },
   ConfirmShipment: { contract: "ObligationRegistry", fn: "confirmShipment", args: ["obligationId", "blHash", "nonce", "deadline", "sig"], signer: "carrier" },
@@ -104,6 +104,19 @@ export const INTENT_CALLS: Record<RelayedIntent, CallSpec> = {
         { maxPerExporter: big(v.maxPerExporter, "maxPerExporter"), maxPerBuyer: big(v.maxPerBuyer, "maxPerBuyer"), maxSingle: big(v.maxSingle, "maxSingle") },
         buyers, allowed, getAddress(String(v.signerA)), getAddress(String(v.signerB)), big(v.deadline, "deadline"), v.sig, v.sig2,
       ];
+    },
+  },
+  // v4: committee approves carriers for pool lending (2 distinct members).
+  SetCarriers: {
+    contract: "PoolCommittee", fn: "setCarriers", args: [], extra: ["carriers", "allowed", "signerA", "signerB"], signer: "signerA", twoSigs: true,
+    build: (v) => {
+      const carriers = addrList(v.carriers, "carriers");
+      if (!Array.isArray(v.allowed) || v.allowed.length !== carriers.length || v.allowed.some((x) => typeof x !== "boolean"))
+        throw new IntentError("BAD_FIELDS", "allowed: booleans, one per carrier");
+      const allowed = v.allowed as boolean[];
+      const h = keccak256(encodeAbiParameters([{ type: "address[]" }, { type: "bool[]" }], [carriers, allowed]));
+      if (h !== String(v.carriersHash).toLowerCase()) throw new IntentError("BAD_FIELDS", "carriers/allowed do not match the signed carriersHash");
+      return [carriers, allowed, getAddress(String(v.signerA)), getAddress(String(v.signerB)), big(v.deadline, "deadline"), v.sig, v.sig2];
     },
   },
   Disclose: {
